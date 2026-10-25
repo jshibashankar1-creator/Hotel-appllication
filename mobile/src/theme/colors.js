@@ -1,61 +1,73 @@
 export const COLORS = {
-  // Primary Brand: Deep Burgundy & Dark Navy Gradient
-  primary: '#5A122B',           // Deep Maroon / Burgundy Primary Button
-  primaryDark: '#160824',       // Dark Navy Base
-  primaryGradientStart: '#160824', // Dark Navy top
-  primaryGradientEnd: '#2D0A26',   // Burgundy bottom
-  burgundyCard: '#2B0B2A',      // Dark translucent card container
-  burgundyPill: '#4A0B22',      // Burgundy Pill Button
-  burgundyLight: '#6B1B38',
+  // Brand: Bengal Stay Teal & Navy
+  primary: '#087F8C',              // Bengal Stay Primary Teal
+  primaryTeal: '#087F8C',
+  primaryDark: '#0C2340',          // Deep Bengal Navy
+  primaryLight: '#E6F4F6',         // Subtle light teal background
+  primaryGradientStart: '#087F8C',
+  primaryGradientEnd: '#005F6D',
+  burgundyCard: '#0C2340',
+  burgundyPill: '#087F8C',         // Mapped to teal
+  burgundyLight: '#087F8C',
 
-  // Accent: Gold
+  // Accent: Bengal Warm Terracotta / Orange
+  accent: '#D9531E',
+  accentOrange: '#D9531E',
+  orangePill: '#D9531E',
   gold: '#D6A72C',
   goldLight: '#E8C56B',
   goldDark: '#B08422',
   goldBg: 'rgba(214, 167, 44, 0.12)',
 
+  // Teal shades
+  tealBg: '#E6F4F6',
+  tealLight: '#E6F4F6',
+  tealBorder: '#B2DFDB',
+  tealDark: '#005F6D',
+
   // Glassmorphism & Cards
-  glassBg: 'rgba(255, 255, 255, 0.08)',
-  glassCardDark: 'rgba(37, 12, 35, 0.85)',
-  glassBorder: 'rgba(255, 255, 255, 0.15)',
-  glassBorderSubtle: 'rgba(255, 255, 255, 0.08)',
+  glassBg: 'rgba(255, 255, 255, 0.92)',
+  glassCardDark: 'rgba(12, 35, 64, 0.85)',
+  glassBorder: 'rgba(0, 122, 140, 0.15)',
+  glassBorderSubtle: 'rgba(0, 0, 0, 0.06)',
 
   // Neutral Backgrounds
-  background: '#160824',        // Main luxury dark background
-  backgroundLight: '#FFFFFF',   // Pure White surface
+  background: '#F8FAFC',           // Crisp warm off-white surface
+  backgroundLight: '#FFFFFF',      // Pure White surface
   surface: '#FFFFFF',
-  surfaceDark: '#200A23',
+  surfaceDark: '#111C2E',
   cardBgLight: '#FFFFFF',
-  cardBgDark: '#250C25',
+  cardBgDark: '#162338',
 
   // Typography
-  textDark: '#111827',          // Dark text on white cards
-  textBody: '#4B5563',          // Secondary text on white cards
-  textMuted: '#9CA3AF',         // Muted text
-  textLight: '#FFFFFF',         // Light text on dark navy/burgundy
-  textSubtleLight: 'rgba(255, 255, 255, 0.75)',
+  textDark: '#0C2340',             // Deep navy text
+  textNavy: '#0C2340',
+  textBody: '#4B5563',             // Secondary text
+  textMuted: '#64748B',            // Muted slate text
+  textLight: '#FFFFFF',            // Light text on teal/navy
+  textSubtleLight: 'rgba(255, 255, 255, 0.85)',
   textGold: '#D6A72C',
 
   // Borders & Dividers
-  border: 'rgba(255, 255, 255, 0.12)',
-  borderLight: '#E5E7EB',
-  borderDark: 'rgba(255, 255, 255, 0.2)',
+  border: '#E2E8F0',
+  borderLight: '#EDF2F7',
+  borderDark: '#2A3A4D',
   borderGold: '#D6A72C',
-  divider: '#E5E7EB',
+  divider: '#E2E8F0',
 
   // Status & Utility
   success: '#10B981',
   successGlow: '#22C55E',
   successBg: 'rgba(16, 185, 129, 0.15)',
-  warning: '#D6A72C',
+  warning: '#F59E0B',
   danger: '#EF4444',
   dangerBg: 'rgba(239, 68, 68, 0.1)',
-  discountBadge: '#EF4444',
+  discountBadge: '#D9531E',
 
   // Overlays & Shadows
-  overlay: 'rgba(0, 0, 0, 0.5)',
-  overlayDark: 'rgba(22, 8, 36, 0.85)',
-  shadow: '#000000',
+  overlay: 'rgba(12, 35, 64, 0.45)',
+  overlayDark: 'rgba(12, 35, 64, 0.85)',
+  shadow: '#0C2340',
   white: '#FFFFFF',
   black: '#000000',
   transparent: 'transparent'

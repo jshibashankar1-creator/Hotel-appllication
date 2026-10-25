@@ -2,46 +2,68 @@ import React from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
+import { OrdersTabIcon } from './BengalMotifs';
 
 export function TabIcon({ name, focused, color, size = 24 }) {
-  let iconName;
+  const activeColor = '#087F8C';
+  const inactiveColor = '#64748B';
+  const iconColor = color || (focused ? activeColor : inactiveColor);
 
   if (name === 'Home') {
-    iconName = focused ? 'home' : 'home-outline';
-  } else if (name === 'Explore') {
-    iconName = focused ? 'search' : 'search-outline';
-  } else if (name === 'Bookings') {
-    iconName = focused ? 'calendar' : 'calendar-outline';
-  } else if (name === 'Deals') {
-    iconName = focused ? 'pricetag' : 'pricetag-outline';
-  } else if (name === 'Profile') {
-    iconName = focused ? 'person' : 'person-outline';
-  } else {
-    iconName = 'ellipse-outline';
+    return (
+      <View style={styles.iconContainer}>
+        <Ionicons name={focused ? 'home' : 'home-outline'} size={size} color={iconColor} />
+      </View>
+    );
+  }
+
+  if (name === 'Explore') {
+    return (
+      <View style={styles.iconContainer}>
+        <Ionicons name={focused ? 'compass' : 'compass-outline'} size={size + 2} color={iconColor} />
+      </View>
+    );
+  }
+
+  if (name === 'Bookings') {
+    return (
+      <View style={styles.iconContainer}>
+        <Ionicons name={focused ? 'calendar' : 'calendar-outline'} size={size} color={iconColor} />
+      </View>
+    );
+  }
+
+  if (name === 'Deals') {
+    return (
+      <View style={styles.iconContainer}>
+        <OrdersTabIcon color={iconColor} size={size + 2} />
+      </View>
+    );
+  }
+
+  if (name === 'Profile') {
+    return (
+      <View style={styles.iconContainer}>
+        <Ionicons name={focused ? 'person' : 'person-outline'} size={size} color={iconColor} />
+      </View>
+    );
   }
 
   return (
-    <View style={[styles.iconContainer, focused && styles.iconContainerActive]}>
-      <Ionicons 
-        name={iconName} 
-        size={size} 
-        color={color || (focused ? (COLORS.burgundyPill || '#8F1239') : '#8C9BB0')} 
-      />
+    <View style={styles.iconContainer}>
+      <Ionicons name="ellipse-outline" size={size} color={iconColor} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   iconContainer: {
-    width: 44,
-    height: 32,
+    width: 36,
+    height: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: 16,
     marginTop: Platform.OS === 'ios' ? 4 : 0,
   },
-  iconContainerActive: {
-    backgroundColor: 'rgba(143, 18, 57, 0.12)',
-  },
 });
+
 

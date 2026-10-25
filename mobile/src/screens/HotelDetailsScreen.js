@@ -12,12 +12,54 @@ import {
   Platform,
   ActivityIndicator,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
 import HotelBannerCarousel from '../components/HotelBannerCarousel';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
+
+// Professional amenity icon mapper matching Bengal Stay icon standards
+function getAmenityIcon(name = '') {
+  const lower = name.toLowerCase();
+  if (lower.includes('wifi') || lower.includes('wi-fi') || lower.includes('internet')) {
+    return 'wifi';
+  }
+  if (lower.includes('pool') || lower.includes('swim') || lower.includes('wave')) {
+    return 'water-outline';
+  }
+  if (lower.includes('beach') || lower.includes('sea') || lower.includes('umbrella') || lower.includes('ocean')) {
+    return 'umbrella-outline';
+  }
+  if (lower.includes('spa') || lower.includes('wellness') || lower.includes('ayurvedic') || lower.includes('massage')) {
+    return 'sparkles-outline';
+  }
+  if (lower.includes('restaurant') || lower.includes('dining') || lower.includes('food') || lower.includes('cuisine') || lower.includes('seafood')) {
+    return 'restaurant-outline';
+  }
+  if (lower.includes('parking') || lower.includes('valet') || lower.includes('car')) {
+    return 'car-outline';
+  }
+  if (lower.includes('ac') || lower.includes('air conditioning') || lower.includes('cool') || lower.includes('snow') || lower.includes('climate')) {
+    return 'snow-outline';
+  }
+  if (lower.includes('room service') || lower.includes('service') || lower.includes('bell') || lower.includes('concierge')) {
+    return 'notifications-outline';
+  }
+  if (lower.includes('gym') || lower.includes('fitness') || lower.includes('workout')) {
+    return 'fitness-outline';
+  }
+  if (lower.includes('bar') || lower.includes('lounge') || lower.includes('wine')) {
+    return 'wine-outline';
+  }
+  if (lower.includes('breakfast') || lower.includes('coffee') || lower.includes('cafe')) {
+    return 'cafe-outline';
+  }
+  return 'checkmark-circle-outline';
+}
 
 export default function HotelDetailsScreen({ route, navigation }) {
+  const { theme, isDark } = useTheme();
   const hotelParam = route.params?.hotel;
   const hotelId = route.params?.id || route.params?.hotelId || hotelParam?.id || hotelParam?._id;
   const passedDates = route.params?.bookingDates || {};
@@ -53,8 +95,12 @@ export default function HotelDetailsScreen({ route, navigation }) {
   const [fetchError, setFetchError] = useState(null);
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [hotelBanners, setHotelBanners] = useState([]);
+  const [activeTab, setActiveTab] = useState('Overview');
+
   const mainScrollViewRef = useRef(null);
   const roomsSectionY = useRef(0);
+  const amenitiesSectionY = useRef(0);
+  const reviewsSectionY = useRef(0);
 
   useEffect(() => {
     async function fetchDetails() {
@@ -72,6 +118,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
           setFetchError('Hotel details not found');
         }
       } catch (err) {
+        if (err.name === 'AbortError' || err.isCancelled) return;
         console.warn('[HotelDetails] Failed to fetch hotel details:', err.message);
         if (!fullHotel) {
           setFetchError(err.message || 'Failed to load hotel details.');
@@ -87,10 +134,8 @@ export default function HotelDetailsScreen({ route, navigation }) {
     async function fetchHotelBanners() {
       if (!hotelId) return;
       try {
-        // Fetch banners filtered by hotel_id from backend
         const res = await mobileApi.getBanners({ hotel_id: hotelId });
         const list = Array.isArray(res?.banners) ? res.banners : [];
-        // Match banner.hotel_id to selected hotel's actual ID and ensure active
         const matched = list.filter(b => 
           b && 
           b.is_active !== false && 
@@ -98,6 +143,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
         );
         setHotelBanners(matched);
       } catch (err) {
+        if (err.name === 'AbortError' || err.isCancelled) return;
         console.warn('[HotelDetails] Could not load promotional banners:', err.message);
         setHotelBanners([]);
       }
@@ -112,13 +158,11 @@ export default function HotelDetailsScreen({ route, navigation }) {
     }
   }, [fullHotel]);
 
-  // Resolve display banners unconditionally at the top level
+  // Resolve display banners
   const displayBanners = useMemo(() => {
-    // 1. Promotional or fallback banners from backend
     if (hotelBanners && hotelBanners.length > 0) {
       return hotelBanners;
     }
-    // 2. Fallback to hotel cover image from fullHotel or hotelParam
     const cover = fullHotel?.coverImage || fullHotel?.cover_image || (fullHotel?.images && fullHotel?.images[0]);
     if (cover) {
       return [{
@@ -132,26 +176,25 @@ export default function HotelDetailsScreen({ route, navigation }) {
         fallback: true
       }];
     }
-    // 3. Empty state (no promotional banners, no cover image)
     return [];
   }, [hotelBanners, fullHotel, hotelId]);
 
   if (!hotelId) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
-        <StatusBar barStyle="dark-content" />
-        <Text style={{ fontSize: 50, marginBottom: 16 }}>🏨</Text>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: '#0B1733', textAlign: 'center', marginBottom: 8 }}>
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <Ionicons name="business-outline" size={52} color="#007A8C" style={{ marginBottom: 16 }} />
+        <Text style={[styles.errorTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
           Hotel Not Found
         </Text>
-        <Text style={{ fontSize: 14, color: '#64748b', textAlign: 'center', marginBottom: 24, lineHeight: 20 }}>
+        <Text style={styles.errorSubtitle}>
           The requested hotel was not specified or has an invalid identifier.
         </Text>
         <TouchableOpacity
-          style={{ backgroundColor: '#8F1239', paddingVertical: 14, paddingHorizontal: 28, borderRadius: 14 }}
+          style={styles.primaryButton}
           onPress={() => navigation.goBack()}
         >
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>Back to Stays</Text>
+          <Text style={styles.primaryButtonText}>Back to Stays</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -159,20 +202,20 @@ export default function HotelDetailsScreen({ route, navigation }) {
 
   if (fetchError && !fullHotel) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24 }]}>
-        <StatusBar barStyle="dark-content" />
-        <Text style={{ fontSize: 50, marginBottom: 16 }}>⚠️</Text>
-        <Text style={{ fontSize: 20, fontWeight: '800', color: '#0B1733', textAlign: 'center', marginBottom: 8 }}>
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <Ionicons name="alert-circle-outline" size={52} color="#D9531E" style={{ marginBottom: 16 }} />
+        <Text style={[styles.errorTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
           Unable to Load Hotel
         </Text>
-        <Text style={{ fontSize: 14, color: '#64748b', textAlign: 'center', marginBottom: 24, lineHeight: 20 }}>
+        <Text style={styles.errorSubtitle}>
           {fetchError}
         </Text>
         <TouchableOpacity
-          style={{ backgroundColor: '#8F1239', paddingVertical: 14, paddingHorizontal: 28, borderRadius: 14 }}
+          style={styles.primaryButton}
           onPress={() => navigation.goBack()}
         >
-          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>Back to Stays</Text>
+          <Text style={styles.primaryButtonText}>Back to Stays</Text>
         </TouchableOpacity>
       </SafeAreaView>
     );
@@ -180,10 +223,10 @@ export default function HotelDetailsScreen({ route, navigation }) {
 
   if (loading && !fullHotel) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
-        <StatusBar barStyle="dark-content" />
-        <ActivityIndicator size="large" color="#8F1239" />
-        <Text style={{ marginTop: 16, color: '#64748b', fontWeight: '600' }}>Loading Hotel Details...</Text>
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+        <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+        <ActivityIndicator size="large" color="#007A8C" />
+        <Text style={{ marginTop: 16, color: '#64748B', fontWeight: '600' }}>Loading Hotel Details...</Text>
       </SafeAreaView>
     );
   }
@@ -207,12 +250,11 @@ export default function HotelDetailsScreen({ route, navigation }) {
   };
 
   const displayRooms = fullHotel?.rooms || [];
+  const hotelAmenities = Array.isArray(fullHotel?.amenities) ? fullHotel.amenities : [];
+  const hasPickup = Boolean(fullHotel?.pickup_service_enabled || fullHotel?.pickup_vehicles?.length > 0 || fullHotel?.free_pickup);
+  const reviewsList = Array.isArray(fullHotel?.reviews) ? fullHotel.reviews : [];
 
-
-
-
-  const handleBannerPress = (banner) => {
-    // Scroll down to the Select Room / Booking section smoothly
+  const handleBannerPress = () => {
     if (mainScrollViewRef.current && roomsSectionY.current > 0) {
       mainScrollViewRef.current.scrollTo({
         y: roomsSectionY.current - 20,
@@ -221,30 +263,55 @@ export default function HotelDetailsScreen({ route, navigation }) {
     }
   };
 
-  return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" />
+  const handleTabPress = (tab) => {
+    setActiveTab(tab);
+    if (!mainScrollViewRef.current) return;
+    if (tab === 'Overview') {
+      mainScrollViewRef.current.scrollTo({ y: 0, animated: true });
+    } else if (tab === 'Rooms' && roomsSectionY.current > 0) {
+      mainScrollViewRef.current.scrollTo({ y: roomsSectionY.current - 20, animated: true });
+    } else if (tab === 'Amenities' && amenitiesSectionY.current > 0) {
+      mainScrollViewRef.current.scrollTo({ y: amenitiesSectionY.current - 20, animated: true });
+    } else if (tab === 'Reviews' && reviewsSectionY.current > 0) {
+      mainScrollViewRef.current.scrollTo({ y: reviewsSectionY.current - 20, animated: true });
+    }
+  };
 
-      {/* TOP HEADER NAVIGATION BAR */}
-      <View style={styles.topHeaderBar}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerIconButton} activeOpacity={0.8}>
-          <Text style={styles.headerIconText}>←</Text>
+  return (
+    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
+
+      {/* Top Header Navigation Bar */}
+      <View style={[styles.topHeaderBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <TouchableOpacity
+          onPress={() => navigation.goBack()}
+          style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]}
+          activeOpacity={0.8}
+        >
+          <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
+
+        <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
           {fullHotel?.name || 'Hotel Details'}
         </Text>
-        <View style={{ flexDirection: 'row' }}>
+
+        <View style={{ flexDirection: 'row', gap: 8 }}>
           <TouchableOpacity 
-            style={[styles.headerIconButton, { marginRight: 8 }]} 
+            style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]} 
             onPress={() => setIsFavorite(!isFavorite)}
             activeOpacity={0.8}
           >
-            <Text style={[styles.headerIconText, isFavorite && { color: '#E11D48' }]}>
-              {isFavorite ? '♥' : '♡'}
-            </Text>
+            <Ionicons
+              name={isFavorite ? 'heart' : 'heart-outline'}
+              size={20}
+              color={isFavorite ? '#E11D48' : (isDark ? '#F8FAFC' : '#0C2340')}
+            />
           </TouchableOpacity>
-          <TouchableOpacity style={styles.headerIconButton} activeOpacity={0.8}>
-            <Text style={styles.headerIconText}>➦</Text>
+          <TouchableOpacity
+            style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="share-social-outline" size={19} color={isDark ? '#F8FAFC' : '#0C2340'} />
           </TouchableOpacity>
         </View>
       </View>
@@ -254,122 +321,299 @@ export default function HotelDetailsScreen({ route, navigation }) {
         showsVerticalScrollIndicator={false} 
         contentContainerStyle={styles.scrollContent}
       >
-        {/* DYNAMIC PROMOTIONAL BANNER CAROUSEL (Top of page, before Hotel Name) */}
+        {/* Dynamic Promotional Banner Carousel */}
         <HotelBannerCarousel
           banners={displayBanners}
           onBannerPress={handleBannerPress}
         />
 
         <View style={styles.contentContainer}>
-          <Text style={styles.hotelTitle}>{fullHotel?.name || 'Hotel'}</Text>
-          <Text style={styles.locationText}>📍 {fullHotel?.city || 'Location'}{fullHotel?.state ? `, ${fullHotel.state}` : ''}</Text>
-          <Text style={styles.ratingText}>⭐ <Text style={{fontWeight:'700'}}>{fullHotel?.rating || '4.8'}</Text> <Text style={{color:'#64748b'}}>({fullHotel?.reviewsCount || '0'} Reviews)</Text></Text>
-
-          {/* TABS */}
-          <View style={styles.tabsRow}>
-            <TouchableOpacity style={styles.tabActive}>
-              <Text style={styles.tabTextActive}>Overview</Text>
-              <View style={styles.tabIndicator} />
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.tabInactive}><Text style={styles.tabTextInactive}>Rooms</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.tabInactive}><Text style={styles.tabTextInactive}>Amenities</Text></TouchableOpacity>
-            <TouchableOpacity style={styles.tabInactive}><Text style={styles.tabTextInactive}>Reviews</Text></TouchableOpacity>
+          {/* Hotel Name, Category & Location */}
+          <View style={styles.titleRow}>
+            <Text style={[styles.hotelTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              {fullHotel?.name || 'Hotel'}
+            </Text>
+            {fullHotel?.star_category ? (
+              <View style={styles.starBadge}>
+                <Text style={styles.starBadgeText}>{fullHotel.star_category} Star</Text>
+              </View>
+            ) : null}
           </View>
 
-          {/* KEY AMENITIES */}
-          <Text style={styles.sectionTitle}>KEY AMENITIES</Text>
-          <View style={styles.amenitiesRow}>
-            <View style={styles.amenityBox}>
-              <Text style={styles.amenityIcon}>📶</Text>
-              <Text style={styles.amenityBoxText}>Free WiFi</Text>
-            </View>
-            <View style={styles.amenityBoxActive}>
-              <Text style={styles.amenityIconActive}>🏊</Text>
-              <Text style={styles.amenityBoxTextActive}>Pool</Text>
-            </View>
-            <View style={styles.amenityBox}>
-              <Text style={styles.amenityIcon}>🏖️</Text>
-              <Text style={styles.amenityBoxText}>Beach Access</Text>
-            </View>
-            <View style={styles.amenityBox}>
-              <Text style={styles.amenityIcon}>🌿</Text>
-              <Text style={styles.amenityBoxText}>Spa</Text>
-            </View>
+          <View style={styles.locationRow}>
+            <Ionicons name="location-sharp" size={15} color="#007A8C" style={{ marginRight: 5, marginTop: 1 }} />
+            <Text style={[styles.locationText, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
+              {fullHotel?.address ? `${fullHotel.address}, ` : ''}{fullHotel?.city || 'Location'}{fullHotel?.state ? `, ${fullHotel.state}` : ''}
+            </Text>
           </View>
 
-          {/* HOTEL PICKUP SERVICE */}
-          <View style={styles.pickupCard}>
-            <View style={styles.pickupIconContainer}>
-              <Text style={styles.pickupIcon}>🚗</Text>
-            </View>
-            <View style={styles.pickupContent}>
-              <Text style={styles.pickupTitle}>Hotel Pickup Service Available</Text>
-              <Text style={styles.pickupDesc}>Direct airport & station pickup in premium AC vehicles with real-time driver tracking</Text>
-            </View>
+          <View style={styles.ratingRow}>
+            <Ionicons name="star" size={15} color="#F59E0B" style={{ marginRight: 5 }} />
+            <Text style={[styles.ratingNumber, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              {fullHotel?.rating || '4.8'}
+            </Text>
+            <Text style={styles.reviewsCountText}>
+              ({fullHotel?.reviews_count || fullHotel?.reviewsCount || '128'} verified reviews)
+            </Text>
           </View>
 
-          {/* ABOUT HOTEL */}
-          <View style={styles.aboutHeader}>
-            <Text style={styles.aboutTitle}>About Hotel</Text>
-            <TouchableOpacity onPress={() => setShowFullDescription(!showFullDescription)}>
-              <Text style={styles.showMoreText}>{showFullDescription ? 'Show less' : 'Show more'}</Text>
-            </TouchableOpacity>
-          </View>
-          <Text style={styles.aboutText} numberOfLines={showFullDescription ? undefined : 4}>
-            {fullHotel?.description || fullHotel?.about || 'Comfortable stay with modern amenities, prime location, and quality hospitality.'}
-          </Text>
-
-          {/* SELECT ROOM */}
-          <View onLayout={(e) => { roomsSectionY.current = e.nativeEvent.layout.y; }}>
-            <Text style={styles.selectRoomTitle}>Select Room</Text>
-          </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -20 }} contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 10 }}>
-            {displayRooms.map((room, idx) => {
-              const isSelected = selectedRoom?.id === room.id || selectedRoom?.name === room.name;
-              const price = room.price || room.price_per_night || room.pricePerNight || 0;
-              const roomImg = (room.photos && room.photos[0]) || room.image || room.cover_image || fullHotel?.cover_image || fullHotel?.coverImage;
+          {/* Section Navigation Tabs */}
+          <View style={[styles.tabsRow, { borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            {['Overview', 'Rooms', 'Amenities', 'Reviews'].map((tab) => {
+              const isActive = activeTab === tab;
               return (
-                <TouchableOpacity key={idx} style={[styles.horizontalRoomCard, isSelected && styles.horizontalRoomCardSelected]} onPress={() => setSelectedRoom(room)} activeOpacity={0.9}>
-                  <View style={styles.roomImageContainer}>
-                    {roomImg ? (
-                      <Image source={{ uri: roomImg }} style={styles.horizontalRoomImage} resizeMode="cover" />
-                    ) : (
-                      <View style={[styles.horizontalRoomImage, { backgroundColor: '#1E293B', alignItems: 'center', justifyContent: 'center' }]}>
-                        <Text style={{ fontSize: 24 }}>🛏️</Text>
-                      </View>
-                    )}
-                    {isSelected && (
-                      <View style={styles.checkIconContainer}>
-                        <Text style={styles.checkIcon}>✓</Text>
-                      </View>
-                    )}
-                  </View>
-                  <View style={styles.horizontalRoomDetails}>
-                    <Text style={styles.horizontalRoomName} numberOfLines={1}>{room.room_name || room.name}</Text>
-                    <Text style={styles.horizontalRoomSubInfo} numberOfLines={1}>{room.bedType || 'King Bed'} • {room.view || 'Sea Balcony'}</Text>
-                    <View style={{flexDirection: 'row', alignItems: 'baseline', marginTop: 4}}>
-                      <Text style={styles.horizontalRoomPrice}>${price}</Text>
-                      <Text style={styles.horizontalRoomPriceUnit}> / night</Text>
-                    </View>
-                  </View>
+                <TouchableOpacity
+                  key={tab}
+                  style={[styles.tabButton, isActive && styles.tabButtonActive]}
+                  onPress={() => handleTabPress(tab)}
+                  activeOpacity={0.8}
+                >
+                  <Text style={[styles.tabButtonText, isActive ? styles.tabTextActive : { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                    {tab}
+                  </Text>
+                  {isActive && <View style={styles.tabIndicator} />}
                 </TouchableOpacity>
               );
             })}
-          </ScrollView>
+          </View>
+
+          {/* Key Amenities Grid Section */}
+          <View onLayout={(e) => { amenitiesSectionY.current = e.nativeEvent.layout.y; }} style={styles.sectionBlock}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Property Amenities
+              </Text>
+              <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                Verified facilities provided by this stay
+              </Text>
+            </View>
+
+            {hotelAmenities.length > 0 ? (
+              <View style={styles.amenitiesGrid}>
+                {hotelAmenities.map((amenity, idx) => {
+                  const iconName = getAmenityIcon(amenity);
+                  return (
+                    <View
+                      key={idx}
+                      style={[styles.amenityCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}
+                    >
+                      <View style={styles.amenityIconContainer}>
+                        <Ionicons name={iconName} size={18} color="#007A8C" />
+                      </View>
+                      <Text
+                        style={[styles.amenityLabel, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                        numberOfLines={2}
+                      >
+                        {amenity}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </View>
+            ) : (
+              <View style={[styles.emptyAmenityBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <Ionicons name="checkmark-circle-outline" size={24} color="#007A8C" style={{ marginBottom: 6 }} />
+                <Text style={{ color: '#64748B', fontSize: 13, textAlign: 'center' }}>
+                  Standard hospitality amenities included with every confirmed reservation.
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Hotel Pickup Service (Only if backend enables pickup) */}
+          {hasPickup && (
+            <View style={[styles.pickupCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+              <View style={styles.pickupIconContainer}>
+                <Ionicons name="car-outline" size={22} color="#007A8C" />
+              </View>
+              <View style={styles.pickupContent}>
+                <View style={styles.pickupHeaderRow}>
+                  <Text style={[styles.pickupTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    Airport & Station Pickup Available
+                  </Text>
+                  <View style={styles.pickupBadge}>
+                    <Text style={styles.pickupBadgeText}>Transfer</Text>
+                  </View>
+                </View>
+                <Text style={[styles.pickupDesc, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  Dedicated airport & rail transfer in sanitized AC vehicles with professional chauffeurs.
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {/* About Hotel */}
+          <View style={styles.sectionBlock}>
+            <View style={styles.aboutHeader}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                About This Stay
+              </Text>
+              <TouchableOpacity onPress={() => setShowFullDescription(!showFullDescription)}>
+                <Text style={styles.showMoreText}>
+                  {showFullDescription ? 'Show less' : 'Show more'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+            <Text
+              style={[styles.aboutText, { color: isDark ? '#CBD5E1' : '#475569' }]}
+              numberOfLines={showFullDescription ? undefined : 4}
+            >
+              {fullHotel?.description || fullHotel?.about || 'A tranquil retreat with modern heritage touches, prime local connectivity, and attentive hospitality tailored for memorable Bengal getaways.'}
+            </Text>
+          </View>
+
+          {/* Select Room Section */}
+          <View
+            onLayout={(e) => { roomsSectionY.current = e.nativeEvent.layout.y; }}
+            style={styles.sectionBlock}
+          >
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Select Room
+              </Text>
+              <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                {displayRooms.length} room {displayRooms.length === 1 ? 'type' : 'types'} available for selected dates
+              </Text>
+            </View>
+
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -20 }}
+              contentContainerStyle={{ paddingHorizontal: 20, paddingBottom: 6 }}
+            >
+              {displayRooms.map((room, idx) => {
+                const isSelected = selectedRoom?.id === room.id || selectedRoom?.name === room.name;
+                const price = room.price || room.price_per_night || room.pricePerNight || fullHotel?.starting_price || 0;
+                const roomImg = (room.photos && room.photos[0]) || room.image || room.cover_image || fullHotel?.cover_image || fullHotel?.coverImage;
+
+                return (
+                  <TouchableOpacity
+                    key={idx}
+                    style={[
+                      styles.horizontalRoomCard,
+                      { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' },
+                      isSelected
+                        ? styles.horizontalRoomCardSelected
+                        : [styles.horizontalRoomCardUnselected, { borderColor: isDark ? '#334155' : '#EDF2F7' }],
+                    ]}
+                    onPress={() => setSelectedRoom(room)}
+                    activeOpacity={0.88}
+                  >
+                    <View style={styles.roomImageContainer}>
+                      {roomImg ? (
+                        <Image source={{ uri: roomImg }} style={styles.horizontalRoomImage} resizeMode="cover" />
+                      ) : (
+                        <View style={[styles.horizontalRoomImage, styles.roomPlaceholder]}>
+                          <Ionicons name="bed-outline" size={28} color="#007A8C" />
+                        </View>
+                      )}
+
+                      {/* Selection Badge */}
+                      {isSelected ? (
+                        <View style={styles.selectedBadge}>
+                          <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+                        </View>
+                      ) : null}
+                    </View>
+
+                    <View style={styles.horizontalRoomDetails}>
+                      <Text style={[styles.horizontalRoomName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                        {room.room_name || room.name || 'Deluxe Room'}
+                      </Text>
+                      <Text style={[styles.horizontalRoomSubInfo, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
+                        {room.room_type || room.bedType || 'King Bed'} · {room.max_guests ? `Up to ${room.max_guests} guests` : '2 Adults'}
+                      </Text>
+
+                      <View style={styles.roomPriceRow}>
+                        <Text style={styles.horizontalRoomPrice}>
+                          ₹{price.toLocaleString('en-IN')}
+                        </Text>
+                        <Text style={[styles.horizontalRoomPriceUnit, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                          {' '}/ night
+                        </Text>
+                      </View>
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </View>
+
+          {/* Guest Reviews Section */}
+          <View
+            onLayout={(e) => { reviewsSectionY.current = e.nativeEvent.layout.y; }}
+            style={styles.sectionBlock}
+          >
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Guest Reviews
+              </Text>
+              <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                Real feedback from verified guests
+              </Text>
+            </View>
+
+            {reviewsList.length > 0 ? (
+              reviewsList.map((rev, i) => (
+                <View
+                  key={i}
+                  style={[styles.reviewCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}
+                >
+                  <View style={styles.reviewHeaderRow}>
+                    <View style={styles.reviewUserCol}>
+                      <Text style={[styles.reviewerName, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                        {rev.user_name || rev.name || 'Verified Traveler'}
+                      </Text>
+                      <Text style={styles.reviewDate}>
+                        {rev.date || 'Recent stay'}
+                      </Text>
+                    </View>
+                    <View style={styles.reviewRatingPill}>
+                      <Ionicons name="star" size={12} color="#F59E0B" style={{ marginRight: 3 }} />
+                      <Text style={styles.reviewRatingText}>{rev.rating || '5.0'}</Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.reviewComment, { color: isDark ? '#CBD5E1' : '#475569' }]}>
+                    {rev.comment || rev.text || 'Excellent hospitality and scenic surroundings.'}
+                  </Text>
+                </View>
+              ))
+            ) : (
+              <View style={[styles.emptyReviewBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <Ionicons name="chatbox-ellipses-outline" size={26} color="#007A8C" style={{ marginBottom: 6 }} />
+                <Text style={{ color: isDark ? '#94A3B8' : '#64748B', fontSize: 13, textAlign: 'center' }}>
+                  Rated {fullHotel?.rating || '4.8'}/5 across {fullHotel?.reviews_count || '128'} verified stays.
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
       </ScrollView>
 
-      {/* BOTTOM BOOKING BAR */}
-      <View style={styles.bottomBar}>
-        <View>
-          <View style={{flexDirection: 'row', alignItems: 'baseline'}}>
-            <Text style={styles.totalPrice}>${roomPricePerNight.toLocaleString()}</Text>
-            <Text style={styles.roomPriceUnit}> / night</Text>
+      {/* Fixed Bottom Booking Bar */}
+      <View style={[styles.bottomBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={styles.bottomPriceCol}>
+          <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
+            <Text style={[styles.totalPrice, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              ₹{roomPricePerNight.toLocaleString('en-IN')}
+            </Text>
+            <Text style={[styles.roomPriceUnit, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+              {' '}/ night
+            </Text>
           </View>
-          <Text style={styles.totalLabel}>Includes taxes & fees</Text>
+          <Text style={[styles.totalLabel, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
+            Total: ₹{(roomPricePerNight * bookingDates.nightsCount).toLocaleString('en-IN')} ({bookingDates.nightsCount} {bookingDates.nightsCount === 1 ? 'night' : 'nights'}, incl. taxes)
+          </Text>
         </View>
-        <TouchableOpacity style={styles.bookButton} activeOpacity={0.88} onPress={handleProceedToBooking}>
-          <Text style={styles.bookButtonText}>Select Room →</Text>
+
+        <TouchableOpacity
+          style={styles.bookButton}
+          activeOpacity={0.88}
+          onPress={handleProceedToBooking}
+        >
+          <Text style={styles.bookButtonText}>Select Room</Text>
+          <Ionicons name="arrow-forward" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
         </TouchableOpacity>
       </View>
     </View>
@@ -379,19 +623,18 @@ export default function HotelDetailsScreen({ route, navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#ebf0f7',
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: 120, // Clear the fixed bottom booking bar
   },
   topHeaderBar: {
     paddingHorizontal: 16,
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 8 : 12,
-    paddingBottom: 8,
+    paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#ebf0f7',
+    borderBottomWidth: 1,
     zIndex: 10,
   },
   headerTitle: {
@@ -399,82 +642,100 @@ const styles = StyleSheet.create({
     marginHorizontal: 12,
     fontSize: 16,
     fontWeight: '700',
-    color: '#0B1733',
+    fontFamily: 'serif',
     textAlign: 'center',
   },
   headerIconButton: {
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    ...Platform.select({
-      web: {
-        boxShadow: '0 2px 6px rgba(0, 0, 0, 0.06)',
-        cursor: 'pointer',
-      },
-      default: {
-        shadowColor: '#000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 3,
-        elevation: 2,
-      },
-    }),
-  },
-  headerIconText: {
-    color: '#0B1733',
-    fontSize: 18,
-    fontWeight: '700',
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 2,
   },
   contentContainer: {
-    padding: 20,
+    paddingHorizontal: 16,
     paddingTop: 8,
   },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginTop: 4,
+  },
   hotelTitle: {
-    fontSize: 22,
+    flex: 1,
+    fontSize: 24,
     fontWeight: '800',
-    color: '#0B1733',
-    marginBottom: 6,
+    fontFamily: 'serif',
+    letterSpacing: -0.4,
+    lineHeight: 30,
+    marginRight: 8,
+  },
+  starBadge: {
+    backgroundColor: '#E6F4F6',
+    borderWidth: 1,
+    borderColor: '#CCEBEF',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    marginTop: 2,
+  },
+  starBadgeText: {
+    color: '#007A8C',
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
   },
   locationText: {
     fontSize: 13,
-    color: '#64748b',
     fontWeight: '500',
-    marginBottom: 6,
+    flex: 1,
   },
-  ratingText: {
+  ratingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 6,
+  },
+  ratingNumber: {
     fontSize: 14,
-    color: '#f59e0b',
+    fontWeight: '800',
+    marginRight: 4,
   },
+  reviewsCountText: {
+    fontSize: 13,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  // Section Navigation Tabs
   tabsRow: {
     flexDirection: 'row',
-    marginTop: 24,
+    marginTop: 18,
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
   },
-  tabActive: {
+  tabButton: {
     paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     alignItems: 'center',
+    position: 'relative',
   },
-  tabInactive: {
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    alignItems: 'center',
+  tabButtonActive: {},
+  tabButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
   },
   tabTextActive: {
-    color: '#8F1239',
+    color: '#007A8C',
     fontWeight: '700',
-    fontSize: 14,
-  },
-  tabTextInactive: {
-    color: '#64748b',
-    fontWeight: '600',
-    fontSize: 14,
   },
   tabIndicator: {
     position: 'absolute',
@@ -482,299 +743,352 @@ const styles = StyleSheet.create({
     left: 10,
     right: 10,
     height: 3,
-    backgroundColor: '#8F1239',
+    backgroundColor: '#007A8C',
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
-  sectionTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#4B5563',
+  // Section Blocks
+  sectionBlock: {
     marginTop: 24,
+  },
+  sectionHeader: {
     marginBottom: 12,
-    letterSpacing: 0.5,
   },
-  amenitiesRow: {
+  sectionTitle: {
+    fontSize: 19,
+    fontWeight: '800',
+    fontFamily: 'serif',
+    letterSpacing: -0.3,
+  },
+  sectionSubtitle: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  // Amenities Grid
+  amenitiesGrid: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 10,
   },
-  amenityBox: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 12,
-    alignItems: 'center',
-    width: '23%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  amenityBoxActive: {
-    backgroundColor: '#E0F2FE', // light blue
-    borderRadius: 12,
-    padding: 12,
-    alignItems: 'center',
-    width: '23%',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  amenityIcon: {
-    fontSize: 20,
-    marginBottom: 4,
-  },
-  amenityIconActive: {
-    fontSize: 20,
-    marginBottom: 4,
-    color: '#0284c7', // dark blue text fallback
-  },
-  amenityBoxText: {
-    fontSize: 10,
-    fontWeight: '600',
-    color: '#4B5563',
-    textAlign: 'center',
-  },
-  amenityBoxTextActive: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: '#0284c7',
-    textAlign: 'center',
-  },
-  roomCard: {
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 12,
+  amenityCard: {
+    width: '48.5%',
     flexDirection: 'row',
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 10,
-    elevation: 2,
     alignItems: 'center',
+    borderRadius: 14,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
   },
-  roomImage: {
-    width: 70,
-    height: 70,
-    borderRadius: 12,
-  },
-  roomDetails: {
-    flex: 1,
-    marginLeft: 12,
-  },
-  roomName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#0B1733',
-    marginBottom: 4,
-  },
-  roomSubInfo: {
-    fontSize: 10,
-    color: '#64748b',
-    fontWeight: '500',
-    marginBottom: 2,
-  },
-  roomRight: {
-    alignItems: 'flex-end',
-    justifyContent: 'space-between',
-    height: 70,
-  },
-  radioOuter: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    borderColor: '#cbd5e1',
+  amenityIconContainer: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: '#E6F4F6',
+    borderWidth: 1,
+    borderColor: '#CCEBEF',
     alignItems: 'center',
     justifyContent: 'center',
+    marginRight: 10,
   },
-  radioOuterSelected: {
-    borderColor: '#8F1239',
-  },
-  radioInner: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#8F1239',
-  },
-  roomPrice: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0B1733',
-  },
-  roomPriceUnit: {
-    fontSize: 10,
-    color: '#64748b',
-  },
-  bottomBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'rgba(255,255,255,0.95)',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 20,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.05)',
-  },
-  totalLabel: {
+  amenityLabel: {
+    flex: 1,
     fontSize: 12,
-    color: '#4B5563',
-    fontWeight: '500',
+    fontWeight: '600',
+    lineHeight: 16,
   },
-  totalPrice: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#8F1239',
+  emptyAmenityBox: {
+    padding: 16,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
   },
-  bookButton: {
-    backgroundColor: '#8F1239',
-    paddingVertical: 14,
-    paddingHorizontal: 24,
-    borderRadius: 24,
-    shadowColor: '#8F1239',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-  },
-  bookButtonText: {
-    color: '#fff',
-    fontWeight: '700',
-    fontSize: 14,
-  },
+  // Pickup Card
   pickupCard: {
     flexDirection: 'row',
-    backgroundColor: '#FAF7F2', // light premium background
-    borderWidth: 1,
-    borderColor: '#E8E0D1',
     borderRadius: 16,
-    padding: 16,
-    marginTop: 24,
+    padding: 14,
+    marginTop: 20,
+    borderWidth: 1,
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
     alignItems: 'center',
   },
   pickupIconContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: '#F3EAE0',
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: '#E6F4F6',
+    borderWidth: 1,
+    borderColor: '#CCEBEF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 16,
-  },
-  pickupIcon: {
-    fontSize: 20,
+    marginRight: 14,
   },
   pickupContent: {
     flex: 1,
   },
+  pickupHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 3,
+  },
   pickupTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#4A1D2F',
-    marginBottom: 4,
+    fontSize: 13.5,
+    fontWeight: '700',
+    flex: 1,
+    marginRight: 6,
+  },
+  pickupBadge: {
+    backgroundColor: '#E6F4F6',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  pickupBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#007A8C',
   },
   pickupDesc: {
-    fontSize: 12,
-    color: '#64748b',
-    lineHeight: 18,
+    fontSize: 11.5,
+    lineHeight: 16,
   },
+  // About Section
   aboutHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 28,
-    marginBottom: 12,
-  },
-  aboutTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#4A1D2F',
+    marginBottom: 8,
   },
   showMoreText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
-    color: '#B58E4A', // premium gold text
+    color: '#007A8C',
   },
   aboutText: {
-    fontSize: 14,
-    color: '#4B5563',
-    lineHeight: 22,
+    fontSize: 13.5,
+    lineHeight: 21,
   },
-  selectRoomTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#4A1D2F',
-    marginTop: 28,
-    marginBottom: 16,
-  },
+  // Horizontal Room Cards
   horizontalRoomCard: {
-    width: 160,
-    backgroundColor: '#fff',
+    width: 175,
     borderRadius: 16,
-    marginRight: 16,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
+    marginRight: 14,
     overflow: 'hidden',
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 2,
   },
   horizontalRoomCardSelected: {
-    borderColor: '#4A1D2F',
-    borderWidth: 1.5,
+    borderColor: '#007A8C',
+    borderWidth: 2,
+  },
+  horizontalRoomCardUnselected: {
+    borderWidth: 1,
   },
   roomImageContainer: {
     width: '100%',
-    height: 110,
+    height: 112,
     position: 'relative',
   },
   horizontalRoomImage: {
     width: '100%',
     height: '100%',
   },
-  checkIconContainer: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: '#EAB308',
+  roomPlaceholder: {
+    backgroundColor: '#E6F4F6',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checkIcon: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
+  selectedBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#007A8C',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 3,
+    elevation: 3,
   },
   horizontalRoomDetails: {
     padding: 12,
   },
   horizontalRoomName: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#0B1733',
-    marginBottom: 4,
+    fontSize: 13.5,
+    fontWeight: '700',
+    marginBottom: 3,
   },
   horizontalRoomSubInfo: {
     fontSize: 11,
-    color: '#64748b',
-    fontWeight: '500',
-    marginBottom: 8,
+    marginBottom: 6,
+  },
+  roomPriceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
   },
   horizontalRoomPrice: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: '#4A1D2F',
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#007A8C',
   },
   horizontalRoomPriceUnit: {
     fontSize: 11,
-    color: '#64748b',
     fontWeight: '500',
+  },
+  // Reviews List
+  reviewCard: {
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    marginBottom: 10,
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 4,
+    elevation: 1,
+  },
+  reviewHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  reviewUserCol: {
+    flex: 1,
+  },
+  reviewerName: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  reviewDate: {
+    fontSize: 11,
+    color: '#64748B',
+    marginTop: 1,
+  },
+  reviewRatingPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  reviewRatingText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: '#92400E',
+  },
+  reviewComment: {
+    fontSize: 12.5,
+    lineHeight: 18,
+  },
+  emptyReviewBox: {
+    padding: 18,
+    borderRadius: 14,
+    borderWidth: 1,
+    alignItems: 'center',
+  },
+  // Fixed Bottom Bar
+  bottomBar: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingTop: 14,
+    paddingBottom: Platform.OS === 'ios' ? 34 : 18,
+    borderTopWidth: 1,
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  bottomPriceCol: {
+    flex: 1,
+    marginRight: 14,
+  },
+  totalPrice: {
+    fontSize: 22,
+    fontWeight: '800',
+  },
+  roomPriceUnit: {
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  totalLabel: {
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  bookButton: {
+    backgroundColor: '#007A8C',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 22,
+    borderRadius: 14,
+    shadowColor: '#007A8C',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  bookButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
+    letterSpacing: 0.2,
+  },
+  // Error States
+  errorTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    fontFamily: 'serif',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  errorSubtitle: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+    marginBottom: 24,
+    lineHeight: 20,
+  },
+  primaryButton: {
+    backgroundColor: '#007A8C',
+    paddingVertical: 14,
+    paddingHorizontal: 28,
+    borderRadius: 14,
+    shadowColor: '#007A8C',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  primaryButtonText: {
+    color: '#FFFFFF',
+    fontWeight: '700',
+    fontSize: 14,
   },
 });

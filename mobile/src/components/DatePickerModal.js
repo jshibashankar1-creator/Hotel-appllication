@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   View,
   Text,
@@ -7,15 +7,17 @@ import {
   Modal,
   ScrollView,
   SafeAreaView,
+  Platform,
 } from 'react-native';
-import { COLORS } from '../theme/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { BengalCornerFlourish } from './BengalMotifs';
 
 const MONTH_NAMES = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export default function DatePickerModal({
   visible,
@@ -24,33 +26,49 @@ export default function DatePickerModal({
   initialCheckOut,
   initialGuests = 2,
   initialRooms = 1,
+  destinationName = 'Kolkata, West Bengal',
   onConfirm,
 }) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
 
-  // Default dates if not provided: tomorrow and 3 days later
-  const defaultIn = initialCheckIn ? new Date(initialCheckIn) : new Date(today.getTime() + 86400000);
-  const defaultOut = initialCheckOut ? new Date(initialCheckOut) : new Date(today.getTime() + 86400000 * 4);
+  // Default dates: tomorrow and 3 days later
+  const defaultIn = useMemo(() => {
+    if (initialCheckIn) {
+      const d = new Date(initialCheckIn);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    const d = new Date(today);
+    d.setDate(d.getDate() + 1);
+    return d;
+  }, [initialCheckIn, today]);
+
+  const defaultOut = useMemo(() => {
+    if (initialCheckOut) {
+      const d = new Date(initialCheckOut);
+      d.setHours(0, 0, 0, 0);
+      return d;
+    }
+    const d = new Date(defaultIn);
+    d.setDate(d.getDate() + 2);
+    return d;
+  }, [initialCheckOut, defaultIn]);
 
   const [currentYear, setCurrentYear] = useState(defaultIn.getFullYear());
   const [currentMonth, setCurrentMonth] = useState(defaultIn.getMonth());
 
   const [startDate, setStartDate] = useState(defaultIn);
   const [endDate, setEndDate] = useState(defaultOut);
-  const [selectingState, setSelectingState] = useState('start'); // 'start' or 'end'
+  const [selectingState, setSelectingState] = useState('start'); // 'start' | 'end'
 
   const [guests, setGuests] = useState(initialGuests);
   const [rooms, setRooms] = useState(initialRooms);
 
-  const getDaysInMonth = (year, month) => {
-    return new Date(year, month + 1, 0).getDate();
-  };
-
-  const getFirstDayOfMonth = (year, month) => {
-    return new Date(year, month, 1).getDay();
-  };
-
+  // Month navigation
   const handlePrevMonth = () => {
     if (currentMonth === 0) {
       setCurrentMonth(11);
@@ -83,22 +101,21 @@ export default function DatePickerModal({
     return date > startDate && date < endDate;
   };
 
-  const handleDatePress = (dayNum) => {
-    const selected = new Date(currentYear, currentMonth, dayNum);
-    selected.setHours(0, 0, 0, 0);
+  const handleDatePress = (cellDate) => {
+    if (cellDate < today) return; // Prevent selecting past dates
 
-    if (selected < today) return; // Prevent selecting past dates
-
-    if (selectingState === 'start' || selected < startDate) {
-      setStartDate(selected);
-      // Automatically set end date to next day if invalid
-      const nextDay = new Date(selected);
+    if (selectingState === 'start' || cellDate < startDate) {
+      setStartDate(cellDate);
+      // Auto set checkout to next day
+      const nextDay = new Date(cellDate);
       nextDay.setDate(nextDay.getDate() + 1);
       setEndDate(nextDay);
       setSelectingState('end');
     } else {
-      if (isSameDay(selected, startDate)) return;
-      setEndDate(selected);
+      if (isSameDay(cellDate, startDate)) {
+        return;
+      }
+      setEndDate(cellDate);
       setSelectingState('start');
     }
   };
@@ -110,9 +127,23 @@ export default function DatePickerModal({
     return nights > 0 ? nights : 1;
   };
 
+  const formatSummaryDate = (d) => {
+    if (!d) return '';
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${dayNames[d.getDay()]}, ${d.getDate()} ${monthNames[d.getMonth()]}`;
+  };
+
+  const formatBottomDateRange = () => {
+    if (!startDate || !endDate) return '';
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${startDate.getDate()} – ${endDate.getDate()} ${monthNames[endDate.getMonth()]} ${endDate.getFullYear()} · ${calculateNights()} nights`;
+  };
+
   const formatDateShort = (d) => {
     if (!d) return '';
-    return `${d.getDate()} ${MONTH_NAMES[d.getMonth()].slice(0, 3)} ${d.getFullYear()}`;
+    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return `${d.getDate()} ${monthNames[d.getMonth()]} ${d.getFullYear()}`;
   };
 
   const handleApply = () => {
@@ -133,166 +164,195 @@ export default function DatePickerModal({
     if (onClose) onClose();
   };
 
-  // Render Calendar Grid
-  const daysInMonth = getDaysInMonth(currentYear, currentMonth);
-  const firstDayIndex = getFirstDayOfMonth(currentYear, currentMonth);
-  const calendarCells = [];
+  // Helper to render a specific month card with Monday-first layout
+  const renderMonthCard = (year, month, isFirstMonth = false) => {
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    // In JS getDay(): 0 is Sunday, 1 is Monday ... 6 is Saturday
+    // For Monday-first layout: Monday = 0, Sunday = 6
+    const firstDayRaw = new Date(year, month, 1).getDay();
+    const firstDayIndex = (firstDayRaw + 6) % 7;
 
-  for (let i = 0; i < firstDayIndex; i++) {
-    calendarCells.push(<View key={`empty-${i}`} style={styles.dayCell} />);
-  }
+    const calendarCells = [];
 
-  for (let day = 1; day <= daysInMonth; day++) {
-    const cellDate = new Date(currentYear, currentMonth, day);
-    cellDate.setHours(0, 0, 0, 0);
+    // Empty lead cells
+    for (let i = 0; i < firstDayIndex; i++) {
+      calendarCells.push(<View key={`empty-${year}-${month}-${i}`} style={styles.dayCell} />);
+    }
 
-    const isPast = cellDate < today;
-    const isStart = isSameDay(cellDate, startDate);
-    const isEnd = isSameDay(cellDate, endDate);
-    const inRange = isInRange(cellDate);
+    // Days in Month
+    for (let day = 1; day <= daysInMonth; day++) {
+      const cellDate = new Date(year, month, day);
+      cellDate.setHours(0, 0, 0, 0);
 
-    calendarCells.push(
-      <TouchableOpacity
-        key={`day-${day}`}
-        activeOpacity={0.7}
-        disabled={isPast}
-        style={[
-          styles.dayCell,
-          inRange && styles.dayInRange,
-          isStart && styles.dayStart,
-          isEnd && styles.dayEnd,
-        ]}
-        onPress={() => handleDatePress(day)}
-      >
-        <Text
+      const isPast = cellDate < today;
+      const isStart = isSameDay(cellDate, startDate);
+      const isEnd = isSameDay(cellDate, endDate);
+      const inRange = isInRange(cellDate);
+
+      calendarCells.push(
+        <TouchableOpacity
+          key={`day-${year}-${month}-${day}`}
+          activeOpacity={0.7}
+          disabled={isPast}
           style={[
-            styles.dayText,
-            isPast && styles.dayTextPast,
-            (isStart || isEnd) && styles.dayTextSelected,
-            inRange && styles.dayTextInRange,
+            styles.dayCell,
+            inRange && styles.dayInRange,
+            isStart && styles.dayStartRangeWrap,
+            isEnd && styles.dayEndRangeWrap,
           ]}
+          onPress={() => handleDatePress(cellDate)}
         >
-          {day}
-        </Text>
-      </TouchableOpacity>
+          <View
+            style={[
+              styles.dayCircle,
+              (isStart || isEnd) && styles.dayCircleSelected,
+            ]}
+          >
+            <Text
+              style={[
+                styles.dayNumber,
+                isPast && styles.dayPastText,
+                (isStart || isEnd) && styles.daySelectedText,
+                inRange && styles.dayInRangeText,
+              ]}
+            >
+              {day}
+            </Text>
+            {isPast && <View style={styles.strikeLine} />}
+          </View>
+        </TouchableOpacity>
+      );
+    }
+
+    return (
+      <View style={styles.monthCard} key={`month-${year}-${month}`}>
+        {/* Month Navigation Header */}
+        <View style={styles.monthHeader}>
+          {isFirstMonth ? (
+            <TouchableOpacity style={styles.navArrow} onPress={handlePrevMonth}>
+              <Ionicons name="chevron-back" size={20} color="#007A8C" />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 28 }} />
+          )}
+
+          <Text style={styles.monthTitle}>
+            {MONTH_NAMES[month]} {year}
+          </Text>
+
+          {isFirstMonth ? (
+            <TouchableOpacity style={styles.navArrow} onPress={handleNextMonth}>
+              <Ionicons name="chevron-forward" size={20} color="#007A8C" />
+            </TouchableOpacity>
+          ) : (
+            <View style={{ width: 28 }} />
+          )}
+        </View>
+
+        {/* Monday First Weekdays Header matching Screenshot 3 */}
+        <View style={styles.weekdaysRow}>
+          {WEEKDAYS.map((w, idx) => (
+            <Text key={idx} style={styles.weekdayText}>
+              {w}
+            </Text>
+          ))}
+        </View>
+
+        {/* Days Grid */}
+        <View style={styles.calendarGrid}>{calendarCells}</View>
+
+        {/* Legend beneath the first month card matching Screenshot 3 */}
+        {isFirstMonth && (
+          <View style={styles.legendRow}>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: '#CBD5E1' }]} />
+              <Text style={styles.legendText}>Unavailable</Text>
+            </View>
+            <View style={styles.legendItem}>
+              <View style={[styles.legendDot, { backgroundColor: '#B2E5EC' }]} />
+              <Text style={styles.legendText}>Selected stay</Text>
+            </View>
+          </View>
+        )}
+      </View>
     );
-  }
+  };
+
+  // Second month calculations (month after currentMonth)
+  const nextMonthNum = (currentMonth + 1) % 12;
+  const nextMonthYear = currentMonth === 11 ? currentYear + 1 : currentYear;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent>
-      <View style={styles.modalBackdrop}>
-        <SafeAreaView style={styles.modalContent}>
-          {/* Header */}
+    <Modal visible={visible} animationType="slide" transparent={false}>
+      <View style={styles.modalScreen}>
+        {/* Subtle decorative background flourish */}
+        <BengalCornerFlourish size={140} color="#007A8C" opacity={0.10} />
+
+        <SafeAreaView style={styles.safeArea}>
+          {/* Header matching Screenshot 3 */}
           <View style={styles.header}>
-            <Text style={styles.headerTitle}>Select Dates & Guests</Text>
-            <TouchableOpacity style={styles.closeBtn} onPress={onClose}>
-              <Text style={styles.closeBtnText}>✕</Text>
+            <TouchableOpacity style={styles.backButton} onPress={onClose}>
+              <Ionicons name="arrow-back" size={24} color="#0C2340" />
             </TouchableOpacity>
+
+            <View style={styles.headerTitleWrap}>
+              <Text style={styles.headerTitle}>Select dates</Text>
+              <Text style={styles.headerSubtitle}>{destinationName}</Text>
+            </View>
+
+            <View style={{ width: 36 }} />
           </View>
 
-          <ScrollView style={styles.body} showsVerticalScrollIndicator={false}>
-            {/* Range Selection Status Pill */}
-            <View style={styles.statusPill}>
-              <TouchableOpacity
-                style={[styles.statusItem, selectingState === 'start' && styles.statusActive]}
-                onPress={() => setSelectingState('start')}
-              >
-                <Text style={styles.statusLabel}>CHECK-IN</Text>
-                <Text style={styles.statusVal}>{formatDateShort(startDate)}</Text>
-              </TouchableOpacity>
+          {/* Subtitle instructions */}
+          <Text style={styles.instructionText}>
+            Choose your check-in and check-out dates.
+          </Text>
 
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+          >
+            {/* Selected Stay Summary Card matching Screenshot 3 */}
+            <View style={styles.staySummaryCard}>
+              <View style={styles.datesSummaryRow}>
+                {/* Check-in */}
+                <View style={styles.dateCol}>
+                  <Text style={styles.dateColLabel}>CHECK-IN</Text>
+                  <Text style={styles.dateColValue}>{formatSummaryDate(startDate)}</Text>
+                </View>
+
+                {/* Check-out */}
+                <View style={styles.dateCol}>
+                  <Text style={styles.dateColLabel}>CHECK-OUT</Text>
+                  <Text style={styles.dateColValue}>{formatSummaryDate(endDate)}</Text>
+                </View>
+              </View>
+
+              {/* 2 nights pill centered */}
               <View style={styles.nightsBadge}>
-                <Text style={styles.nightsText}>{calculateNights()} N</Text>
-              </View>
-
-              <TouchableOpacity
-                style={[styles.statusItem, selectingState === 'end' && styles.statusActive]}
-                onPress={() => setSelectingState('end')}
-              >
-                <Text style={styles.statusLabel}>CHECK-OUT</Text>
-                <Text style={styles.statusVal}>{formatDateShort(endDate)}</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Calendar Controls */}
-            <View style={styles.monthHeader}>
-              <TouchableOpacity style={styles.navBtn} onPress={handlePrevMonth}>
-                <Text style={styles.navBtnText}>‹</Text>
-              </TouchableOpacity>
-              <Text style={styles.monthTitle}>
-                {MONTH_NAMES[currentMonth]} {currentYear}
-              </Text>
-              <TouchableOpacity style={styles.navBtn} onPress={handleNextMonth}>
-                <Text style={styles.navBtnText}>›</Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Weekdays Header */}
-            <View style={styles.weekdaysRow}>
-              {WEEKDAYS.map((w, idx) => (
-                <Text key={idx} style={styles.weekdayText}>
-                  {w}
-                </Text>
-              ))}
-            </View>
-
-            {/* Calendar Grid */}
-            <View style={styles.calendarGrid}>{calendarCells}</View>
-
-            {/* Guests & Rooms Selectors */}
-            <View style={styles.countersSection}>
-              <View style={styles.counterRow}>
-                <View>
-                  <Text style={styles.counterTitle}>Guests</Text>
-                  <Text style={styles.counterSub}>Adults & Children</Text>
-                </View>
-                <View style={styles.counterControls}>
-                  <TouchableOpacity
-                    style={styles.counterBtn}
-                    onPress={() => setGuests(Math.max(1, guests - 1))}
-                  >
-                    <Text style={styles.counterBtnText}>-</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.counterVal}>{guests}</Text>
-                  <TouchableOpacity
-                    style={styles.counterBtn}
-                    onPress={() => setGuests(Math.min(10, guests + 1))}
-                  >
-                    <Text style={styles.counterBtnText}>+</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-
-              <View style={styles.counterRow}>
-                <View>
-                  <Text style={styles.counterTitle}>Rooms</Text>
-                  <Text style={styles.counterSub}>Standard / Suite</Text>
-                </View>
-                <View style={styles.counterControls}>
-                  <TouchableOpacity
-                    style={styles.counterBtn}
-                    onPress={() => setRooms(Math.max(1, rooms - 1))}
-                  >
-                    <Text style={styles.counterBtnText}>-</Text>
-                  </TouchableOpacity>
-                  <Text style={styles.counterVal}>{rooms}</Text>
-                  <TouchableOpacity
-                    style={styles.counterBtn}
-                    onPress={() => setRooms(Math.min(5, rooms + 1))}
-                  >
-                    <Text style={styles.counterBtnText}>+</Text>
-                  </TouchableOpacity>
-                </View>
+                <Text style={styles.nightsBadgeText}>{calculateNights()} nights</Text>
               </View>
             </View>
+
+            {/* First Month Card */}
+            {renderMonthCard(currentYear, currentMonth, true)}
+
+            {/* Second Month Card */}
+            {renderMonthCard(nextMonthYear, nextMonthNum, false)}
           </ScrollView>
 
-          {/* Confirm Footer */}
-          <View style={styles.footer}>
-            <TouchableOpacity style={styles.applyBtn} activeOpacity={0.88} onPress={handleApply}>
-              <Text style={styles.applyBtnText}>
-                CONFIRM {calculateNights()} NIGHT{calculateNights() > 1 ? 'S' : ''} STAY
-              </Text>
+          {/* Fixed Bottom Action Bar matching Screenshot 3 */}
+          <View style={styles.bottomBar}>
+            <Text style={styles.bottomDateRangeText}>
+              {formatBottomDateRange()}
+            </Text>
+            <TouchableOpacity
+              style={styles.applyButton}
+              activeOpacity={0.9}
+              onPress={handleApply}
+            >
+              <Text style={styles.applyButtonText}>Apply Dates</Text>
+              <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
             </TouchableOpacity>
           </View>
         </SafeAreaView>
@@ -302,244 +362,250 @@ export default function DatePickerModal({
 }
 
 const styles = StyleSheet.create({
-  modalBackdrop: {
+  modalScreen: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.75)',
-    justifyContent: 'flex-end',
+    backgroundColor: '#F8FAFC',
   },
-  modalContent: {
-    backgroundColor: '#160824',
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    maxHeight: '90%',
-    maxWidth: 720,
-    width: '100%',
-    alignSelf: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+  safeArea: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-    paddingBottom: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    paddingHorizontal: 16,
+    paddingTop: Platform.OS === 'android' ? 12 : 8,
+    paddingBottom: 8,
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  closeBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+  backButton: {
+    width: 36,
+    height: 36,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  closeBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  body: {
-    paddingHorizontal: 20,
-    paddingVertical: 14,
-  },
-  statusPill: {
-    flexDirection: 'row',
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 16,
-    padding: 6,
-    alignItems: 'center',
-    marginBottom: 18,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.12)',
-  },
-  statusItem: {
-    flex: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+  headerTitleWrap: {
     alignItems: 'center',
   },
-  statusActive: {
-    backgroundColor: COLORS.burgundyPill,
-  },
-  statusLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.6)',
-    letterSpacing: 0.5,
-  },
-  statusVal: {
-    fontSize: 13,
+  headerTitle: {
+    fontSize: 20,
     fontWeight: '800',
-    color: '#FFFFFF',
+    fontFamily: 'serif',
+    color: '#0C2340',
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: '#64748B',
     marginTop: 2,
+    fontWeight: '500',
+  },
+  instructionText: {
+    textAlign: 'center',
+    fontSize: 13,
+    color: '#64748B',
+    marginBottom: 14,
+    paddingHorizontal: 16,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingBottom: 110,
+  },
+  staySummaryCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#EDF2F7',
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    elevation: 3,
+  },
+  datesSummaryRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  dateCol: {
+    flex: 1,
+  },
+  dateColLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    fontWeight: '600',
+    letterSpacing: 0.5,
+    marginBottom: 4,
+  },
+  dateColValue: {
+    fontSize: 16,
+    fontWeight: '800',
+    fontFamily: 'serif',
+    color: '#0C2340',
   },
   nightsBadge: {
-    backgroundColor: COLORS.gold,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    backgroundColor: '#E6F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 7,
     borderRadius: 12,
   },
-  nightsText: {
-    color: '#160824',
-    fontSize: 11,
-    fontWeight: '900',
+  nightsBadgeText: {
+    color: '#007A8C',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  monthCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 16,
+    marginBottom: 18,
+    borderWidth: 1,
+    borderColor: '#EDF2F7',
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
+    elevation: 2,
   },
   monthHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 14,
+    justifyContent: 'space-between',
+    marginBottom: 16,
+    paddingHorizontal: 8,
+  },
+  navArrow: {
+    padding: 6,
   },
   monthTitle: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  navBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  navBtnText: {
-    color: '#FFFFFF',
-    fontSize: 22,
-    fontWeight: '600',
-    marginTop: -2,
+    fontFamily: 'serif',
+    color: '#0C2340',
   },
   weekdaysRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
+    justifyContent: 'space-around',
+    marginBottom: 10,
   },
   weekdayText: {
-    width: '14.28%',
+    width: 38,
     textAlign: 'center',
     fontSize: 12,
-    fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: '#64748B',
+    fontWeight: '600',
   },
   calendarGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    marginBottom: 20,
   },
   dayCell: {
     width: '14.28%',
-    height: 42,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    marginVertical: 2,
   },
-  dayInRange: {
-    backgroundColor: 'rgba(90, 18, 43, 0.5)',
+  dayCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
   },
-  dayStart: {
-    backgroundColor: COLORS.burgundyPill,
-    borderTopLeftRadius: 21,
-    borderBottomLeftRadius: 21,
+  dayCircleSelected: {
+    backgroundColor: '#007A8C',
   },
-  dayEnd: {
-    backgroundColor: COLORS.burgundyPill,
-    borderTopRightRadius: 21,
-    borderBottomRightRadius: 21,
-  },
-  dayText: {
+  dayNumber: {
     fontSize: 14,
     fontWeight: '600',
+    color: '#0C2340',
+  },
+  daySelectedText: {
     color: '#FFFFFF',
-  },
-  dayTextPast: {
-    color: 'rgba(255, 255, 255, 0.2)',
-  },
-  dayTextSelected: {
-    fontWeight: '900',
-    color: '#FFFFFF',
-  },
-  dayTextInRange: {
-    color: COLORS.goldLight,
-  },
-  countersSection: {
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
-    paddingTop: 16,
-    gap: 16,
-  },
-  counterRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  counterTitle: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  counterSub: {
-    fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.5)',
-    marginTop: 2,
-  },
-  counterControls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 20,
-  },
-  counterBtn: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: COLORS.burgundyPill,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  counterBtnText: {
-    color: '#FFFFFF',
-    fontSize: 18,
-    fontWeight: '700',
-    marginTop: -2,
-  },
-  counterVal: {
-    fontSize: 15,
     fontWeight: '800',
-    color: '#FFFFFF',
-    minWidth: 20,
-    textAlign: 'center',
   },
-  footer: {
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+  dayInRange: {
+    backgroundColor: '#E6F4F6',
   },
-  applyBtn: {
-    backgroundColor: COLORS.burgundyPill,
-    paddingVertical: 14,
-    borderRadius: 28,
+  dayStartRangeWrap: {
+    backgroundColor: '#E6F4F6',
+    borderTopLeftRadius: 18,
+    borderBottomLeftRadius: 18,
+  },
+  dayEndRangeWrap: {
+    backgroundColor: '#E6F4F6',
+    borderTopRightRadius: 18,
+    borderBottomRightRadius: 18,
+  },
+  dayInRangeText: {
+    color: '#007A8C',
+    fontWeight: '700',
+  },
+  dayPastText: {
+    color: '#CBD5E1',
+  },
+  strikeLine: {
+    position: 'absolute',
+    left: 8,
+    right: 8,
+    height: 1,
+    backgroundColor: '#CBD5E1',
+  },
+  legendRow: {
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    marginTop: 16,
+    gap: 20,
   },
-  applyBtnText: {
-    color: '#FFFFFF',
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  legendDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+    marginRight: 6,
+  },
+  legendText: {
+    fontSize: 11,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  bottomBar: {
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    paddingBottom: Platform.OS === 'ios' ? 24 : 14,
+    backgroundColor: '#FFFFFF',
+    borderTopWidth: 1,
+    borderTopColor: '#EDF2F7',
+  },
+  bottomDateRangeText: {
     fontSize: 14,
-    fontWeight: '900',
-    letterSpacing: 0.8,
+    fontWeight: '800',
+    color: '#0C2340',
+    marginBottom: 8,
+  },
+  applyButton: {
+    backgroundColor: '#007A8C',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 14,
+    shadowColor: '#007A8C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  applyButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
 });

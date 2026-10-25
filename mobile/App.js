@@ -41,57 +41,24 @@ function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: isDark ? '#E9D5A8' : (COLORS.burgundyPill || '#8F1239'),
-        tabBarInactiveTintColor: isDark ? '#8A94A6' : '#8C9BB0',
-        tabBarBackground: () => (
-          <BlurView
-            tint={isDark ? 'dark' : 'light'}
-            intensity={85}
-            style={[
-              StyleSheet.absoluteFill,
-              {
-                borderTopLeftRadius: 18,
-                borderTopRightRadius: 18,
-                borderBottomLeftRadius: 22,
-                borderBottomRightRadius: 22,
-                overflow: 'hidden',
-              }
-            ]}
-          />
-        ),
+        tabBarActiveTintColor: '#087F8C',
+        tabBarInactiveTintColor: '#64748B',
         tabBarStyle: {
-          backgroundColor: isDark ? 'rgba(15, 17, 21, 0.85)' : 'rgba(255, 255, 255, 0.90)',
-          borderTopLeftRadius: 18,
-          borderTopRightRadius: 18,
-          borderBottomLeftRadius: 22,
-          borderBottomRightRadius: 22,
+          backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
-          borderTopColor: isDark ? 'rgba(42, 48, 58, 0.9)' : 'rgba(255, 255, 255, 1)',
-          borderLeftWidth: 1,
-          borderLeftColor: isDark ? 'rgba(42, 48, 58, 0.9)' : 'rgba(255, 255, 255, 1)',
-          borderRightWidth: 1,
-          borderRightColor: isDark ? 'rgba(42, 48, 58, 0.9)' : 'rgba(255, 255, 255, 1)',
-          borderBottomWidth: 1,
-          borderBottomColor: isDark ? 'rgba(42, 48, 58, 0.9)' : 'rgba(255, 255, 255, 1)',
-          position: 'absolute',
-          bottom: Platform.OS === 'ios' ? 20 : 12,
-          left: 12,
-          right: 12,
-          height: Platform.OS === 'ios' ? 74 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 14 : 4,
-          paddingTop: 6,
-          elevation: isDark ? 24 : 12,
-          shadowColor: isDark ? theme.shadow : '#000',
-          shadowOffset: { width: 0, height: 6 },
-          shadowOpacity: isDark ? 0.35 : 0.1,
-          shadowRadius: 16,
-          maxWidth: 720,
-          alignSelf: 'center',
-          overflow: 'hidden',
+          borderTopColor: '#EDF2F7',
+          height: Platform.OS === 'ios' ? 84 : 64,
+          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          paddingTop: 8,
+          elevation: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.05,
+          shadowRadius: 6,
         },
         tabBarLabelStyle: {
           fontSize: 11,
-          fontWeight: '700',
+          fontWeight: '600',
           letterSpacing: 0.1,
           marginTop: 2,
         },
@@ -111,7 +78,7 @@ function MainTabNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />
       <Tab.Screen name="Explore" component={SearchScreen} options={{ title: 'Explore' }} />
       <Tab.Screen name="Bookings" component={MyBookingsScreen} options={{ title: 'Bookings' }} />
-      <Tab.Screen name="Deals" component={OffersScreen} options={{ title: 'Deals' }} />
+      <Tab.Screen name="Deals" component={OffersScreen} options={{ title: 'Orders' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
     </Tab.Navigator>
   );
@@ -167,11 +134,11 @@ function AppContent() {
         initialRouteName="MainTabs"
         screenOptions={{
           headerStyle: {
-            backgroundColor: isDark ? theme.primaryDark : '#4A0E20',
+            backgroundColor: isDark ? (theme?.primaryDark || '#0F1115') : '#FFFFFF',
           },
-          headerTintColor: isDark ? theme.textPrimary : COLORS.white,
+          headerTintColor: isDark ? (theme?.textPrimary || '#FFFFFF') : '#0C2340',
           headerTitleStyle: {
-            fontWeight: '800',
+            fontWeight: '700',
             fontSize: 16,
           },
         }}
@@ -204,12 +171,12 @@ function AppContent() {
         <Stack.Screen
           name="BookingReview"
           component={BookingReviewScreen}
-          options={{ title: 'Review Reservation' }}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="Payment"
           component={PaymentScreen}
-          options={{ title: 'Secure Checkout' }}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="BookingConfirmation"
@@ -263,6 +230,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   tabIconContainerActive: {
-    backgroundColor: 'rgba(74, 23, 56, 0.08)',
+    backgroundColor: 'transparent',
   },
 });

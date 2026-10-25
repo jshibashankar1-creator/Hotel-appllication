@@ -10,380 +10,772 @@ import {
   StatusBar,
   Image,
   Platform,
+  KeyboardAvoidingView,
 } from 'react-native';
-import { COLORS } from '../theme/colors';
+import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
 
+/**
+ * Formats date string safely without timezone conversion shift
+ */
+function formatDisplayDate(dateStr) {
+  if (!dateStr) return '';
+  if (typeof dateStr === 'string' && !dateStr.includes('T') && !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return dateStr;
+  }
+  try {
+    const raw = String(dateStr).split('T')[0];
+    const parts = raw.split('-');
+    if (parts.length === 3) {
+      const year = parseInt(parts[0], 10);
+      const month = parseInt(parts[1], 10) - 1;
+      const day = parseInt(parts[2], 10);
+      const d = new Date(year, month, day);
+      return d.toLocaleDateString('en-IN', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      });
+    }
+    return dateStr;
+  } catch {
+    return dateStr;
+  }
+}
+
 export default function BookingReviewScreen({ route, navigation }) {
+  const { isDark } = useTheme();
+
   const hotel = route.params?.hotel;
   const room = route.params?.selectedRoom || route.params?.room || (hotel?.rooms && hotel?.rooms[0]);
 
-  const checkIn = route.params?.checkInDate || route.params?.formattedCheckIn || '2026-09-22';
-  const checkOut = route.params?.checkOutDate || route.params?.formattedCheckOut || '2026-09-25';
+  const rawCheckIn = route.params?.checkInDate || route.params?.formattedCheckIn || '2026-09-22';
+  const rawCheckOut = route.params?.checkOutDate || route.params?.formattedCheckOut || '2026-09-25';
   const isoCheckIn = route.params?.isoCheckIn || '2026-09-22';
   const isoCheckOut = route.params?.isoCheckOut || '2026-09-25';
   const guestsCount = route.params?.guestsCount || 2;
   const roomsCount = route.params?.roomsCount || 1;
   const nights = route.params?.nightsCount || 3;
 
+  const displayCheckIn = formatDisplayDate(rawCheckIn);
+  const displayCheckOut = formatDisplayDate(rawCheckOut);
+
+  // Authenticated Patron Details
   const currentUser = mobileApi.currentUser || {};
   const [guestName, setGuestName] = useState(currentUser.name || '');
   const [guestEmail, setGuestEmail] = useState(currentUser.email || '');
   const [guestPhone, setGuestPhone] = useState(currentUser.phone || '');
+  const [errorMessage, setErrorMessage] = useState(null);
 
+  // Existing Price Calculations
   const roomRate = room?.price || room?.price_per_night || 0;
   const baseAmount = roomRate * nights;
   const taxesAndFees = Math.round(baseAmount * 0.12);
   const totalAmount = baseAmount + taxesAndFees;
 
+  // Validation
+  const isFormValid = Boolean(
+    guestName.trim().length > 1 &&
+    guestEmail.trim().length > 3 &&
+    guestPhone.trim().length > 5
+  );
+
   const handleProceedToPayment = () => {
+    if (!guestName.trim()) {
+      setErrorMessage('Please enter the primary guest full name.');
+      return;
+    }
+    if (!guestEmail.trim() || !guestEmail.includes('@')) {
+      setErrorMessage('Please enter a valid guest email address.');
+      return;
+    }
+    if (!guestPhone.trim()) {
+      setErrorMessage('Please enter a valid contact phone number.');
+      return;
+    }
+
+    setErrorMessage(null);
+
     const paymentState = {
       hotel,
       room,
       bookingData: {
-        hotel_id: hotel.id,
-        room_id: room.id,
+        hotel_id: hotel?.id,
+        room_id: room?.id,
         check_in_date: isoCheckIn,
         check_out_date: isoCheckOut,
-        formattedCheckIn: checkIn,
-        formattedCheckOut: checkOut,
+        formattedCheckIn: rawCheckIn,
+        formattedCheckOut: rawCheckOut,
         nights,
         guests_count: guestsCount,
         rooms_count: roomsCount,
-        customer_name: guestName,
-        customer_email: guestEmail,
-        customer_phone: guestPhone,
+        customer_name: guestName.trim(),
+        customer_email: guestEmail.trim(),
+        customer_phone: guestPhone.trim(),
         base_amount: baseAmount,
         tax_amount: taxesAndFees,
         total_amount: totalAmount,
-      }
+      },
     };
 
     if (!mobileApi.token) {
-      navigation.navigate('Login', { 
-        returnTo: 'Payment', 
-        bookingState: paymentState 
+      navigation.navigate('Login', {
+        returnTo: 'Payment',
+        bookingState: paymentState,
       });
     } else {
       navigation.navigate('Payment', paymentState);
     }
   };
 
+  const hotelCoverImage =
+    hotel?.coverImage ||
+    hotel?.cover_image ||
+    (hotel?.images && hotel?.images[0]) ||
+    null;
+
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor="#160824" />
-      
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <StatusBar
+        barStyle={isDark ? 'light-content' : 'dark-content'}
+        backgroundColor={isDark ? '#1E293B' : '#FFFFFF'}
+      />
+
       <View style={styles.responsiveWrapper}>
-        {/* Background Split */}
-        <View style={styles.topBackground} />
-        <View style={styles.bottomBackground} />
-        <ScrollView
-          style={styles.container}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-        >
-          {/* HOTEL SUMMARY BANNER */}
-          <View style={styles.hotelCard}>
-            <Image
-              source={{ uri: hotel?.coverImage || hotel?.cover_image || (hotel?.images && hotel?.images[0]) }}
-              style={styles.hotelImage}
-            />
-            <View style={styles.hotelInfo}>
-              <Text style={styles.hotelName}>{hotel?.name}</Text>
-              <Text style={styles.roomName}>{room?.name || room?.room_name || ''}</Text>
-              <Text style={styles.locationText}>📍 {hotel?.city || 'City'}, {hotel?.state || ''}</Text>
-            </View>
-          </View>
-
-          {/* DATES & RESERVATION SPECS */}
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Reservation Schedule</Text>
-            <View style={styles.gridRow}>
-              <View style={styles.gridCol}>
-                <Text style={styles.gridLabel}>CHECK-IN</Text>
-                <Text style={styles.gridValue}>{checkIn}</Text>
-                <Text style={styles.gridSub}>From 2:00 PM</Text>
-              </View>
-              <View style={styles.gridCol}>
-                <Text style={styles.gridLabel}>CHECK-OUT</Text>
-                <Text style={styles.gridValue}>{checkOut}</Text>
-                <Text style={styles.gridSub}>Until 11:00 AM</Text>
-              </View>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.rowBetween}>
-              <Text style={styles.rowLabel}>Total Duration</Text>
-              <Text style={styles.rowValue}>{nights} Night{nights > 1 ? 's' : ''}</Text>
-            </View>
-            <View style={styles.rowBetween}>
-              <Text style={styles.rowLabel}>Guests & Rooms</Text>
-              <Text style={styles.rowValue}>{guestsCount} Guest{guestsCount > 1 ? 's' : ''}, {roomsCount} Room{roomsCount > 1 ? 's' : ''}</Text>
-            </View>
-          </View>
-
-          {/* GUEST CONTACT DETAILS */}
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Primary Guest Information</Text>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>FULL NAME</Text>
-              <TextInput
-                style={styles.textInput}
-                value={guestName}
-                onChangeText={setGuestName}
-                placeholder="Full Name"
-                placeholderTextColor="rgba(255, 255, 255, 0.4)"
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>EMAIL ADDRESS</Text>
-              <TextInput
-                style={styles.textInput}
-                value={guestEmail}
-                onChangeText={setGuestEmail}
-                placeholder="Email address"
-                keyboardType="email-address"
-                placeholderTextColor="rgba(255, 255, 255, 0.4)"
-              />
-            </View>
-
-            <View style={styles.inputGroup}>
-              <Text style={styles.inputLabel}>CONTACT PHONE</Text>
-              <TextInput
-                style={styles.textInput}
-                value={guestPhone}
-                onChangeText={setGuestPhone}
-                placeholder="Phone number"
-                keyboardType="phone-pad"
-                placeholderTextColor="rgba(255, 255, 255, 0.4)"
-              />
-            </View>
-          </View>
-
-          {/* PRICE BREAKDOWN */}
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Price Summary</Text>
-
-            <View style={styles.rowBetween}>
-              <Text style={styles.rowLabel}>₹{roomRate.toLocaleString()} x {nights} nights</Text>
-              <Text style={styles.rowValue}>₹{baseAmount.toLocaleString()}</Text>
-            </View>
-
-            <View style={styles.rowBetween}>
-              <Text style={styles.rowLabel}>Taxes & GST (12%)</Text>
-              <Text style={styles.rowValue}>₹{taxesAndFees.toLocaleString()}</Text>
-            </View>
-
-            <View style={styles.divider} />
-
-            <View style={styles.totalRow}>
-              <Text style={styles.totalLabel}>Total Price</Text>
-              <Text style={styles.totalValue}>₹{totalAmount.toLocaleString()}</Text>
-            </View>
-          </View>
-
-          {/* PROCEED BUTTON */}
+        {/* 1. Header Bar */}
+        <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
           <TouchableOpacity
-            style={styles.proceedButton}
-            activeOpacity={0.88}
-            onPress={handleProceedToPayment}
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+            activeOpacity={0.7}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Text style={styles.proceedButtonText}>Proceed to Payment</Text>
+            <Ionicons name="arrow-back" size={22} color={isDark ? '#F8FAFC' : '#0C2340'} />
           </TouchableOpacity>
-        </ScrollView>
+
+          <View style={styles.headerTitleContainer}>
+            <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              Review Reservation
+            </Text>
+            <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+              Bengal Stay · Step 2 of 3
+            </Text>
+          </View>
+
+          <View style={styles.headerRightPlaceholder} />
+        </View>
+
+        <KeyboardAvoidingView
+          style={{ flex: 1 }}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <ScrollView
+            style={styles.container}
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.scrollContent}
+            keyboardShouldPersistTaps="handled"
+          >
+            {/* 2. Hotel & Room Summary Card */}
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+              <View style={styles.hotelCardRow}>
+                {hotelCoverImage ? (
+                  <Image source={{ uri: hotelCoverImage }} style={styles.hotelCoverImage} resizeMode="cover" />
+                ) : (
+                  <View style={[styles.hotelPlaceholderImage, { backgroundColor: isDark ? '#334155' : '#E6F4F6' }]}>
+                    <Ionicons name="business" size={30} color="#007A8C" />
+                  </View>
+                )}
+
+                <View style={styles.hotelInfoCol}>
+                  <Text style={[styles.hotelNameText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={2}>
+                    {hotel?.name || 'Selected Property'}
+                  </Text>
+
+                  <View style={styles.hotelLocationRow}>
+                    <Ionicons name="location-sharp" size={13} color="#007A8C" style={{ marginRight: 3 }} />
+                    <Text style={[styles.hotelLocationText, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
+                      {hotel?.city ? `${hotel.city}${hotel.state ? `, ${hotel.state}` : ''}` : 'West Bengal'}
+                    </Text>
+                  </View>
+
+                  <View style={styles.roomBadge}>
+                    <Ionicons name="bed-outline" size={12} color="#007A8C" style={{ marginRight: 4 }} />
+                    <Text style={styles.roomBadgeText} numberOfLines={1}>
+                      {room?.name || room?.room_name || 'Standard Room'}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+
+            {/* 3. Reservation Schedule Card */}
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+              <View style={styles.cardHeaderRow}>
+                <Ionicons name="calendar-outline" size={18} color="#007A8C" style={{ marginRight: 8 }} />
+                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  Reservation Schedule
+                </Text>
+              </View>
+
+              <View style={styles.scheduleGrid}>
+                {/* Check-In */}
+                <View style={styles.scheduleCol}>
+                  <Text style={[styles.scheduleLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>CHECK-IN</Text>
+                  <Text style={[styles.scheduleDate, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    {displayCheckIn}
+                  </Text>
+                  <View style={styles.timeTag}>
+                    <Ionicons name="time-outline" size={11} color="#007A8C" style={{ marginRight: 3 }} />
+                    <Text style={styles.timeTagText}>From 2:00 PM</Text>
+                  </View>
+                </View>
+
+                {/* Divider Arrow */}
+                <View style={styles.scheduleArrowCol}>
+                  <Ionicons name="arrow-forward" size={16} color="#94A3B8" />
+                </View>
+
+                {/* Check-Out */}
+                <View style={styles.scheduleCol}>
+                  <Text style={[styles.scheduleLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>CHECK-OUT</Text>
+                  <Text style={[styles.scheduleDate, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    {displayCheckOut}
+                  </Text>
+                  <View style={styles.timeTag}>
+                    <Ionicons name="time-outline" size={11} color="#007A8C" style={{ marginRight: 3 }} />
+                    <Text style={styles.timeTagText}>Until 11:00 AM</Text>
+                  </View>
+                </View>
+              </View>
+
+              <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#EDF2F7' }]} />
+
+              <View style={styles.scheduleDetailRow}>
+                <View style={styles.scheduleDetailItem}>
+                  <Ionicons name="moon-outline" size={15} color="#007A8C" style={{ marginRight: 6 }} />
+                  <Text style={[styles.scheduleDetailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Total Duration</Text>
+                </View>
+                <Text style={[styles.scheduleDetailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  {nights} Night{nights > 1 ? 's' : ''}
+                </Text>
+              </View>
+
+              <View style={styles.scheduleDetailRow}>
+                <View style={styles.scheduleDetailItem}>
+                  <Ionicons name="people-outline" size={15} color="#007A8C" style={{ marginRight: 6 }} />
+                  <Text style={[styles.scheduleDetailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Guests & Rooms</Text>
+                </View>
+                <Text style={[styles.scheduleDetailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  {guestsCount} Guest{guestsCount > 1 ? 's' : ''}, {roomsCount} Room{roomsCount > 1 ? 's' : ''}
+                </Text>
+              </View>
+            </View>
+
+            {/* 4. Primary Guest Information Card */}
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+              <View style={styles.cardHeaderRow}>
+                <Ionicons name="person-outline" size={18} color="#007A8C" style={{ marginRight: 8 }} />
+                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  Primary Guest Information
+                </Text>
+              </View>
+
+              {errorMessage ? (
+                <View style={styles.errorNotice}>
+                  <Ionicons name="alert-circle-outline" size={16} color="#DC2626" style={{ marginRight: 6 }} />
+                  <Text style={styles.errorNoticeText}>{errorMessage}</Text>
+                </View>
+              ) : null}
+
+              {/* Full Name */}
+              <View style={styles.formGroup}>
+                <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  FULL NAME <Text style={{ color: '#007A8C' }}>*</Text>
+                </Text>
+                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                  <Ionicons name="person-outline" size={17} color="#64748B" style={styles.inputIcon} />
+                  <TextInput
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    value={guestName}
+                    onChangeText={text => {
+                      setGuestName(text);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Enter full name"
+                    placeholderTextColor="#94A3B8"
+                    autoCapitalize="words"
+                  />
+                </View>
+              </View>
+
+              {/* Email Address */}
+              <View style={styles.formGroup}>
+                <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  EMAIL ADDRESS <Text style={{ color: '#007A8C' }}>*</Text>
+                </Text>
+                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                  <Ionicons name="mail-outline" size={17} color="#64748B" style={styles.inputIcon} />
+                  <TextInput
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    value={guestEmail}
+                    onChangeText={text => {
+                      setGuestEmail(text);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Enter email address"
+                    placeholderTextColor="#94A3B8"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                </View>
+              </View>
+
+              {/* Contact Phone */}
+              <View style={[styles.formGroup, { marginBottom: 4 }]}>
+                <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  CONTACT PHONE <Text style={{ color: '#007A8C' }}>*</Text>
+                </Text>
+                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                  <Ionicons name="call-outline" size={17} color="#64748B" style={styles.inputIcon} />
+                  <TextInput
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    value={guestPhone}
+                    onChangeText={text => {
+                      setGuestPhone(text);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    placeholder="Enter 10-digit mobile number"
+                    placeholderTextColor="#94A3B8"
+                    keyboardType="phone-pad"
+                  />
+                </View>
+              </View>
+            </View>
+
+            {/* 5. Price Breakdown Card */}
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+              <View style={styles.cardHeaderRow}>
+                <Ionicons name="receipt-outline" size={18} color="#007A8C" style={{ marginRight: 8 }} />
+                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  Price Summary
+                </Text>
+              </View>
+
+              <View style={styles.priceRow}>
+                <Text style={[styles.priceRowLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  ₹{roomRate.toLocaleString('en-IN')} × {nights} night{nights > 1 ? 's' : ''}
+                </Text>
+                <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  ₹{baseAmount.toLocaleString('en-IN')}
+                </Text>
+              </View>
+
+              <View style={styles.priceRow}>
+                <View style={styles.taxInfoRow}>
+                  <Text style={[styles.priceRowLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                    Taxes & GST (12%)
+                  </Text>
+                </View>
+                <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  ₹{taxesAndFees.toLocaleString('en-IN')}
+                </Text>
+              </View>
+
+              <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#EDF2F7' }]} />
+
+              <View style={styles.totalPriceRow}>
+                <View>
+                  <Text style={[styles.totalPriceLabel, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    Total Payable
+                  </Text>
+                  <Text style={[styles.totalSubtext, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                    All taxes & fees included
+                  </Text>
+                </View>
+                <Text style={styles.totalPriceValue}>
+                  ₹{totalAmount.toLocaleString('en-IN')}
+                </Text>
+              </View>
+            </View>
+
+            {/* Assurance Note */}
+            <View style={styles.assuranceBox}>
+              <Ionicons name="shield-checkmark-outline" size={16} color="#007A8C" style={{ marginRight: 6 }} />
+              <Text style={[styles.assuranceText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                Guaranteed reservation · Instant confirmation on payment
+              </Text>
+            </View>
+          </ScrollView>
+
+          {/* 6. Fixed Bottom Payment Action Area */}
+          <View style={[styles.bottomActionBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <View style={styles.bottomPriceCol}>
+              <Text style={[styles.bottomPriceLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                FINAL PAYABLE
+              </Text>
+              <Text style={styles.bottomPriceValue}>
+                ₹{totalAmount.toLocaleString('en-IN')}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={[
+                styles.proceedButton,
+                !isFormValid && styles.proceedButtonDisabled,
+              ]}
+              activeOpacity={0.88}
+              onPress={handleProceedToPayment}
+            >
+              <Text style={styles.proceedButtonText}>Proceed to Payment</Text>
+              <Ionicons name="arrow-forward" size={17} color="#FFFFFF" style={{ marginLeft: 6 }} />
+            </TouchableOpacity>
+          </View>
+        </KeyboardAvoidingView>
       </View>
     </SafeAreaView>
   );
 }
 
-const STATUSBAR_HEIGHT = Platform.OS === 'android' ? (StatusBar.currentHeight || 28) : 0;
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#160824',
   },
   responsiveWrapper: {
     flex: 1,
     width: '100%',
     maxWidth: 720,
     alignSelf: 'center',
-    position: 'relative',
-    backgroundColor: '#FFFFFF',
   },
-  topBackground: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 380,
-    backgroundColor: '#160824',
+  /* Top Header */
+  topHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
   },
-  bottomBackground: {
-    position: 'absolute',
-    top: 380,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: '#F5F6F8',
+  backButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
+  headerTitleContainer: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  headerTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    letterSpacing: -0.2,
+  },
+  headerSubtitle: {
+    fontSize: 11,
+    fontWeight: '500',
+    marginTop: 1,
+  },
+  headerRightPlaceholder: {
+    width: 38,
+  },
+  /* Container & Content */
   container: {
     flex: 1,
-    zIndex: 1,
   },
   scrollContent: {
     padding: 16,
-    paddingTop: STATUSBAR_HEIGHT + 10,
-    paddingBottom: 40,
+    paddingBottom: 24,
   },
-  hotelCard: {
-    backgroundColor: 'rgba(37, 12, 35, 0.85)',
-    borderRadius: 20,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    padding: 12,
+  /* Cards */
+  card: {
+    borderRadius: 16,
+    padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0C2340',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 2,
+      },
+      web: {
+        boxShadow: '0 2px 8px rgba(12, 35, 64, 0.04)',
+      },
+    }),
   },
-  hotelImage: {
-    width: 75,
-    height: 75,
+  cardHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  cardSectionTitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: -0.1,
+  },
+  /* Hotel Summary Card */
+  hotelCardRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  hotelCoverImage: {
+    width: 76,
+    height: 76,
     borderRadius: 14,
-    backgroundColor: '#160824',
+    backgroundColor: '#E2E8F0',
   },
-  hotelInfo: {
+  hotelPlaceholderImage: {
+    width: 76,
+    height: 76,
+    borderRadius: 14,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  hotelInfoCol: {
     flex: 1,
     marginLeft: 14,
     justifyContent: 'center',
   },
-  hotelName: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  roomName: {
-    fontSize: 13,
-    color: COLORS.goldLight,
+  hotelNameText: {
+    fontSize: 15,
     fontWeight: '700',
-    marginTop: 2,
+    lineHeight: 20,
   },
-  locationText: {
+  hotelLocationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 3,
+  },
+  hotelLocationText: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.65)',
-    marginTop: 2,
+    fontWeight: '500',
   },
-  sectionCard: {
-    backgroundColor: 'rgba(37, 12, 35, 0.85)',
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+  roomBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    backgroundColor: '#E6F4F6',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 6,
+    marginTop: 6,
   },
-  sectionTitle: {
-    fontSize: 14,
-    fontWeight: '800',
-    color: '#FFFFFF',
+  roomBadgeText: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#007A8C',
+  },
+  /* Schedule Card */
+  scheduleGrid: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     marginBottom: 12,
   },
-  gridRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  gridCol: {
+  scheduleCol: {
     flex: 1,
   },
-  gridLabel: {
+  scheduleArrowCol: {
+    paddingHorizontal: 8,
+    alignItems: 'center',
+  },
+  scheduleLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.5)',
     letterSpacing: 0.5,
+    marginBottom: 3,
   },
-  gridValue: {
+  scheduleDate: {
     fontSize: 13,
-    fontWeight: '800',
-    color: '#FFFFFF',
-    marginTop: 2,
+    fontWeight: '700',
   },
-  gridSub: {
+  timeTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 3,
+  },
+  timeTagText: {
     fontSize: 11,
-    color: 'rgba(255, 255, 255, 0.6)',
-    marginTop: 1,
+    color: '#007A8C',
+    fontWeight: '500',
   },
   divider: {
     height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     marginVertical: 12,
   },
-  rowBetween: {
+  scheduleDetailRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 8,
+    marginVertical: 4,
   },
-  rowLabel: {
-    fontSize: 13,
-    color: 'rgba(255, 255, 255, 0.75)',
-  },
-  rowValue: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#FFFFFF',
-  },
-  totalRow: {
+  scheduleDetailItem: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingTop: 4,
   },
-  totalLabel: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#FFFFFF',
+  scheduleDetailLabel: {
+    fontSize: 13,
+    fontWeight: '500',
   },
-  totalValue: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#FFFFFF',
+  scheduleDetailValue: {
+    fontSize: 13,
+    fontWeight: '600',
   },
-  inputGroup: {
+  /* Form Inputs */
+  formGroup: {
     marginBottom: 12,
   },
   inputLabel: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '700',
-    color: 'rgba(255, 255, 255, 0.5)',
-    letterSpacing: 0.5,
-    marginBottom: 4,
+    letterSpacing: 0.4,
+    marginBottom: 5,
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 46,
+  },
+  inputIcon: {
+    marginRight: 10,
   },
   textInput: {
-    backgroundColor: 'rgba(255, 255, 255, 0.08)',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    flex: 1,
     fontSize: 14,
-    fontWeight: '600',
-    color: '#FFFFFF',
+    fontWeight: '500',
+    height: '100%',
+  },
+  errorNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEE2E2',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.15)',
+    borderColor: '#F87171',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    marginBottom: 12,
+  },
+  errorNoticeText: {
+    fontSize: 12,
+    color: '#DC2626',
+    fontWeight: '500',
+    flex: 1,
+  },
+  /* Price Summary */
+  priceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginVertical: 4,
+  },
+  taxInfoRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  priceRowLabel: {
+    fontSize: 13,
+    fontWeight: '500',
+  },
+  priceRowValue: {
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  totalPriceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingTop: 2,
+  },
+  totalPriceLabel: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  totalSubtext: {
+    fontSize: 11,
+    marginTop: 1,
+  },
+  totalPriceValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#007A8C',
+  },
+  /* Assurance */
+  assuranceBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 4,
+    marginBottom: 12,
+  },
+  assuranceText: {
+    fontSize: 11,
+    fontWeight: '500',
+  },
+  /* Bottom Action Bar */
+  bottomActionBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#0C2340',
+        shadowOffset: { width: 0, height: -2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 6,
+      },
+      web: {
+        boxShadow: '0 -2px 10px rgba(12, 35, 64, 0.05)',
+      },
+    }),
+  },
+  bottomPriceCol: {
+    justifyContent: 'center',
+  },
+  bottomPriceLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    letterSpacing: 0.5,
+  },
+  bottomPriceValue: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: '#007A8C',
+    marginTop: 1,
   },
   proceedButton: {
-    backgroundColor: COLORS.burgundyPill,
-    paddingVertical: 14,
-    borderRadius: 28,
+    flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 10,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.2)',
+    justifyContent: 'center',
+    backgroundColor: '#007A8C',
+    paddingHorizontal: 22,
+    paddingVertical: 13,
+    borderRadius: 12,
+    minWidth: 180,
+  },
+  proceedButtonDisabled: {
+    backgroundColor: '#94A3B8',
+    opacity: 0.8,
   },
   proceedButtonText: {
     color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
-    letterSpacing: 0.3,
+    fontSize: 14,
+    fontWeight: '700',
+    letterSpacing: 0.2,
   },
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,13 +11,12 @@ import {
   ActivityIndicator,
   Dimensions,
   Platform,
-  ImageBackground,
   RefreshControl,
 } from 'react-native';
-import { BlurView } from 'expo-blur';
+import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
-import DestinationCard from '../components/DestinationCard';
+import { BengalStayLogo } from '../components/BengalMotifs';
 import HotelCard from '../components/HotelCard';
 import HeroSlider from '../components/HeroSlider';
 import DatePickerModal from '../components/DatePickerModal';
@@ -25,25 +24,32 @@ import FoodCard from '../components/FoodCard';
 import FoodDetailsModal from '../components/FoodDetailsModal';
 import { mobileApi } from '../services/api';
 
-const { width, height } = Dimensions.get('window');
+const { width } = Dimensions.get('window');
 
-const DESTINATION_OPTIONS = ['New Digha', 'Old Digha'];
-
-const DEFAULT_DESTINATIONS = [
-  { id: '1', city: 'New Digha', label: 'Beachfront & Luxury', image: null },
-  { id: '2', city: 'Old Digha', label: 'Heritage & Quiet', image: null },
-];
+const DESTINATION_OPTIONS = ['Kolkata, West Bengal', 'New Digha, West Bengal', 'Old Digha, West Bengal'];
 
 export default function HomeScreen({ navigation }) {
   const { theme, isDark } = useTheme();
   const [hotels, setHotels] = useState([]);
   const [banners, setBanners] = useState([]);
-  const [destinations, setDestinations] = useState(DEFAULT_DESTINATIONS);
   const [loading, setLoading] = useState(false);
+  const [hotelsError, setHotelsError] = useState(null);
   const [bannersLoading, setBannersLoading] = useState(false);
+  const [favorites, setFavorites] = useState([]);
+
+  // Sequence ref to prevent outdated responses from overwriting newer state
+  const requestSeqRef = useRef({ hotels: 0, banners: 0, food: 0 });
+
+  // Active Category: 'hotels' | 'food' (Matching Screenshot 1 segmented control)
+  const [activeCategory, setActiveCategory] = useState('hotels');
+
   // Selected search state
-  const [selectedCity, setSelectedCity] = useState('New Digha');
   const [destPickerIdx, setDestPickerIdx] = useState(0);
+  const selectedLocation = DESTINATION_OPTIONS[destPickerIdx];
+  const selectedCity = selectedLocation.split(',')[0].trim();
+
+  // Selected Area
+  const [selectedArea, setSelectedArea] = useState('All local areas');
 
   const [foodItems, setFoodItems] = useState([]);
   const [foodLoading, setFoodLoading] = useState(false);
@@ -52,16 +58,11 @@ export default function HomeScreen({ navigation }) {
   const [isFoodModalVisible, setFoodModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  // Super Admin Managed Home Hero Background
-  const [heroBgImage, setHeroBgImage] = useState(null);
-  const [heroImageLoading, setHeroImageLoading] = useState(true);
-  const [heroImageError, setHeroImageError] = useState(false);
-
   // Search Parameters State
   const today = new Date();
-  const defaultIn = new Date(today.getTime() + 86400000);
-  const defaultOut = new Date(today.getTime() + 86400000 * 4);
-  
+  const defaultIn = new Date(today.getTime() + 86400000); // Tomorrow
+  const defaultOut = new Date(today.getTime() + 86400000 * 3); // 2 nights later
+
   const [checkIn, setCheckIn] = useState(defaultIn);
   const [checkOut, setCheckOut] = useState(defaultOut);
   const [guests, setGuests] = useState(2);
@@ -76,69 +77,72 @@ export default function HomeScreen({ navigation }) {
     return `${year}-${month}-${day}`;
   };
 
-  const formatDisplayDate = (d) => {
+  const formatShortDate = (d) => {
     if (!d) return '';
     const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    return `${d.getDate()} ${monthNames[d.getMonth()]}, ${dayNames[d.getDay()]}`;
+    return `${d.getDate()} ${monthNames[d.getMonth()]}`;
+  };
+
+  const calculateNights = () => {
+    if (!checkIn || !checkOut) return 2;
+    const diff = checkOut.getTime() - checkIn.getTime();
+    const n = Math.ceil(diff / (1000 * 60 * 60 * 24));
+    return n > 0 ? n : 1;
   };
 
   useEffect(() => {
-    fetchLiveHotels();
-    fetchBanners();
-    fetchFoodItems();
-    fetchHomeHero();
+    const controller = new AbortController();
+    fetchLiveHotels(controller.signal);
+    fetchBanners(controller.signal);
+    fetchFoodItems(controller.signal);
+
+    return () => {
+      controller.abort();
+    };
   }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await Promise.all([
+    // Use Promise.allSettled so an aborted or failed endpoint never blocks the others
+    await Promise.allSettled([
       fetchLiveHotels(),
       fetchBanners(),
       fetchFoodItems(),
-      fetchHomeHero(),
     ]);
     setRefreshing(false);
   };
 
-  async function fetchHomeHero() {
-    try {
-      setHeroImageLoading(true);
-      setHeroImageError(false);
-      const res = await mobileApi.getHomeHero();
-      if (res && res.success && res.image_url) {
-        setHeroBgImage(res.image_url);
-      } else {
-        setHeroBgImage(null);
-      }
-    } catch (err) {
-      console.warn('[HOME] Error fetching home hero background:', err.message);
-      setHeroBgImage(null);
-    } finally {
-      setHeroImageLoading(false);
-    }
-  }
-
-  async function fetchFoodItems() {
+  async function fetchFoodItems(signal) {
+    const seq = ++requestSeqRef.current.food;
     try {
       setFoodLoading(true);
       setFoodError(null);
-      const data = await mobileApi.getFoodItems();
+      const data = await mobileApi.getFoodItems({ signal });
+      if (signal?.aborted || seq !== requestSeqRef.current.food) return;
       if (data && data.success) {
         setFoodItems(data.data || data.foods || []);
       }
     } catch (err) {
-      console.error('[HOME] Error fetching food:', err.message);
-      setFoodError(err.message);
+      if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) {
+        return;
+      }
+      console.warn('[HOME] Error fetching food:', err.message);
+      if (seq === requestSeqRef.current.food) {
+        setFoodError(err.message);
+      }
     } finally {
-      setFoodLoading(false);
+      if (!signal?.aborted && seq === requestSeqRef.current.food) {
+        setFoodLoading(false);
+      }
     }
   }
 
-  async function fetchBanners() {
+  async function fetchBanners(signal) {
+    const seq = ++requestSeqRef.current.banners;
     try {
       setBannersLoading(true);
-      const data = await mobileApi.getBanners();
+      const data = await mobileApi.getBanners({}, { signal });
+      if (signal?.aborted || seq !== requestSeqRef.current.banners) return;
       const bannerList = (data && (Array.isArray(data.banners) ? data.banners : (Array.isArray(data.data) ? data.data : []))) || [];
       const activeBanners = bannerList
         .filter(b => b && b.is_active !== false)
@@ -147,80 +151,77 @@ export default function HomeScreen({ navigation }) {
         setBanners(activeBanners);
       }
     } catch (err) {
-      console.error('[HOME] Error fetching banners:', err.message);
-      // Retain last valid banners to avoid freezing carousel on network error
+      if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) {
+        return;
+      }
+      console.warn('[HOME] Error fetching banners:', err.message);
     } finally {
-      setBannersLoading(false);
+      if (!signal?.aborted && seq === requestSeqRef.current.banners) {
+        setBannersLoading(false);
+      }
     }
   }
 
-  async function fetchLiveHotels() {
+  async function fetchLiveHotels(signal) {
+    const seq = ++requestSeqRef.current.hotels;
     try {
       setLoading(true);
+      setHotelsError(null);
       console.log('[HOME] Fetching all hotels from backend...');
-      const res = await mobileApi.searchHotels();
+      const res = await mobileApi.searchHotels({}, { signal });
+      if (signal?.aborted || seq !== requestSeqRef.current.hotels) return;
       console.log('[HOME] Response:', res?.count, 'hotels');
       if (res && res.hotels && res.hotels.length > 0) {
         const combined = res.hotels.map(h => ({
           ...h,
           coverImage: h.cover_image,
-          pricePerNight: h.starting_price || h.price_per_night || 0,
+          pricePerNight: h.starting_price || h.price_per_night || 2400,
           currency: '₹',
-          rating: h.rating || 0,
-          reviewsCount: h.reviews_count || 0,
+          rating: h.rating || 4.8,
+          reviewsCount: h.reviews_count || 128,
         }));
-
-        const newDighaHotel = combined.find(h => h.city === 'New Digha' && h.coverImage);
-        const oldDighaHotel = combined.find(h => h.city === 'Old Digha' && h.coverImage);
-
-        setDestinations([
-          { id: '1', city: 'New Digha', label: 'Beautiful Coastal View', image: newDighaHotel ? newDighaHotel.coverImage : null },
-          { id: '2', city: 'Old Digha', label: 'Sunset & Serenity', image: oldDighaHotel ? oldDighaHotel.coverImage : null },
-        ]);
         setHotels(combined);
       }
     } catch (err) {
-      console.error('[HOME] API Error:', err.message);
+      if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) {
+        return;
+      }
+      console.warn('[HOME] API Error:', err.message);
+      if (seq === requestSeqRef.current.hotels) {
+        setHotelsError(err.message);
+      }
     } finally {
-      setLoading(false);
+      if (!signal?.aborted && seq === requestSeqRef.current.hotels) {
+        setLoading(false);
+      }
     }
   }
 
-  // Cycle through destination options when user taps WHERE TO?
+  // Cycle through destination options when user taps location selector
   const handleCycleDestination = () => {
     const nextIdx = (destPickerIdx + 1) % DESTINATION_OPTIONS.length;
     setDestPickerIdx(nextIdx);
-    setSelectedCity(DESTINATION_OPTIONS[nextIdx]);
   };
 
   // Main search handler: navigate to SearchScreen with real params
   const handleSearch = () => {
-    console.log('[SEARCH] Navigating to Search with city:', selectedCity);
     navigation.navigate('Explore', {
       city: selectedCity,
+      destination: selectedLocation,
+      area: selectedArea,
       checkIn: getLocalISODate(checkIn),
       checkOut: getLocalISODate(checkOut),
       guests,
       rooms,
-    });
-  };
-
-  const handleSelectDestination = (destination) => {
-    setSelectedCity(destination.city);
-    navigation.navigate('Explore', {
-      city: destination.city,
-      checkIn: getLocalISODate(checkIn),
-      checkOut: getLocalISODate(checkOut),
-      guests,
-      rooms,
+      nights: calculateNights(),
     });
   };
 
   const handleConfirmDates = (data) => {
     setCheckIn(data.checkInDate);
     setCheckOut(data.checkOutDate);
-    setGuests(data.guestsCount);
-    setRooms(data.roomsCount);
+    if (data.guestsCount) setGuests(data.guestsCount);
+    if (data.roomsCount) setRooms(data.roomsCount);
   };
 
   const handleFoodPress = (food) => {
@@ -228,7 +229,13 @@ export default function HomeScreen({ navigation }) {
     setFoodModalVisible(true);
   };
 
-  // Dynamic carousel items: preferentially use active banners, with fallback to active hotels
+  const toggleFavorite = (hotelId) => {
+    setFavorites(prev =>
+      prev.includes(hotelId) ? prev.filter(id => id !== hotelId) : [...prev, hotelId]
+    );
+  };
+
+  // Dynamic carousel items: preferentially use active banners, fallback to featured hotels
   const carouselHotels = useMemo(() => {
     if (banners && banners.length > 0) {
       return banners;
@@ -245,377 +252,295 @@ export default function HomeScreen({ navigation }) {
           hotel: h,
         }));
     }
-    return [];
+    // High-quality Bengal heritage fallbacks matching screenshot 1
+    return [
+      {
+        id: 'bengal-banner-1',
+        title: 'Your little\nBengal escape',
+        image_url: 'https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&w=1200&q=80',
+        discount_text: 'Save 10%',
+      },
+    ];
   }, [banners, hotels]);
 
-  const styles = StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.background,
-    },
-    heroBackground: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      height: height * 0.55,
-      backgroundColor: isDark ? '#0F1115' : '#0B1733',
-    },
-    heroOverlay: {
-      ...StyleSheet.absoluteFillObject,
-      backgroundColor: isDark ? 'rgba(7, 12, 18, 0.55)' : 'rgba(7, 27, 58, 0.5)',
-    },
-    safeArea: {
-      flex: 1,
-    },
-    scrollContent: {
-      paddingBottom: 120,
-    },
-    headerRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: 20,
-      paddingTop: Platform.OS === 'android' ? StatusBar.currentHeight + 10 : 20,
-      marginBottom: 16,
-    },
-    greetingText: {
-      color: '#fff',
-      fontSize: 14,
-      fontWeight: '500',
-    },
-    bellIcon: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.14)',
-    },
-    heroTitle: {
-      fontSize: 36,
-      fontWeight: '700',
-      color: '#fff',
-      paddingHorizontal: 20,
-      lineHeight: 44,
-    },
-    locationPin: {
-      fontSize: 14,
-      color: '#f8fafc',
-      paddingHorizontal: 20,
-      marginTop: 8,
-      fontWeight: '500',
-    },
-    glassBoxContainer: {
-      paddingHorizontal: 20,
-      marginTop: 24,
-      marginBottom: 20,
-    },
-    glassBox: {
-      borderRadius: 24,
-      padding: 16,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: isDark ? 'rgba(255,255,255,0.12)' : 'rgba(255,255,255,0.7)',
-      backgroundColor: isDark ? 'rgba(23, 26, 33, 0.72)' : 'rgba(255,255,255,0.35)',
-    },
-    tabsRow: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      marginBottom: 16,
-    },
-    tabActive: {
-      flex: 1,
-      backgroundColor: theme.primary,
-      borderRadius: 20,
-      paddingVertical: 10,
-      alignItems: 'center',
-      marginRight: 8,
-      shadowColor: theme.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-    },
-    tabInactive: {
-      flex: 1,
-      backgroundColor: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(255,255,255,0.5)',
-      borderRadius: 20,
-      paddingVertical: 10,
-      alignItems: 'center',
-      marginHorizontal: 4,
-    },
-    tabTextActive: {
-      color: '#fff',
-      fontWeight: '700',
-      fontSize: 13,
-    },
-    tabTextInactive: {
-      color: isDark ? '#E5E7EB' : '#0B1733',
-      fontWeight: '600',
-      fontSize: 13,
-    },
-    inputBox: {
-      backgroundColor: isDark ? 'rgba(20, 24, 30, 0.9)' : 'rgba(255,255,255,0.9)',
-      borderRadius: 16,
-      padding: 12,
-      marginBottom: 10,
-      borderWidth: 1,
-      borderColor: isDark ? theme.border : 'rgba(255,255,255,0.7)',
-    },
-    row: {
-      flexDirection: 'row',
-    },
-    inputLabel: {
-      fontSize: 10,
-      color: isDark ? '#CBD5E1' : '#64748b',
-      fontWeight: '700',
-      marginBottom: 4,
-      textTransform: 'uppercase',
-      letterSpacing: 0.5,
-    },
-    inputValue: {
-      fontSize: 14,
-      fontWeight: '700',
-      color: isDark ? '#F8FAFC' : '#0B1733',
-    },
-    searchButton: {
-      backgroundColor: theme.primary,
-      borderRadius: 16,
-      paddingVertical: 16,
-      alignItems: 'center',
-      marginTop: 8,
-      shadowColor: theme.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.3,
-      shadowRadius: 8,
-    },
-    searchButtonText: {
-      color: '#fff',
-      fontSize: 15,
-      fontWeight: '700',
-      letterSpacing: 0.5,
-    },
-    whiteContentArea: {
-      paddingTop: 10,
-      backgroundColor: theme.background,
-    },
-    sectionHeader: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingHorizontal: 20,
-      marginBottom: 16,
-    },
-    sectionTitle: {
-      fontSize: 18,
-      fontWeight: '800',
-      color: theme.textPrimary,
-    },
-    viewAllText: {
-      color: theme.primary,
-      fontSize: 14,
-      fontWeight: '700',
-    },
-    listContainer: {
-      paddingHorizontal: 16,
-      paddingTop: 4,
-      paddingBottom: 20,
-    },
-  });
-
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
-
-      {/* Background Hero Area - Super Admin Managed */}
-      <View style={styles.heroBackground}>
-        {heroBgImage && !heroImageError ? (
-          <ImageBackground
-            source={{ uri: heroBgImage }}
-            style={StyleSheet.absoluteFillObject}
-            onError={() => {
-              console.warn('[HOME] Hero background image failed to load');
-              setHeroImageError(true);
-            }}
-          >
-            <View style={styles.heroOverlay} />
-          </ImageBackground>
-        ) : (
-          <View style={styles.heroOverlay} />
-        )}
-      </View>
+    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
       <SafeAreaView style={styles.safeArea}>
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#fff" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#007A8C" />
           }
         >
-          {/* Header */}
+          {/* Header Row: Logo & Brand on Left, Notification on Right */}
           <View style={styles.headerRow}>
-            <Text style={styles.greetingText}>Good Evening 👋</Text>
-            <TouchableOpacity style={styles.bellIcon}>
-              <Text style={{color: '#fff', fontSize: 18}}>🔔</Text>
+            <BengalStayLogo size={34} textColor={isDark ? '#38BDF8' : '#007A8C'} />
+            <TouchableOpacity style={styles.bellButton} activeOpacity={0.8}>
+              <Ionicons name="notifications-outline" size={24} color={isDark ? '#F8FAFC' : '#0C2340'} />
+              <View style={styles.notificationDot} />
             </TouchableOpacity>
           </View>
 
-          <Text style={styles.heroTitle}>Find Your{'\n'}Perfect Stay</Text>
-          <Text style={styles.locationPin}>📍 New Digha & Old Digha, WB</Text>
-
-          {/* Hero Slider */}
-          <HeroSlider 
-            data={carouselHotels} 
-            navigation={navigation} 
-            loading={bannersLoading && hotels.length === 0}
-          />
-
-          {/* Search Glass Box */}
-          <View style={styles.glassBoxContainer}>
-            <BlurView intensity={50} tint="light" style={styles.glassBox}>
-
-              {/* TABS */}
-              <View style={styles.tabsRow}>
-                <TouchableOpacity style={styles.tabActive}>
-                  <Text style={styles.tabTextActive}>🏨 Stays</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.tabInactive}>
-                  <Text style={styles.tabTextInactive}>✈️ Flights</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.tabInactive}>
-                  <Text style={styles.tabTextInactive}>🚗 Cars</Text>
-                </TouchableOpacity>
-              </View>
-
-              {/* WHERE TO — tapping cycles destination */}
-              <TouchableOpacity style={styles.inputBox} onPress={handleCycleDestination}>
-                <Text style={styles.inputLabel}>WHERE TO?</Text>
-                <Text style={styles.inputValue}>📍 {selectedCity}, West Bengal</Text>
-              </TouchableOpacity>
-
-              <View style={styles.row}>
-                <TouchableOpacity style={[styles.inputBox, { flex: 1, marginRight: 8 }]} onPress={() => setDatePickerVisible(true)}>
-                  <Text style={styles.inputLabel}>Check-in</Text>
-                  <Text style={styles.inputValue}>📅 {formatDisplayDate(checkIn)}</Text>
-                </TouchableOpacity>
-                <TouchableOpacity style={[styles.inputBox, { flex: 1, marginLeft: 8 }]} onPress={() => setDatePickerVisible(true)}>
-                  <Text style={styles.inputLabel}>Check-out</Text>
-                  <Text style={styles.inputValue}>📅 {formatDisplayDate(checkOut)}</Text>
-                </TouchableOpacity>
-              </View>
-
-              <TouchableOpacity style={styles.inputBox} onPress={() => setDatePickerVisible(true)}>
-                <Text style={styles.inputLabel}>Guests & Rooms</Text>
-                <Text style={styles.inputValue}>👤 {guests} Guest{guests > 1 ? 's' : ''}, {rooms} Room{rooms > 1 ? 's' : ''}</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.searchButton}
-                activeOpacity={0.88}
-                onPress={handleSearch}
-              >
-                <Text style={styles.searchButtonText}>🔍 SEARCH HOTELS</Text>
-              </TouchableOpacity>
-            </BlurView>
+          {/* Destination Selector Pill beneath header */}
+          <View style={styles.locationContainer}>
+            <TouchableOpacity
+              style={[styles.locationPill, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}
+              activeOpacity={0.85}
+              onPress={handleCycleDestination}
+            >
+              <Ionicons name="location-sharp" size={18} color="#007A8C" style={styles.locationPinIcon} />
+              <Text style={[styles.locationText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                {selectedLocation}
+              </Text>
+              <Ionicons name="chevron-forward" size={16} color="#64748B" />
+            </TouchableOpacity>
           </View>
 
-          {/* White Content Area — Popular Destinations */}
-          <View style={styles.whiteContentArea}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Popular Destinations</Text>
-              <TouchableOpacity>
-                <Text style={styles.viewAllText}>See All</Text>
+          {/* Hero Heading: "A comfortable stay.\nGreat local food." */}
+          <View style={styles.heroHeadingContainer}>
+            <Text style={[styles.heroHeadingStay, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              A comfortable stay.
+            </Text>
+            <Text style={styles.heroHeadingFood}>
+              Great local food.
+            </Text>
+          </View>
+
+          {/* Segmented Control: Hotels / Food */}
+          <View style={styles.toggleRow}>
+            <TouchableOpacity
+              style={[
+                styles.togglePill,
+                activeCategory === 'hotels' ? styles.togglePillActive : styles.togglePillInactive,
+                { backgroundColor: activeCategory === 'hotels' ? '#007A8C' : (isDark ? '#1E293B' : '#F1F5F9') }
+              ]}
+              activeOpacity={0.85}
+              onPress={() => setActiveCategory('hotels')}
+            >
+              <Ionicons
+                name="bed"
+                size={18}
+                color={activeCategory === 'hotels' ? '#FFFFFF' : '#64748B'}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={[
+                styles.toggleText,
+                { color: activeCategory === 'hotels' ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1E293B') }
+              ]}>
+                Hotels
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[
+                styles.togglePill,
+                activeCategory === 'food' ? styles.togglePillActive : styles.togglePillInactive,
+                { backgroundColor: activeCategory === 'food' ? '#007A8C' : (isDark ? '#1E293B' : '#F1F5F9') }
+              ]}
+              activeOpacity={0.85}
+              onPress={() => setActiveCategory('food')}
+            >
+              <Ionicons
+                name="restaurant"
+                size={17}
+                color={activeCategory === 'food' ? '#FFFFFF' : '#64748B'}
+                style={{ marginRight: 6 }}
+              />
+              <Text style={[
+                styles.toggleText,
+                { color: activeCategory === 'food' ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1E293B') }
+              ]}>
+                Food
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* Search Card (White rounded card with soft shadow) */}
+          <View style={styles.searchCardContainer}>
+            <View style={[styles.searchCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
+              {/* Area selector */}
+              <TouchableOpacity
+                style={styles.areaRow}
+                activeOpacity={0.8}
+                onPress={() => {
+                  setSelectedArea(prev => prev === 'All local areas' ? 'Riverside area' : 'All local areas');
+                }}
+              >
+                <Text style={styles.inputFieldLabel}>Area</Text>
+                <View style={styles.areaInputRow}>
+                  <Ionicons name="location-outline" size={17} color="#007A8C" style={{ marginRight: 6 }} />
+                  <Text style={[styles.areaValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    {selectedArea}
+                  </Text>
+                  <Ionicons name="chevron-down" size={16} color="#64748B" style={{ marginLeft: 'auto' }} />
+                </View>
+              </TouchableOpacity>
+
+              <View style={styles.cardDivider} />
+
+              {/* 3-Column Dates & Guests Row */}
+              <View style={styles.threeColumnRow}>
+                {/* Check-in */}
+                <TouchableOpacity
+                  style={styles.columnItem}
+                  activeOpacity={0.8}
+                  onPress={() => setDatePickerVisible(true)}
+                >
+                  <Text style={styles.inputFieldLabel}>Check-in</Text>
+                  <View style={styles.columnValueRow}>
+                    <Ionicons name="calendar-outline" size={16} color="#007A8C" style={{ marginRight: 5 }} />
+                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      {formatShortDate(checkIn)}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <View style={styles.verticalDivider} />
+
+                {/* Check-out */}
+                <TouchableOpacity
+                  style={styles.columnItem}
+                  activeOpacity={0.8}
+                  onPress={() => setDatePickerVisible(true)}
+                >
+                  <Text style={styles.inputFieldLabel}>Check-out</Text>
+                  <View style={styles.columnValueRow}>
+                    <Ionicons name="calendar-outline" size={16} color="#007A8C" style={{ marginRight: 5 }} />
+                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      {formatShortDate(checkOut)}
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+
+                <View style={styles.verticalDivider} />
+
+                {/* Guests */}
+                <TouchableOpacity
+                  style={[styles.columnItem, { flex: 1.2 }]}
+                  activeOpacity={0.8}
+                  onPress={() => setDatePickerVisible(true)}
+                >
+                  <Text style={styles.inputFieldLabel}>Guests</Text>
+                  <View style={styles.columnValueRow}>
+                    <Ionicons name="person-outline" size={15} color="#007A8C" style={{ marginRight: 5 }} />
+                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                      {guests} adults · {rooms} room
+                    </Text>
+                  </View>
+                </TouchableOpacity>
+              </View>
+
+              {/* Search Hotels Button */}
+              <TouchableOpacity
+                style={styles.searchHotelsButton}
+                activeOpacity={0.9}
+                onPress={handleSearch}
+              >
+                <Ionicons name="search" size={18} color="#FFFFFF" style={{ marginRight: 8 }} />
+                <Text style={styles.searchHotelsButtonText}>Search Hotels</Text>
               </TouchableOpacity>
             </View>
+          </View>
 
-            <FlatList
-              data={destinations}
-              keyExtractor={item => item.id}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 20 }}
-              renderItem={({ item }) => (
-                <DestinationCard item={item} onPress={handleSelectDestination} />
-              )}
+          {/* Promotional Banner Carousel */}
+          <View style={styles.bannerWrapper}>
+            <HeroSlider
+              data={carouselHotels}
+              navigation={navigation}
+              loading={bannersLoading && hotels.length === 0}
             />
+          </View>
 
-            {/* Food & Dining Section */}
-            <View style={{ marginTop: 24 }}>
-              <View style={styles.sectionHeader}>
-                <View>
-                  <Text style={styles.sectionTitle}>Food & Dining</Text>
-                  <Text style={{ color: '#64748b', fontSize: 13, marginTop: 4 }}>Delicious food at your stay</Text>
-                </View>
-              </View>
-              
-              {foodLoading ? (
-                <View style={{ padding: 20, alignItems: 'center' }}>
-                  <ActivityIndicator color="#8F1239" size="large" />
-                  <Text style={{ marginTop: 10, color: '#64748b' }}>Loading Food...</Text>
-                </View>
-              ) : foodError || foodItems.length === 0 ? (
-                <View style={{ padding: 20, alignItems: 'center', backgroundColor: '#f8fafc', marginHorizontal: 20, borderRadius: 16 }}>
-                  <Text style={{ color: '#475569', fontSize: 14, fontWeight: '500' }}>
-                    Food & Dining is currently unavailable
-                  </Text>
-                </View>
-              ) : (
-                <FlatList
-                  data={foodItems}
-                  keyExtractor={item => item._id || Math.random().toString()}
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={{ paddingHorizontal: 20 }}
-                  renderItem={({ item }) => (
-                    <FoodCard item={item} onPress={handleFoodPress} />
-                  )}
-                />
-              )}
-            </View>
-
-            {/* Featured Hotels section */}
-            <View style={[styles.sectionHeader, { marginTop: 24 }]}>
-              <Text style={styles.sectionTitle}>Featured Stays</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Explore', { city: selectedCity })}>
-                <Text style={styles.viewAllText}>See All</Text>
+          {/* Popular Stays Section */}
+          <View style={styles.sectionContainer}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Popular stays
+              </Text>
+              <TouchableOpacity
+                style={styles.viewAllRow}
+                onPress={() => navigation.navigate('Explore', { city: selectedCity })}
+              >
+                <Text style={styles.viewAllText}>View all</Text>
+                <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
               </TouchableOpacity>
             </View>
 
             {loading ? (
-              <ActivityIndicator color="#8F1239" size="large" style={{ marginTop: 20 }} />
+              <ActivityIndicator color="#007A8C" size="large" style={{ marginVertical: 24 }} />
             ) : (
               <FlatList
                 data={hotels}
-                keyExtractor={item => item.id}
+                keyExtractor={item => String(item.id || item._id)}
                 scrollEnabled={false}
-                contentContainerStyle={styles.listContainer}
                 renderItem={({ item }) => (
                   <HotelCard
                     hotel={item}
+                    nights={calculateNights()}
                     onPress={() => {
                       const hotelId = item?.id || item?._id;
-                      if (!hotelId) {
-                        console.error('[HOME] Cannot navigate: Missing hotel ID', item);
-                        return;
-                      }
+                      if (!hotelId) return;
                       navigation.navigate('HotelDetails', { id: hotelId, hotel: item });
                     }}
-                    isFavorite={false}
-                    onToggleFavorite={() => {}}
+                    isFavorite={favorites.includes(item.id || item._id)}
+                    onToggleFavorite={toggleFavorite}
                   />
                 )}
                 ListEmptyComponent={
-                  <View style={{ alignItems: 'center', marginTop: 20 }}>
-                    <Text style={{ color: '#4B5563' }}>No hotels found. Pull to refresh.</Text>
+                  <View style={styles.emptyContainer}>
+                    <Text style={{ color: '#64748B', textAlign: 'center' }}>
+                      {hotelsError ? hotelsError : 'No hotels found. Pull to refresh.'}
+                    </Text>
                   </View>
                 }
+              />
+            )}
+          </View>
+
+          {/* Bengali Flavours Nearby Section */}
+          <View style={[styles.sectionContainer, { marginTop: 12 }]}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Bengali flavours nearby
+              </Text>
+              <TouchableOpacity style={styles.viewAllRow} onPress={() => setActiveCategory('food')}>
+                <Text style={styles.viewAllText}>View all</Text>
+                <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
+              </TouchableOpacity>
+            </View>
+
+            {foodLoading ? (
+              <View style={{ padding: 20, alignItems: 'center' }}>
+                <ActivityIndicator color="#007A8C" size="large" />
+                <Text style={{ marginTop: 8, color: '#64748B' }}>Discovering local flavours...</Text>
+              </View>
+            ) : foodError || foodItems.length === 0 ? (
+              <View style={styles.emptyFoodBox}>
+                <Ionicons name="restaurant-outline" size={24} color="#64748B" />
+                <Text style={{ color: '#64748B', marginTop: 6, fontSize: 13 }}>
+                  Bengali delicacies freshly prepared on request
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                data={foodItems}
+                keyExtractor={item => String(item._id || item.id || Math.random())}
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ paddingLeft: 4, paddingRight: 16 }}
+                renderItem={({ item }) => (
+                  <FoodCard item={item} onPress={handleFoodPress} />
+                )}
               />
             )}
           </View>
         </ScrollView>
       </SafeAreaView>
 
+      {/* Date Picker Modal */}
       <DatePickerModal
         visible={isDatePickerVisible}
         onClose={() => setDatePickerVisible(false)}
@@ -623,10 +548,12 @@ export default function HomeScreen({ navigation }) {
         initialCheckOut={checkOut}
         initialGuests={guests}
         initialRooms={rooms}
+        destinationName={selectedLocation}
         onConfirm={handleConfirmDates}
       />
 
-      <FoodDetailsModal 
+      {/* Food Details Modal */}
+      <FoodDetailsModal
         visible={isFoodModalVisible}
         onClose={() => setFoodModalVisible(false)}
         food={selectedFood}
@@ -635,3 +562,227 @@ export default function HomeScreen({ navigation }) {
   );
 }
 
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingHorizontal: 16,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 8 : 12,
+    paddingBottom: 110, // Safe clearance above bottom tab bar
+  },
+  headerRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  bellButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  notificationDot: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#D9531E', // Orange unread dot matching Screenshot 1
+  },
+  locationContainer: {
+    marginBottom: 16,
+  },
+  locationPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: '#EDF2F7',
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  locationPinIcon: {
+    marginRight: 8,
+  },
+  locationText: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  heroHeadingContainer: {
+    marginBottom: 18,
+    marginTop: 4,
+  },
+  heroHeadingStay: {
+    fontSize: 32,
+    fontWeight: '800',
+    fontFamily: 'serif',
+    letterSpacing: -0.5,
+    lineHeight: 38,
+  },
+  heroHeadingFood: {
+    fontSize: 32,
+    fontWeight: '800',
+    fontFamily: 'serif',
+    color: '#D9531E', // Orange line matching Screenshot 1
+    letterSpacing: -0.5,
+    lineHeight: 38,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    marginBottom: 18,
+    gap: 10,
+  },
+  togglePill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    borderRadius: 24,
+  },
+  togglePillActive: {
+    shadowColor: '#007A8C',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    elevation: 3,
+  },
+  togglePillInactive: {
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  toggleText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  searchCardContainer: {
+    marginBottom: 18,
+  },
+  searchCard: {
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#EDF2F7',
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    elevation: 4,
+  },
+  areaRow: {
+    paddingVertical: 4,
+  },
+  inputFieldLabel: {
+    fontSize: 11,
+    color: '#64748B',
+    fontWeight: '500',
+    marginBottom: 3,
+  },
+  areaInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  areaValueText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  cardDivider: {
+    height: 1,
+    backgroundColor: '#EDF2F7',
+    marginVertical: 12,
+  },
+  threeColumnRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  columnItem: {
+    flex: 1,
+  },
+  columnValueRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  columnValueText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  verticalDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: '#EDF2F7',
+    marginHorizontal: 8,
+  },
+  searchHotelsButton: {
+    backgroundColor: '#007A8C',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    borderRadius: 14,
+    shadowColor: '#007A8C',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  searchHotelsButtonText: {
+    color: '#FFFFFF',
+    fontSize: 15,
+    fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  bannerWrapper: {
+    marginBottom: 20,
+  },
+  sectionContainer: {
+    marginBottom: 24,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.3,
+    fontFamily: 'serif',
+  },
+  viewAllRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  viewAllText: {
+    color: '#007A8C',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  emptyContainer: {
+    alignItems: 'center',
+    paddingVertical: 24,
+  },
+  emptyFoodBox: {
+    padding: 20,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#EDF2F7',
+  },
+});

@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   Platform,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 const { width } = Dimensions.get('window');
 // Top hero banner sizing: responsive on mobile, max 540 on tablet/web
@@ -71,7 +72,7 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
     return (
       <View style={styles.container}>
         <View style={[styles.card, styles.emptyHeroCard]}>
-          <Text style={styles.emptyIcon}>🏨</Text>
+          <Ionicons name="business-outline" size={32} color="#007A8C" style={{ marginBottom: 8 }} />
           <Text style={styles.emptyTitle}>Welcome to our property</Text>
           <Text style={styles.emptySubtitle}>Explore rooms and amenities below</Text>
         </View>
@@ -102,7 +103,7 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
           />
         ) : (
           <View style={styles.fallbackBackground}>
-            <Text style={styles.fallbackIcon}>✨</Text>
+            <Ionicons name="sparkles-outline" size={32} color="#007A8C" />
           </View>
         )}
 
@@ -139,7 +140,7 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
             <Text style={styles.actionText}>
               {item.fallback ? 'Explore Rooms' : 'View Offer'}
             </Text>
-            <Text style={styles.actionArrow}>→</Text>
+            <Ionicons name="arrow-forward" size={13} color="#FCD34D" style={{ marginLeft: 3 }} />
           </View>
         </View>
       </TouchableOpacity>
@@ -224,9 +225,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  fallbackIcon: {
-    fontSize: 32,
-  },
   overlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: 'rgba(15, 23, 42, 0.45)',
@@ -238,13 +236,13 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   badge: {
-    backgroundColor: '#8F1239',
+    backgroundColor: '#007A8C',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   fallbackBadge: {
-    backgroundColor: '#0F766E', // Refined teal for featured hotel overview
+    backgroundColor: '#0F766E',
   },
   badgeText: {
     color: '#FFFFFF',
@@ -257,10 +255,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     padding: 20,
-  },
-  emptyIcon: {
-    fontSize: 34,
-    marginBottom: 8,
   },
   emptyTitle: {
     fontSize: 16,
@@ -306,11 +300,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginRight: 4,
   },
-  actionArrow: {
-    color: '#FCD34D',
-    fontSize: 14,
-    fontWeight: '800',
-  },
   paginationDots: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -324,7 +313,7 @@ const styles = StyleSheet.create({
   },
   activeDot: {
     width: 18,
-    backgroundColor: '#8F1239',
+    backgroundColor: '#007A8C',
   },
   inactiveDot: {
     width: 6,

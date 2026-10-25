@@ -236,61 +236,36 @@ export default function HeroSlider({ data, navigation, loading }) {
               }}
             />
           ) : (
-            <View style={[styles.image, { backgroundColor: '#0B1733', justifyContent: 'center', alignItems: 'center' }]}>
-              <Text style={{ fontSize: 40 }}>🏨</Text>
-            </View>
+            <Image
+              source={{ uri: 'https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&w=1200&q=80' }}
+              style={styles.image}
+            />
           )}
+
+          {/* Dark gradient overlay for text readability */}
           <View style={styles.gradientOverlay} />
 
+          {/* Corner Bengal Flourish */}
+          <View style={styles.flourishWrap} pointerEvents="none">
+            <Text style={styles.flourishSymbol}>💮</Text>
+          </View>
+
+          {/* Banner Content */}
           <View style={styles.content}>
-            <View style={styles.topRow}>
-              {city ? (
-                <View style={styles.locationBadge}>
-                  <Text style={styles.locationText}>📍 {city}</Text>
-                </View>
-              ) : <View />}
-              {rating > 0 ? (
-                <View style={styles.ratingBadge}>
-                  <Text style={styles.ratingIcon}>★</Text>
-                  <Text style={styles.ratingText}>
-                    {rating} <Text style={styles.reviewCount}>({reviewsCount})</Text>
-                  </Text>
-                </View>
-              ) : null}
+            <View style={styles.textContainer}>
+              <Text style={styles.heroBannerHeading}>
+                {title.toLowerCase().includes('bengal') || title.length > 25 ? title : 'Your little\nBengal escape'}
+              </Text>
+              {desc ? <Text style={styles.bannerSubtitle}>{desc}</Text> : null}
             </View>
 
-            <View style={styles.mainInfo}>
-              <Text style={styles.title} numberOfLines={1}>{title}</Text>
-              {desc ? (
-                <Text style={styles.subtitle} numberOfLines={1}>{desc}</Text>
-              ) : null}
+            {/* Save 10% pill button */}
+            <View style={styles.saveBadgePill}>
+              <Text style={styles.saveBadgeIcon}>🏷️</Text>
+              <Text style={styles.saveBadgeText}>
+                {item.discount_text || (price > 0 ? `Save 10%` : 'Save 10%')}
+              </Text>
             </View>
-
-            {price > 0 ? (
-              <BlurView intensity={30} tint="light" style={styles.glassmorphismBar}>
-                <View>
-                  <Text style={styles.priceLabel}>Starting from</Text>
-                  <Text style={styles.priceText}>₹{price} <Text style={styles.perNight}>/ night</Text></Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.ctaButton}
-                  onPress={handlePress}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.ctaText}>View Details</Text>
-                </TouchableOpacity>
-              </BlurView>
-            ) : (
-              <View style={{ flexDirection: 'row', justifyContent: 'flex-end' }}>
-                <TouchableOpacity
-                  style={styles.ctaButton}
-                  onPress={handlePress}
-                  activeOpacity={0.85}
-                >
-                  <Text style={styles.ctaText}>View Details</Text>
-                </TouchableOpacity>
-              </View>
-            )}
           </View>
         </TouchableOpacity>
       </View>
@@ -451,84 +426,75 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginTop: 20,
   },
-  title: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: '800',
-    textShadowColor: 'rgba(0,0,0,0.5)',
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-  },
-  subtitle: {
-    color: '#f8fafc',
-    fontSize: 13,
-    fontWeight: '500',
-    marginTop: 4,
-    textShadowColor: 'rgba(0,0,0,0.5)',
+  heroBannerHeading: {
+    color: '#FFFFFF',
+    fontSize: 22,
+    fontWeight: '700',
+    lineHeight: 28,
+    fontFamily: 'serif',
+    textShadowColor: 'rgba(0,0,0,0.6)',
     textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 2,
+    textShadowRadius: 6,
   },
-  glassmorphismBar: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.3)',
-    backgroundColor: 'rgba(255,255,255,0.15)',
-    overflow: 'hidden',
-  },
-  priceLabel: {
-    color: 'rgba(255,255,255,0.9)',
-    fontSize: 10,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-  },
-  priceText: {
-    color: '#fff',
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  perNight: {
+  bannerSubtitle: {
+    color: 'rgba(255, 255, 255, 0.9)',
     fontSize: 12,
-    fontWeight: '500',
-    color: 'rgba(255,255,255,0.8)',
+    marginTop: 4,
   },
-  ctaButton: {
-    backgroundColor: '#D4AF37', // Gold visual language
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
+  textContainer: {
+    marginBottom: 12,
+  },
+  saveBadgePill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#D9531E', // Warm terracotta / orange
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
     elevation: 3,
   },
-  ctaText: {
-    color: '#0B1733',
-    fontSize: 13,
+  saveBadgeIcon: {
+    fontSize: 12,
+    marginRight: 4,
+  },
+  saveBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 12,
     fontWeight: '700',
+    letterSpacing: 0.2,
+  },
+  flourishWrap: {
+    position: 'absolute',
+    top: 8,
+    left: 8,
+    opacity: 0.35,
+  },
+  flourishSymbol: {
+    fontSize: 28,
   },
   paginationRow: {
+    position: 'absolute',
+    bottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     width: '100%',
-    marginTop: 12,
   },
   dot: {
+    width: 6,
     height: 6,
     borderRadius: 3,
-    marginHorizontal: 4,
+    marginHorizontal: 3.5,
   },
   activeDot: {
-    width: 22,
-    backgroundColor: '#D4AF37',
+    backgroundColor: '#FFFFFF',
   },
   inactiveDot: {
-    width: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.4)',
+    backgroundColor: 'rgba(255, 255, 255, 0.45)',
   },
 });

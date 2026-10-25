@@ -1,12 +1,19 @@
-﻿import React, { useState } from 'react';
-import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, StyleSheet, Image, TouchableOpacity, Platform } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { COLORS } from '../theme/colors';
 
-export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite = false }) {
+export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite = false, nights = 2 }) {
   const [imageError, setImageError] = useState(false);
   const currency = hotel.currency || '₹';
-  const price = hotel.pricePerNight || hotel.starting_price || (hotel.rooms && hotel.rooms[0]?.price_per_night) || 0;
+  const price = hotel.pricePerNight || hotel.starting_price || (hotel.rooms && hotel.rooms[0]?.price_per_night) || 2400;
+  const totalPrice = price * (nights > 0 ? nights : 2);
   
   const coverUri = hotel.coverImage || hotel.cover_image || (hotel.images && hotel.images[0]) || (hotel.gallery && hotel.gallery[0]);
+
+  const rating = hotel.rating ? Number(hotel.rating).toFixed(1) : '4.8';
+  const reviewsCount = hotel.reviews_count || hotel.reviewsCount || '128';
+  const locationLabel = hotel.area || hotel.city || 'Riverside area';
 
   return (
     <TouchableOpacity
@@ -22,59 +29,74 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
             onError={() => setImageError(true)}
           />
         ) : (
-          <View style={[styles.image, { backgroundColor: '#e2e8f0' }]} />
+          <View style={[styles.image, styles.fallbackImage]}>
+            <Ionicons name="business" size={48} color="#94A3B8" />
+          </View>
         )}
-        <View style={styles.ratingBadge}>
-          <Text style={styles.ratingText}>⭐ {hotel.rating || '4.8'}</Text>
-        </View>
+
+        {/* Floating Wishlist Heart Button - Matching Screenshot 1 */}
         <TouchableOpacity
-          activeOpacity={0.8}
+          activeOpacity={0.85}
           style={styles.favoriteButton}
-          onPress={() => onToggleFavorite && onToggleFavorite(hotel.id)}
+          onPress={() => onToggleFavorite && onToggleFavorite(hotel.id || hotel._id)}
         >
-          <Text style={styles.favoriteIcon}>{isFavorite ? '❤️' : '🤍'}</Text>
+          <Ionicons
+            name={isFavorite ? 'heart' : 'heart-outline'}
+            size={18}
+            color={isFavorite ? '#EF4444' : '#1E293B'}
+          />
         </TouchableOpacity>
       </View>
 
       <View style={styles.detailsContainer}>
-        <View style={styles.rowBetween}>
-          <View style={{flex: 1}}>
-            <Text style={styles.hotelName} numberOfLines={1}>{hotel.name}</Text>
-            <Text style={styles.locationText}>📍 {hotel.city}, WB</Text>
-          </View>
-          <View style={{alignItems: 'flex-end'}}>
-            <Text style={styles.priceAmount}>{currency}{price.toLocaleString()}</Text>
-            <Text style={styles.priceUnit}>/ night</Text>
-          </View>
-        </View>
+        {/* Hotel Name */}
+        <Text style={styles.hotelName} numberOfLines={1}>
+          {hotel.name || 'Bengal Courtyard'}
+        </Text>
 
-        <View style={styles.rowBetween}>
-          <View style={styles.amenitiesRow}>
-            <View style={styles.amenityItem}>
-              <Text style={styles.amenityIcon}>🏊</Text>
-              <Text style={styles.amenityText}>Pool</Text>
+        {/* Rating, Location & Price Row */}
+        <View style={styles.infoRow}>
+          <View style={styles.leftMeta}>
+            <View style={styles.ratingAndAreaRow}>
+              <Ionicons name="star" size={13} color="#F59E0B" />
+              <Text style={styles.ratingText}> {rating}</Text>
+              <Text style={styles.reviewsText}> ({reviewsCount})</Text>
+              <Text style={styles.dividerDot}> | </Text>
+              <Ionicons name="location-sharp" size={12} color="#007A8C" />
+              <Text style={styles.areaText} numberOfLines={1}> {locationLabel}</Text>
             </View>
-            <View style={styles.amenityItem}>
-              <Text style={styles.amenityIcon}>📶</Text>
-              <Text style={styles.amenityText}>WiFi</Text>
-            </View>
-            <View style={styles.amenityItem}>
-              <Text style={styles.amenityIcon}>🏖️</Text>
-              <Text style={styles.amenityText}>Beach</Text>
-            </View>
-            <View style={styles.amenityItem}>
-              <Text style={styles.amenityIcon}>🍽️</Text>
-              <Text style={styles.amenityText}>Rest</Text>
+
+            {/* Amenities line: Wi-Fi · Breakfast · Parking */}
+            <View style={styles.amenitiesRow}>
+              <View style={styles.amenityItem}>
+                <Ionicons name="wifi" size={12} color="#64748B" />
+                <Text style={styles.amenityText}> Wi-Fi</Text>
+              </View>
+              <Text style={styles.amenityBullet}>·</Text>
+              <View style={styles.amenityItem}>
+                <Ionicons name="cafe" size={12} color="#64748B" />
+                <Text style={styles.amenityText}> Breakfast</Text>
+              </View>
+              <Text style={styles.amenityBullet}>·</Text>
+              <View style={styles.amenityItem}>
+                <Ionicons name="car" size={12} color="#64748B" />
+                <Text style={styles.amenityText}> Parking</Text>
+              </View>
             </View>
           </View>
-          
-          <TouchableOpacity
-            activeOpacity={0.88}
-            style={styles.bookButton}
-            onPress={() => onPress && onPress(hotel)}
-          >
-            <Text style={styles.bookButtonText}>Book Now</Text>
-          </TouchableOpacity>
+
+          {/* Right Price Column */}
+          <View style={styles.priceColumn}>
+            <View style={styles.priceRow}>
+              <Text style={styles.priceAmount}>
+                {currency}{Number(price).toLocaleString('en-IN')}
+              </Text>
+              <Text style={styles.priceUnit}> / night</Text>
+            </View>
+            <Text style={styles.totalPriceSubtext}>
+              {currency}{Number(totalPrice).toLocaleString('en-IN')} for {nights} nights, before taxes
+            </Text>
+          </View>
         </View>
       </View>
     </TouchableOpacity>
@@ -83,115 +105,135 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: 'rgba(255,255,255,0.85)',
+    backgroundColor: '#FFFFFF',
     borderRadius: 20,
     marginBottom: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.6)',
     overflow: 'hidden',
-    shadowColor: '#000',
+    shadowColor: '#0C2340',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
-    shadowRadius: 15,
-    elevation: 3,
+    shadowRadius: 14,
+    elevation: 4,
+    borderWidth: 1,
+    borderColor: '#EDF2F7',
   },
   imageContainer: {
     width: '100%',
-    height: 180,
+    height: 195,
     position: 'relative',
+    backgroundColor: '#F1F5F9',
   },
   image: {
     width: '100%',
     height: '100%',
     resizeMode: 'cover',
   },
-  ratingBadge: {
-    position: 'absolute',
-    bottom: 12,
-    left: 12,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
-  ratingText: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  favoriteButton: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+  fallbackImage: {
     alignItems: 'center',
     justifyContent: 'center',
   },
-  favoriteIcon: {
-    fontSize: 14,
+  favoriteButton: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
   },
   detailsContainer: {
     padding: 16,
   },
-  rowBetween: {
+  hotelName: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: '#0C2340',
+    marginBottom: 6,
+    letterSpacing: -0.2,
+  },
+  infoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'flex-start',
+  },
+  leftMeta: {
+    flex: 1,
+    paddingRight: 10,
+  },
+  ratingAndAreaRow: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 6,
   },
-  hotelName: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#0B1733',
-    marginBottom: 4,
+  ratingText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#0C2340',
   },
-  locationText: {
+  reviewsText: {
     fontSize: 12,
-    color: '#4B5563',
+    color: '#64748B',
     fontWeight: '500',
   },
-  priceAmount: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#8F1239',
+  dividerDot: {
+    color: '#CBD5E1',
+    marginHorizontal: 3,
   },
-  priceUnit: {
-    fontSize: 11,
-    color: '#64748b',
+  areaText: {
+    fontSize: 12,
+    color: '#64748B',
     fontWeight: '500',
+    flexShrink: 1,
   },
   amenitiesRow: {
     flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
   },
   amenityItem: {
+    flexDirection: 'row',
     alignItems: 'center',
-    marginRight: 12,
-  },
-  amenityIcon: {
-    fontSize: 14,
-    marginBottom: 2,
   },
   amenityText: {
-    fontSize: 10,
-    color: '#4B5563',
+    fontSize: 11,
+    color: '#64748B',
     fontWeight: '500',
   },
-  bookButton: {
-    backgroundColor: '#8F1239',
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    shadowColor: '#8F1239',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
+  amenityBullet: {
+    marginHorizontal: 5,
+    color: '#94A3B8',
+    fontSize: 11,
   },
-  bookButtonText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '700',
+  priceColumn: {
+    alignItems: 'flex-end',
+    flexShrink: 0,
+  },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+  },
+  priceAmount: {
+    fontSize: 19,
+    fontWeight: '800',
+    color: '#007A8C',
+  },
+  priceUnit: {
+    fontSize: 12,
+    color: '#64748B',
+    fontWeight: '500',
+  },
+  totalPriceSubtext: {
+    fontSize: 10,
+    color: '#94A3B8',
+    fontWeight: '400',
+    marginTop: 2,
+    textAlign: 'right',
   },
 });

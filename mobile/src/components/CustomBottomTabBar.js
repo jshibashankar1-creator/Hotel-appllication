@@ -119,9 +119,8 @@ function TabIconSvg({ name, color, size = 26 }) {
 }
 
 export default function CustomBottomTabBar({ state, descriptors, navigation }) {
-  const activeWine = '#7A1235';
-  const inactiveGray = '#555555';
-  const goldAccent = '#D4A72C';
+  const activeTeal = '#087F8C';
+  const inactiveGray = '#64748B';
 
   return (
     <View style={styles.outerWrapper} pointerEvents="box-none">
@@ -136,8 +135,8 @@ export default function CustomBottomTabBar({ state, descriptors, navigation }) {
               : route.name;
 
           const isFocused = state.index === index;
-          const iconColor = isFocused ? activeWine : inactiveGray;
-          const textColor = isFocused ? activeWine : inactiveGray;
+          const iconColor = isFocused ? activeTeal : inactiveGray;
+          const textColor = isFocused ? activeTeal : inactiveGray;
 
           const onPress = () => {
             const event = navigation.emit({
@@ -181,7 +180,7 @@ export default function CustomBottomTabBar({ state, descriptors, navigation }) {
                   styles.tabLabel,
                   {
                     color: textColor,
-                    fontWeight: isFocused ? '700' : '500',
+                    fontWeight: isFocused ? '600' : '500',
                   },
                 ]}
                 numberOfLines={1}
@@ -189,14 +188,8 @@ export default function CustomBottomTabBar({ state, descriptors, navigation }) {
                 {label}
               </Text>
 
-              {/* Active Gold Underline Indicator */}
-              <View style={styles.underlineContainer}>
-                {isFocused ? (
-                  <View style={[styles.goldUnderline, { backgroundColor: goldAccent }]} />
-                ) : (
-                  <View style={styles.goldUnderlinePlaceholder} />
-                )}
-              </View>
+              {/* Clean bottom spacing without underline */}
+              <View style={styles.underlineContainer} />
             </TouchableOpacity>
           );
         })}

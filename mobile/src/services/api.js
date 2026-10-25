@@ -4,6 +4,9 @@ const DEFAULT_URL = 'https://hotel-appllication.onrender.com/api';
 // Prioritize EXPO_PUBLIC_API_URL for local dev; default to production deployed backend
 const BASE_URL = (process.env.EXPO_PUBLIC_API_URL && process.env.EXPO_PUBLIC_API_URL.trim()) || DEFAULT_URL;
 
+// Default timeout: 30 seconds to allow for cloud backend cold starts (e.g. Render free tier)
+const DEFAULT_TIMEOUT_MS = 30000;
+
 class MobileApiService {
   constructor() {
     this.token = null;
@@ -29,155 +32,253 @@ class MobileApiService {
   }
 
   async request(endpoint, options = {}) {
+    const {
+      timeout = DEFAULT_TIMEOUT_MS,
+      signal: callerSignal,
+      headers: callerHeaders,
+      ...fetchOptions
+    } = options;
+
     const headers = {
       'Content-Type': 'application/json',
-      ...options.headers
+      ...callerHeaders
     };
 
     if (this.token) {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
-    try {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 8000); // 8s timeout
+    // Check if caller's signal is already aborted before starting
+    if (callerSignal?.aborted) {
+      const abortError = new Error(callerSignal.reason?.message || callerSignal.reason || 'Request was cancelled');
+      abortError.name = 'AbortError';
+      abortError.isCancelled = true;
+      throw abortError;
+    }
 
-      const res = await fetch(`${BASE_URL}${endpoint}`, {
-        ...options,
+    // Create an independent AbortController for this specific request
+    const controller = new AbortController();
+    let isTimedOut = false;
+    let timeoutId = null;
+
+    // Chain caller's signal to our request controller
+    const handleCallerAbort = () => {
+      try {
+        controller.abort(callerSignal?.reason || new Error('Request was cancelled'));
+      } catch (_) {
+        controller.abort();
+      }
+    };
+
+    if (callerSignal) {
+      callerSignal.addEventListener('abort', handleCallerAbort);
+    }
+
+    // Setup request timeout if configured
+    if (timeout && timeout > 0) {
+      timeoutId = setTimeout(() => {
+        isTimedOut = true;
+        const timeoutReason = new Error(`Request to ${endpoint} timed out after ${timeout}ms`);
+        timeoutReason.name = 'TimeoutError';
+        timeoutReason.isTimeout = true;
+        try {
+          controller.abort(timeoutReason);
+        } catch (_) {
+          controller.abort();
+        }
+      }, timeout);
+    }
+
+    try {
+      const url = `${BASE_URL}${endpoint}`;
+      const res = await fetch(url, {
+        ...fetchOptions,
         headers,
         signal: controller.signal
       });
-      clearTimeout(timeoutId);
 
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.message || 'Mobile API error');
+      let data;
+      const contentType = res.headers?.get?.('content-type') || '';
+      if (contentType.includes('application/json')) {
+        data = await res.json();
+      } else {
+        const text = await res.text();
+        try {
+          data = JSON.parse(text);
+        } catch (_) {
+          data = { message: text };
+        }
       }
+
+      if (!res.ok) {
+        const error = new Error(data?.message || `Mobile API error: ${res.status}`);
+        error.status = res.status;
+        error.data = data;
+        throw error;
+      }
+
       return data;
     } catch (err) {
+      // 1. Timeout Error
+      if (isTimedOut || err.name === 'TimeoutError' || err.isTimeout) {
+        const timeoutErr = new Error(`Request to ${endpoint} timed out after ${timeout}ms. Please check your connection.`);
+        timeoutErr.name = 'TimeoutError';
+        timeoutErr.isTimeout = true;
+        console.warn(`[Mobile API] Timeout on ${endpoint}: ${timeoutErr.message}`);
+        throw timeoutErr;
+      }
+
+      // 2. Caller Intentional Cancellation / Abort
+      if (callerSignal?.aborted || err.name === 'AbortError' || err.isCancelled) {
+        const cancelErr = new Error(err.message || 'Request was cancelled');
+        cancelErr.name = 'AbortError';
+        cancelErr.isCancelled = true;
+        // Do not log intentional cancellations as fatal errors
+        throw cancelErr;
+      }
+
+      // 3. Genuine Network or Server Error
       console.warn(`[Mobile API] Error on ${endpoint}:`, err.message);
       throw err;
+    } finally {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+      if (callerSignal) {
+        callerSignal.removeEventListener('abort', handleCallerAbort);
+      }
     }
   }
 
   // --- AUTH ---
-  async login(email, password) {
+  async login(email, password, options = {}) {
     const data = await this.request('/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password, requiredRole: 'customer' })
+      body: JSON.stringify({ email, password, requiredRole: 'customer' }),
+      ...options
     });
     this.setToken(data.token, data.user);
     return data;
   }
 
-  async register(name, email, password, phone) {
+  async register(name, email, password, phone, options = {}) {
     const data = await this.request('/auth/register', {
       method: 'POST',
-      body: JSON.stringify({ name, email, password, phone, role: 'customer' })
+      body: JSON.stringify({ name, email, password, phone, role: 'customer' }),
+      ...options
     });
     this.setToken(data.token, data.user);
     return data;
   }
 
   // --- HOTELS ---
-  async searchHotels(params = {}) {
+  async searchHotels(params = {}, options = {}) {
     const query = new URLSearchParams(params).toString();
-    return this.request(`/hotels?${query}`);
+    const endpoint = query ? `/hotels?${query}` : '/hotels';
+    return this.request(endpoint, options);
   }
 
-  async getHotelDetails(id) {
+  async getHotelDetails(id, options = {}) {
     if (!id || id === 'undefined' || id === 'null') {
       throw new Error(`getHotelDetails requires a valid hotel ID, received: ${id}`);
     }
-    return this.request(`/hotels/${id}`);
+    return this.request(`/hotels/${id}`, options);
   }
 
-  async getHotelSummary(id) {
+  async getHotelSummary(id, options = {}) {
     if (!id || id === 'undefined' || id === 'null') {
       throw new Error(`getHotelSummary requires a valid hotel ID, received: ${id}`);
     }
-    return this.request(`/hotels/${id}/summary`);
+    return this.request(`/hotels/${id}/summary`, options);
   }
 
   // --- BOOKING & PAYMENTS ---
-  async createRazorpayOrder(payload) {
+  async createRazorpayOrder(payload, options = {}) {
     return this.request('/payments/create-order', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      ...options
     });
   }
 
-  async verifyRazorpayPayment(payload) {
+  async verifyRazorpayPayment(payload, options = {}) {
     return this.request('/payments/verify', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      ...options
     });
   }
 
-  async createBooking(payload) {
+  async createBooking(payload, options = {}) {
     return this.request('/bookings/create', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      ...options
     });
   }
 
-  async getMyBookings() {
-    return this.request('/bookings/my');
+  async getMyBookings(options = {}) {
+    return this.request('/bookings/my', options);
   }
 
-  async getBookingDetails(id) {
-    return this.request(`/bookings/${id}`);
+  async getBookingDetails(id, options = {}) {
+    return this.request(`/bookings/${id}`, options);
   }
 
-  async cancelBooking(id, reason) {
+  async cancelBooking(id, reason, options = {}) {
     return this.request(`/bookings/${id}/cancel`, {
       method: 'POST',
-      body: JSON.stringify({ reason })
+      body: JSON.stringify({ reason }),
+      ...options
     });
   }
 
   // --- REVIEWS ---
-  async submitReview(payload) {
+  async submitReview(payload, options = {}) {
     return this.request('/reviews', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      ...options
     });
   }
 
   // --- SUPPORT ---
-  async getMyTickets() {
-    return this.request('/support/tickets');
+  async getMyTickets(options = {}) {
+    return this.request('/support/tickets', options);
   }
 
-  async createTicket(payload) {
+  async createTicket(payload, options = {}) {
     return this.request('/support/tickets', {
       method: 'POST',
-      body: JSON.stringify(payload)
+      body: JSON.stringify(payload),
+      ...options
     });
   }
 
-  async replyTicket(id, text) {
+  async replyTicket(id, text, options = {}) {
     return this.request(`/support/tickets/${id}/reply`, {
       method: 'POST',
-      body: JSON.stringify({ text })
+      body: JSON.stringify({ text }),
+      ...options
     });
   }
 
   // ============================================================================
   // CUSTOMER PROFILE & SETTINGS
   // ============================================================================
-  async getProfile() {
-    const res = await this.request('/auth/profile');
+  async getProfile(options = {}) {
+    const res = await this.request('/auth/profile', options);
     if (res.user) {
       this.currentUser = { ...this.currentUser, ...res.user };
     }
     return res;
   }
 
-  async updateProfile(data) {
+  async updateProfile(data, options = {}) {
     const res = await this.request('/auth/profile', {
       method: 'PUT',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
+      ...options
     });
     if (res.user) {
       this.currentUser = { ...this.currentUser, ...res.user };
@@ -185,66 +286,68 @@ class MobileApiService {
     return res;
   }
 
-  async getSettings() {
-    return this.request('/auth/settings');
+  async getSettings(options = {}) {
+    return this.request('/auth/settings', options);
   }
 
-  async updateSettings(data) {
+  async updateSettings(data, options = {}) {
     return this.request('/auth/settings', {
       method: 'PUT',
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
+      ...options
     });
   }
 
   // ============================================================================
   // WISHLIST, OFFERS, REWARDS, MEMBERSHIP, PAYMENT METHODS
   // ============================================================================
-  async getWishlist() {
-    return this.request('/wishlist');
+  async getWishlist(options = {}) {
+    return this.request('/wishlist', options);
   }
 
-  async addWishlist(hotelId) {
-    return this.request(`/wishlist/${hotelId}`, { method: 'POST' });
+  async addWishlist(hotelId, options = {}) {
+    return this.request(`/wishlist/${hotelId}`, { method: 'POST', ...options });
   }
 
-  async removeWishlist(hotelId) {
-    return this.request(`/wishlist/${hotelId}`, { method: 'DELETE' });
+  async removeWishlist(hotelId, options = {}) {
+    return this.request(`/wishlist/${hotelId}`, { method: 'DELETE', ...options });
   }
 
-  async getOffers() {
-    return this.request('/offers');
+  async getOffers(options = {}) {
+    return this.request('/offers', options);
   }
 
-  async getRewards() {
-    return this.request('/rewards');
+  async getRewards(options = {}) {
+    return this.request('/rewards', options);
   }
 
-  async getMembership() {
-    return this.request('/membership');
+  async getMembership(options = {}) {
+    return this.request('/membership', options);
   }
 
-  async getPaymentMethods() {
-    return this.request('/payment-methods');
+  async getPaymentMethods(options = {}) {
+    return this.request('/payment-methods', options);
   }
 
   // --- FOOD & BANNERS ---
-  async getFoodItems() {
-    return this.request('/food');
+  async getFoodItems(options = {}) {
+    return this.request('/food', options);
   }
 
   // getBanners() supports optional filter parameters e.g. { hotel_id }
-  async getBanners(params = {}) {
+  async getBanners(params = {}, options = {}) {
     const query = new URLSearchParams(params).toString();
-    return this.request(query ? `/banners?${query}` : '/banners');
+    const endpoint = query ? `/banners?${query}` : '/banners';
+    return this.request(endpoint, options);
   }
 
   // --- PLATFORM SETTINGS & HOME HERO (Super Admin managed) ---
-  async getHomeHero() {
+  async getHomeHero(options = {}) {
     try {
-      return await this.request('/settings/home-hero');
+      return await this.request('/settings/home-hero', options);
     } catch (err) {
       try {
-        const res = await this.request('/settings');
+        const res = await this.request('/settings', options);
         return {
           success: true,
           image_url: res?.settings?.home_hero_bg_image || null,

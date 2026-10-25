@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -11,82 +11,107 @@ import {
   Platform,
   Modal,
   TextInput,
-  Alert
+  Alert,
+  ActivityIndicator,
 } from 'react-native';
-import { COLORS } from '../theme/colors';
 import { Ionicons } from '@expo/vector-icons';
+import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
 
 export default function ProfileScreen({ navigation }) {
+  const { theme, isDark } = useTheme();
   const currentUser = mobileApi.currentUser || {};
+
   const [profile, setProfile] = useState({
     name: currentUser.name || 'N/A',
     email: currentUser.email || 'N/A',
     phone: currentUser.phone || '',
-    avatar: currentUser.avatar || 'https://ui-avatars.com/api/?name=' + (currentUser.name || 'User') + '&background=D4AF37&color=fff',
-    membershipTier: currentUser.membershipTier || 'MEMBER',
-    rewardPoints: currentUser.rewardPoints ?? 'N/A',
-    memberSince: currentUser.createdAt ? new Date(currentUser.createdAt).getFullYear().toString() : 'N/A',
+    avatar: currentUser.avatar || '',
+    membershipTier: currentUser.membershipTier || 'Member',
+    rewardPoints: currentUser.rewardPoints ?? null,
+    memberSince: currentUser.createdAt ? new Date(currentUser.createdAt).getFullYear().toString() : null,
+    membershipStartDate: null,
   });
 
   const [settings, setSettings] = useState({
     notifications_enabled: true,
     promotional_emails: false,
     language: 'en',
-    currency: 'INR'
+    currency: 'INR',
   });
 
   const [loading, setLoading] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const [profileModalVisible, setProfileModalVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [editProfileForm, setEditProfileForm] = useState({ name: '', phone: '' });
 
-  React.useEffect(() => {
-    fetchProfileData();
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchProfileData(controller.signal);
+    return () => controller.abort();
   }, []);
 
-  const fetchProfileData = async () => {
+  const fetchProfileData = async (signal) => {
     setLoading(true);
     try {
-      const [profRes, rewRes, memRes, setRes] = await Promise.all([
-        mobileApi.getProfile(),
-        mobileApi.getRewards(),
-        mobileApi.getMembership(),
-        mobileApi.getSettings()
+      const [profRes, rewRes, memRes, setRes] = await Promise.allSettled([
+        mobileApi.getProfile({ signal }),
+        mobileApi.getRewards({ signal }),
+        mobileApi.getMembership({ signal }),
+        mobileApi.getSettings({ signal }),
       ]);
 
-      if (profRes.success) {
+      if (signal?.aborted) return;
+
+      if (profRes.status === 'fulfilled' && profRes.value?.success) {
+        const u = profRes.value.user;
         setProfile(prev => ({
           ...prev,
-          name: profRes.user.name,
-          email: profRes.user.email,
-          phone: profRes.user.phone || '',
-          avatar: profRes.user.avatar || 'https://ui-avatars.com/api/?name=' + (profRes.user.name) + '&background=D4AF37&color=fff',
+          name: u.name || prev.name,
+          email: u.email || prev.email,
+          phone: u.phone || prev.phone,
+          avatar: u.avatar || prev.avatar,
+          memberSince: u.createdAt ? new Date(u.createdAt).getFullYear().toString() : prev.memberSince,
         }));
       }
 
-      if (rewRes.success) {
-        setProfile(prev => ({ ...prev, rewardPoints: rewRes.rewards.points_balance }));
+      if (rewRes.status === 'fulfilled' && rewRes.value?.success) {
+        setProfile(prev => ({
+          ...prev,
+          rewardPoints: rewRes.value.rewards?.points_balance ?? 0,
+        }));
       }
 
-      if (memRes.success) {
-        setProfile(prev => ({ ...prev, membershipTier: memRes.membership.membership_tier }));
+      if (memRes.status === 'fulfilled' && memRes.value?.success) {
+        const mem = memRes.value.membership;
+        setProfile(prev => ({
+          ...prev,
+          membershipTier: mem.membership_tier || prev.membershipTier,
+          membershipStartDate: mem.start_date || null,
+        }));
       }
 
-      if (setRes.success) {
-        setSettings(setRes.settings);
+      if (setRes.status === 'fulfilled' && setRes.value?.success) {
+        setSettings(setRes.value.settings);
       }
     } catch (e) {
+      if (e.name === 'AbortError' || e.isCancelled || signal?.aborted) return;
       console.warn('Failed to load profile data:', e);
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+      }
     }
   };
 
   const handleUpdateProfile = async () => {
     setLoading(true);
     try {
-      const res = await mobileApi.updateProfile({ name: editProfileForm.name, phone: editProfileForm.phone });
+      const res = await mobileApi.updateProfile({
+        name: editProfileForm.name,
+        phone: editProfileForm.phone,
+      });
       if (res.success) {
         await fetchProfileData();
         setProfileModalVisible(false);
@@ -94,7 +119,7 @@ export default function ProfileScreen({ navigation }) {
         Alert.alert('Error', res.message || 'Failed to update profile');
       }
     } catch (e) {
-      Alert.alert('Error', 'An error occurred.');
+      Alert.alert('Error', 'An error occurred while updating profile.');
     } finally {
       setLoading(false);
     }
@@ -106,7 +131,6 @@ export default function ProfileScreen({ navigation }) {
     try {
       await mobileApi.updateSettings(newSettings);
     } catch (e) {
-      // Revert if failed
       setSettings(settings);
     }
   };
@@ -114,35 +138,153 @@ export default function ProfileScreen({ navigation }) {
   const fetchPaymentMethods = async () => {
     try {
       const res = await mobileApi.getPaymentMethods();
-      Alert.alert('Payment Methods', res.message || 'Managed during checkout.');
+      Alert.alert('Payment Methods', res.message || 'UPI, NetBanking & Cards managed securely during checkout.');
     } catch (e) {
-      Alert.alert('Error', 'Could not load payment methods.');
+      Alert.alert('Payment Methods', 'UPI, NetBanking & Cards managed securely during checkout.');
     }
   };
 
+  const openEditModal = () => {
+    setEditProfileForm({
+      name: profile.name === 'N/A' ? '' : profile.name,
+      phone: profile.phone || '',
+    });
+    setProfileModalVisible(true);
+  };
+
+  // Helper to get user initials
+  const getInitials = (name) => {
+    if (!name || name === 'N/A') return 'BS';
+    const clean = name.trim();
+    const parts = clean.split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[1][0]).toUpperCase();
+    }
+    return clean.slice(0, 2).toUpperCase();
+  };
+
+  const hasCustomAvatar = profile.avatar && !profile.avatar.includes('ui-avatars.com') && !avatarError;
+
+  // Membership & Rewards calculation based on actual API data
+  const rawPoints = profile.rewardPoints;
+  const numericPoints = typeof rawPoints === 'number' ? rawPoints : 0;
+  const currentTier = (profile.membershipTier || 'Member').trim();
+  const normalizedTier = currentTier.toUpperCase();
+
+  let nextTierName = 'Gold VIP';
+  let targetPoints = 2500;
+
+  if (normalizedTier.includes('VIP') || normalizedTier.includes('PLATINUM')) {
+    nextTierName = 'Elite VIP';
+    targetPoints = 10000;
+  } else if (normalizedTier.includes('GOLD')) {
+    nextTierName = 'Platinum VIP';
+    targetPoints = 5000;
+  } else {
+    nextTierName = 'Gold VIP';
+    targetPoints = 2500;
+  }
+
+  const isTopTier = normalizedTier.includes('VIP') && numericPoints >= targetPoints;
+  const pointsToNext = Math.max(0, targetPoints - numericPoints);
+  const progressRatio = isTopTier ? 1 : Math.min(1, Math.max(0.08, numericPoints / targetPoints));
+
+  // Member date display (only when real data exists)
+  const displayMemberDate = profile.membershipStartDate
+    ? `Member since ${new Date(profile.membershipStartDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`
+    : (profile.memberSince && profile.memberSince !== 'N/A' ? `Member since ${profile.memberSince}` : null);
+
+  const handleRewardsPress = () => {
+    Alert.alert(
+      `${currentTier.toUpperCase()} Privileges`,
+      `Your balance: ${numericPoints.toLocaleString()} points.\n\n` +
+      (isTopTier
+        ? 'You have achieved our top membership tier with priority upgrades and personalized assistance.'
+        : `Earn ${pointsToNext.toLocaleString()} more points with confirmed stays to unlock ${nextTierName}.`)
+    );
+  };
+
   const menuOptions = [
-    { id: '1', title: 'Personal Information', iconName: 'person-outline', subtitle: profile.phone || 'Update your details & contacts', action: () => { setEditProfileForm({ name: profile.name, phone: profile.phone }); setProfileModalVisible(true); } },
-    { id: '2', title: 'My Bookings & Stays', iconName: 'calendar-clear-outline', subtitle: 'Digital itineraries, vouchers & invoices', action: () => navigation.navigate('Bookings') },
-    { id: '3', title: 'Saved Luxury Wishlist', iconName: 'bookmark-outline', subtitle: 'Your curated favorite properties', action: () => navigation.navigate('Wishlist') },
-    { id: '4', title: 'Payment Methods & Cards', iconName: 'card-outline', subtitle: 'Saved UPI, cards & billing methods', action: fetchPaymentMethods },
-    { id: '5', title: 'Exclusive VIP Offers', iconName: 'sparkles-outline', subtitle: 'Personalized stays & member privileges', action: () => navigation.navigate('Deals') },
-    { id: '6', title: '24/7 VIP Concierge Support', iconName: 'chatbubble-ellipses-outline', subtitle: 'Dedicated priority assistance & chat', action: () => navigation.navigate('Support') },
-    { id: '7', title: 'App Settings & Preferences', iconName: 'settings-outline', subtitle: 'Notifications, currency & security', action: () => setSettingsModalVisible(true) },
+    {
+      id: 'personal',
+      title: 'Personal Information',
+      subtitle: profile.phone ? `${profile.phone} · Edit details` : 'Update your contact details',
+      iconName: 'person-outline',
+      action: openEditModal,
+    },
+    {
+      id: 'bookings',
+      title: 'My Bookings & Stays',
+      subtitle: 'Itineraries, vouchers & reservations',
+      iconName: 'calendar-outline',
+      action: () => navigation.navigate('Bookings'),
+    },
+    {
+      id: 'wishlist',
+      title: 'Saved Luxury Wishlist',
+      subtitle: 'Your curated favorite properties',
+      iconName: 'heart-outline',
+      action: () => navigation.navigate('Wishlist'),
+    },
+    {
+      id: 'payments',
+      title: 'Payment Methods & Cards',
+      subtitle: 'UPI, credit/debit cards & billing',
+      iconName: 'card-outline',
+      action: fetchPaymentMethods,
+    },
+    {
+      id: 'offers',
+      title: 'Exclusive VIP Offers',
+      subtitle: 'Personalized stays & discounts',
+      iconName: 'pricetag-outline',
+      action: () => navigation.navigate('Deals'),
+    },
+    {
+      id: 'support',
+      title: '24/7 Concierge Support',
+      subtitle: 'Dedicated priority assistance & desk',
+      iconName: 'chatbubbles-outline',
+      action: () => navigation.navigate('Support'),
+    },
+    {
+      id: 'rewards',
+      title: 'Rewards & Membership',
+      subtitle: `${currentTier} tier privileges & benefits`,
+      iconName: 'ribbon-outline',
+      action: handleRewardsPress,
+    },
+    {
+      id: 'settings',
+      title: 'Settings',
+      subtitle: 'Push notifications & preferences',
+      iconName: 'settings-outline',
+      action: () => setSettingsModalVisible(true),
+    },
   ];
 
-  // Loyalty Points & Tier details
-  const numericPoints = typeof profile.rewardPoints === 'number' ? profile.rewardPoints : 2450;
-  const nextTierPoints = 5000;
-  const progressRatio = Math.min(1, Math.max(0.15, numericPoints / nextTierPoints));
-  const pointsToNext = Math.max(0, nextTierPoints - numericPoints);
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
-      {/* CLEAN TOP BAR */}
-      <View style={styles.topHeader}>
-        <Text style={styles.topHeaderTitle}>Profile</Text>
+      {/* Screen Header */}
+      <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={styles.headerTitleRow}>
+          <Text style={[styles.topHeaderTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            My Profile
+          </Text>
+          <TouchableOpacity
+            style={styles.headerEditBtn}
+            activeOpacity={0.8}
+            onPress={openEditModal}
+          >
+            <Ionicons name="create-outline" size={17} color="#007A8C" style={{ marginRight: 4 }} />
+            <Text style={styles.headerEditText}>Edit</Text>
+          </TouchableOpacity>
+        </View>
+        <Text style={[styles.topHeaderSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+          Manage your stays, tier privileges and preferences
+        </Text>
       </View>
 
       <ScrollView
@@ -150,113 +292,140 @@ export default function ProfileScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* PURE WHITE MEMBERSHIP PROFILE CARD */}
-        <View style={styles.profileCard}>
+        {/* Profile Card with Avatar, User Info & Tier Pill */}
+        <View style={[styles.profileCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
           <View style={styles.profileHeaderRow}>
-            <Image
-              source={{ uri: profile.avatar }}
-              style={styles.avatarImage}
-            />
+            {hasCustomAvatar ? (
+              <Image
+                source={{ uri: profile.avatar }}
+                style={styles.avatarImage}
+                onError={() => setAvatarError(true)}
+              />
+            ) : (
+              <View style={styles.initialsAvatar}>
+                <Text style={styles.initialsText}>{getInitials(profile.name)}</Text>
+              </View>
+            )}
+
             <View style={styles.profileInfoCol}>
-              <View style={styles.nameBadgeRow}>
-                <Text style={styles.userName} numberOfLines={1}>
-                  {profile.name === 'N/A' ? 'Guest Patron' : profile.name}
-                </Text>
-              </View>
-              <Text style={styles.userEmail} numberOfLines={1}>
-                {profile.email === 'N/A' ? 'guest@hotelhub.com' : profile.email}
+              <Text style={[styles.userName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                {profile.name === 'N/A' ? 'Guest Patron' : profile.name}
               </Text>
-              
-              {/* Brand Maroon Membership Pill */}
+              <Text style={[styles.userEmail, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
+                {profile.email === 'N/A' ? 'guest@bengalstay.com' : profile.email}
+              </Text>
+
+              {/* Membership Tier Pill */}
               <View style={styles.tierPill}>
-                <Ionicons name="diamond" size={10} color="#FFFFFF" style={{ marginRight: 4 }} />
+                <Ionicons name="diamond" size={11} color="#007A8C" style={{ marginRight: 5 }} />
                 <Text style={styles.tierPillText}>
-                  {profile.membershipTier === 'MEMBER' ? 'GOLD VIP' : `${profile.membershipTier.toUpperCase()} VIP`}
+                  {currentTier.toUpperCase()} VIP
                 </Text>
               </View>
-            </View>
-          </View>
-
-          {/* Clean Loyalty Tier Progress Bar */}
-          <View style={styles.loyaltyBox}>
-            <View style={styles.loyaltyTopRow}>
-              <View>
-                <Text style={styles.loyaltyLabel}>LOYALTY BALANCE</Text>
-                <Text style={styles.loyaltyPoints}>
-                  {numericPoints.toLocaleString()} <Text style={styles.loyaltyPtsSuffix}>Points</Text>
-                </Text>
-              </View>
-              <View style={styles.loyaltyTierRight}>
-                <Text style={styles.loyaltyNextLabel}>NEXT LEVEL</Text>
-                <Text style={styles.loyaltyNextTier}>Platinum VIP</Text>
-              </View>
-            </View>
-
-            <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${progressRatio * 100}%` }]} />
-            </View>
-
-            <View style={styles.loyaltyFooterRow}>
-              <Text style={styles.loyaltySubtext}>
-                {pointsToNext.toLocaleString()} points to next tier
-              </Text>
-              <Text style={styles.memberSinceText}>
-                Member since {profile.memberSince === 'N/A' ? '2024' : profile.memberSince}
-              </Text>
             </View>
           </View>
         </View>
 
-        {/* SECTION HEADER */}
+        {/* Premium Membership & Rewards Card */}
+        <View style={[styles.rewardsCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+          <View style={styles.rewardsHeaderRow}>
+            <View style={styles.rewardsBadgeRow}>
+              <View style={styles.rewardsBadgeIcon}>
+                <Ionicons name="ribbon-sharp" size={13} color="#007A8C" />
+              </View>
+              <Text style={styles.rewardsBadgeLabel}>BENGAL STAY REWARDS</Text>
+            </View>
+            <View style={styles.tierBadge}>
+              <Text style={styles.tierBadgeText}>{currentTier}</Text>
+            </View>
+          </View>
+
+          <View style={styles.pointsRow}>
+            <View>
+              <Text style={[styles.pointsLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>LOYALTY BALANCE</Text>
+              <Text style={[styles.pointsValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                {numericPoints.toLocaleString()}{' '}
+                <Text style={styles.pointsSuffix}>Points</Text>
+              </Text>
+            </View>
+            <View style={styles.nextTierCol}>
+              <Text style={[styles.nextTierLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>NEXT LEVEL</Text>
+              <Text style={styles.nextTierValue}>{nextTierName}</Text>
+            </View>
+          </View>
+
+          {/* Progress Bar */}
+          <View style={[styles.progressTrack, { backgroundColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <View style={[styles.progressFill, { width: `${progressRatio * 100}%` }]} />
+          </View>
+
+          <View style={styles.rewardsFooterRow}>
+            <Text style={[styles.rewardsFooterText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+              {isTopTier
+                ? 'Top VIP tier unlocked'
+                : `${pointsToNext.toLocaleString()} points to ${nextTierName}`}
+            </Text>
+            {displayMemberDate ? (
+              <Text style={[styles.rewardsMemberSince, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                {displayMemberDate}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+
+        {/* Section Title */}
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>ACCOUNT & PREFERENCES</Text>
+          <Text style={[styles.sectionTitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+            ACCOUNT & PREFERENCES
+          </Text>
         </View>
 
-        {/* WHITE SURFACE MENU CONTAINER */}
-        <View style={styles.menuContainer}>
+        {/* Account Menu Card */}
+        <View style={[styles.menuContainer, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
           {menuOptions.map((item, index) => (
             <TouchableOpacity
               key={item.id}
-              activeOpacity={item.disabled ? 1 : 0.7}
+              activeOpacity={0.75}
               style={[
                 styles.menuItem,
                 index === menuOptions.length - 1 && { borderBottomWidth: 0 },
-                item.disabled && { opacity: 0.5 }
+                { borderBottomColor: isDark ? '#334155' : '#F1F5F9' },
               ]}
-              disabled={item.disabled}
-              onPress={item.action || (() => {})}
+              onPress={item.action}
             >
-              {/* Soft tinted circular icon wrapper */}
               <View style={styles.iconWrapper}>
-                <Ionicons name={item.iconName} size={18} color="#8B1538" />
+                <Ionicons name={item.iconName} size={18} color="#007A8C" />
               </View>
 
               <View style={styles.menuContentCol}>
-                <Text style={styles.menuTitle}>{item.title}</Text>
-                <Text style={styles.menuSubtitle}>{item.subtitle}</Text>
+                <Text style={[styles.menuTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  {item.title}
+                </Text>
+                <Text style={[styles.menuSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  {item.subtitle}
+                </Text>
               </View>
 
-              {/* Subtle chevron */}
-              <Ionicons name="chevron-forward" size={17} color="#C7C7CC" />
+              <Ionicons name="chevron-forward" size={17} color={isDark ? '#64748B' : '#94A3B8'} />
             </TouchableOpacity>
           ))}
         </View>
 
-        {/* SUBTLE OUTLINE / SOFT-TINTED RED LOGOUT BUTTON */}
+        {/* Logout Row */}
         <TouchableOpacity
           style={styles.logoutButton}
-          activeOpacity={0.78}
+          activeOpacity={0.8}
           onPress={async () => {
             await mobileApi.logout();
             navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
           }}
         >
-          <Ionicons name="log-out-outline" size={17} color="#D32F2F" style={{ marginRight: 8 }} />
-          <Text style={styles.logoutText}>Sign Out</Text>
+          <Ionicons name="log-out-outline" size={18} color="#DC2626" style={{ marginRight: 8 }} />
+          <Text style={styles.logoutText}>Log Out</Text>
         </TouchableOpacity>
       </ScrollView>
 
-      {/* EDIT PROFILE MODAL */}
+      {/* Edit Profile Modal */}
       <Modal
         visible={profileModalVisible}
         transparent={true}
@@ -264,38 +433,59 @@ export default function ProfileScreen({ navigation }) {
         onRequestClose={() => setProfileModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Personal Information</Text>
-            
-            <Text style={styles.modalLabel}>Name</Text>
+          <View style={[styles.modalContent, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Personal Information
+              </Text>
+              <TouchableOpacity onPress={() => setProfileModalVisible(false)}>
+                <Ionicons name="close" size={22} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.modalLabel}>FULL NAME</Text>
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', color: isDark ? '#F8FAFC' : '#0C2340', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
               value={editProfileForm.name}
+              placeholder="Your full name"
+              placeholderTextColor="#94A3B8"
               onChangeText={(txt) => setEditProfileForm({ ...editProfileForm, name: txt })}
             />
 
-            <Text style={styles.modalLabel}>Phone Number</Text>
+            <Text style={styles.modalLabel}>PHONE NUMBER</Text>
             <TextInput
-              style={styles.modalInput}
+              style={[styles.modalInput, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', color: isDark ? '#F8FAFC' : '#0C2340', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
               value={editProfileForm.phone}
               keyboardType="phone-pad"
-              onChangeText={(txt) => setEditProfileForm({ ...editProfileForm, phone: txt })}
               placeholder="+91..."
+              placeholderTextColor="#94A3B8"
+              onChangeText={(txt) => setEditProfileForm({ ...editProfileForm, phone: txt })}
             />
 
             <View style={styles.modalActions}>
-              <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setProfileModalVisible(false)}>
-                <Text style={styles.modalCancelText}>Cancel</Text>
+              <TouchableOpacity
+                style={[styles.modalCancelBtn, { backgroundColor: isDark ? '#334155' : '#F1F5F9' }]}
+                onPress={() => setProfileModalVisible(false)}
+              >
+                <Text style={[styles.modalCancelText, { color: isDark ? '#CBD5E1' : '#64748B' }]}>Cancel</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.modalSaveBtn} onPress={handleUpdateProfile} disabled={loading}>
-                <Text style={styles.modalSaveText}>{loading ? 'Saving...' : 'Save'}</Text>
+              <TouchableOpacity
+                style={styles.modalSaveBtn}
+                onPress={handleUpdateProfile}
+                disabled={loading}
+              >
+                {loading ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.modalSaveText}>Save Changes</Text>
+                )}
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
 
-      {/* SETTINGS MODAL */}
+      {/* Settings Modal */}
       <Modal
         visible={settingsModalVisible}
         transparent={true}
@@ -303,361 +493,455 @@ export default function ProfileScreen({ navigation }) {
         onRequestClose={() => setSettingsModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalContent}>
-            <Text style={styles.modalTitle}>Settings & Preferences</Text>
-            
-            <TouchableOpacity style={styles.settingToggleRow} onPress={() => toggleSetting('notifications_enabled')}>
-              <Text style={styles.settingToggleText}>Push Notifications</Text>
-              <Text style={styles.settingStatus}>{settings.notifications_enabled ? 'ON' : 'OFF'}</Text>
+          <View style={[styles.modalContent, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Settings & Preferences
+              </Text>
+              <TouchableOpacity onPress={() => setSettingsModalVisible(false)}>
+                <Ionicons name="close" size={22} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            <TouchableOpacity
+              style={[styles.settingToggleRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}
+              onPress={() => toggleSetting('notifications_enabled')}
+            >
+              <View>
+                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>Push Notifications</Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Booking updates & stay alerts</Text>
+              </View>
+              <View style={[styles.settingTogglePill, settings.notifications_enabled ? styles.togglePillActive : styles.togglePillInactive]}>
+                <Text style={[styles.settingStatus, { color: settings.notifications_enabled ? '#FFFFFF' : '#64748B' }]}>
+                  {settings.notifications_enabled ? 'ON' : 'OFF'}
+                </Text>
+              </View>
             </TouchableOpacity>
 
-            <TouchableOpacity style={styles.settingToggleRow} onPress={() => toggleSetting('promotional_emails')}>
-              <Text style={styles.settingToggleText}>Promotional Emails</Text>
-              <Text style={styles.settingStatus}>{settings.promotional_emails ? 'ON' : 'OFF'}</Text>
+            <TouchableOpacity
+              style={[styles.settingToggleRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}
+              onPress={() => toggleSetting('promotional_emails')}
+            >
+              <View>
+                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>Promotional Offers</Text>
+                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Seasonal discounts & VIP perks</Text>
+              </View>
+              <View style={[styles.settingTogglePill, settings.promotional_emails ? styles.togglePillActive : styles.togglePillInactive]}>
+                <Text style={[styles.settingStatus, { color: settings.promotional_emails ? '#FFFFFF' : '#64748B' }]}>
+                  {settings.promotional_emails ? 'ON' : 'OFF'}
+                </Text>
+              </View>
             </TouchableOpacity>
 
             <View style={styles.modalActions}>
-              <TouchableOpacity style={[styles.modalSaveBtn, { flex: 1, marginLeft: 0 }]} onPress={() => setSettingsModalVisible(false)}>
+              <TouchableOpacity
+                style={[styles.modalSaveBtn, { flex: 1, marginLeft: 0 }]}
+                onPress={() => setSettingsModalVisible(false)}
+              >
                 <Text style={styles.modalSaveText}>Done</Text>
               </TouchableOpacity>
             </View>
           </View>
         </View>
       </Modal>
-
     </SafeAreaView>
   );
 }
 
-const STATUSBAR_HEIGHT = Platform.OS === 'android' ? (StatusBar.currentHeight || 28) : 0;
-
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
   },
   topHeader: {
-    paddingTop: Platform.OS === 'android' ? STATUSBAR_HEIGHT + 8 : 10,
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 12 : 14,
     paddingBottom: 14,
     paddingHorizontal: 20,
-    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#EDEDED',
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   topHeaderTitle: {
-    fontSize: 22,
+    fontSize: 26,
     fontWeight: '800',
-    color: '#1A1A1A',
-    letterSpacing: -0.3,
+    fontFamily: 'serif',
+    letterSpacing: -0.4,
+  },
+  headerEditBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    backgroundColor: '#E6F4F6',
+    borderWidth: 1,
+    borderColor: '#CCEBEF',
+  },
+  headerEditText: {
+    color: '#007A8C',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  topHeaderSubtitle: {
+    fontSize: 13,
+    marginTop: 4,
+    lineHeight: 18,
   },
   container: {
     flex: 1,
-    backgroundColor: '#F8F9FA',
   },
   scrollContent: {
-    paddingBottom: 120,
+    paddingHorizontal: 16,
+    paddingTop: 16,
+    paddingBottom: 120, // Clear fixed bottom tab bar
   },
-  // PURE WHITE PROFILE / MEMBERSHIP CARD
+  // Profile Card
   profileCard: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
-    marginTop: 16,
     borderRadius: 20,
-    padding: 20,
+    padding: 18,
     borderWidth: 1,
-    borderColor: '#EDEDED',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
-    shadowRadius: 18,
+    shadowRadius: 10,
     elevation: 2,
+    marginBottom: 14,
   },
   profileHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   avatarImage: {
-    width: 68,
-    height: 68,
-    borderRadius: 34,
+    width: 64,
+    height: 64,
+    borderRadius: 32,
     borderWidth: 2,
-    borderColor: '#FBF6F0',
+    borderColor: '#007A8C',
+  },
+  initialsAvatar: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    backgroundColor: '#E6F4F6',
+    borderWidth: 1.5,
+    borderColor: '#CCEBEF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  initialsText: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#007A8C',
+    letterSpacing: 0.5,
   },
   profileInfoCol: {
     flex: 1,
     marginLeft: 16,
   },
-  nameBadgeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   userName: {
-    fontSize: 18,
+    fontSize: 19,
     fontWeight: '800',
-    color: '#1A1A1A',
-    letterSpacing: -0.2,
+    letterSpacing: -0.3,
   },
   userEmail: {
     fontSize: 13,
-    color: '#6C757D',
     marginTop: 2,
   },
   tierPill: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: '#8B1538',
+    backgroundColor: '#E6F4F6',
     paddingVertical: 4,
     paddingHorizontal: 10,
-    borderRadius: 12,
+    borderRadius: 14,
     marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#CCEBEF',
   },
   tierPillText: {
-    color: '#FFFFFF',
-    fontSize: 10,
+    color: '#007A8C',
+    fontSize: 11,
     fontWeight: '800',
+    letterSpacing: 0.5,
+  },
+  // Rewards & Membership Card
+  rewardsCard: {
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 12,
+    elevation: 2,
+    marginBottom: 18,
+  },
+  rewardsHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  rewardsBadgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  rewardsBadgeIcon: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: '#E6F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 6,
+  },
+  rewardsBadgeLabel: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#007A8C',
     letterSpacing: 0.8,
   },
-  // CLEAN LOYALTY TIER PROGRESS
-  loyaltyBox: {
-    marginTop: 18,
-    paddingTop: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#F0F0F0',
+  tierBadge: {
+    backgroundColor: '#E6F4F6',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
   },
-  loyaltyTopRow: {
+  tierBadgeText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#007A8C',
+  },
+  pointsRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-end',
-    marginBottom: 10,
+    marginBottom: 12,
   },
-  loyaltyLabel: {
+  pointsLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#8E8E93',
     letterSpacing: 0.8,
   },
-  loyaltyPoints: {
-    fontSize: 20,
+  pointsValue: {
+    fontSize: 24,
     fontWeight: '800',
-    color: '#1A1A1A',
     marginTop: 2,
   },
-  loyaltyPtsSuffix: {
-    fontSize: 12,
+  pointsSuffix: {
+    fontSize: 13,
     fontWeight: '600',
-    color: '#8B1538',
+    color: '#007A8C',
   },
-  loyaltyTierRight: {
+  nextTierCol: {
     alignItems: 'flex-end',
   },
-  loyaltyNextLabel: {
+  nextTierLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#8E8E93',
     letterSpacing: 0.8,
   },
-  loyaltyNextTier: {
-    fontSize: 13,
+  nextTierValue: {
+    fontSize: 14,
     fontWeight: '700',
-    color: '#8B1538',
+    color: '#007A8C',
     marginTop: 2,
   },
   progressTrack: {
     width: '100%',
     height: 6,
-    backgroundColor: '#F0F0F0',
     borderRadius: 3,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#8B1538',
+    backgroundColor: '#007A8C',
     borderRadius: 3,
   },
-  loyaltyFooterRow: {
+  rewardsFooterRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 10,
   },
-  loyaltySubtext: {
-    fontSize: 11,
-    color: '#6C757D',
+  rewardsFooterText: {
+    fontSize: 11.5,
     fontWeight: '500',
   },
-  memberSinceText: {
-    fontSize: 11,
-    color: '#8E8E93',
+  rewardsMemberSince: {
+    fontSize: 11.5,
     fontWeight: '500',
   },
-  // SECTION TITLE
+  // Section Header
   sectionHeaderRow: {
-    paddingHorizontal: 22,
-    paddingTop: 24,
-    paddingBottom: 10,
+    paddingHorizontal: 4,
+    paddingBottom: 8,
   },
   sectionTitle: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#8E8E93',
-    letterSpacing: 1,
+    letterSpacing: 0.9,
   },
-  // WHITE CARD MENU CONTAINER
+  // Menu Container
   menuContainer: {
-    backgroundColor: '#FFFFFF',
-    marginHorizontal: 16,
     borderRadius: 20,
     paddingHorizontal: 16,
     borderWidth: 1,
-    borderColor: '#EDEDED',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: '#0C2340',
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
-    shadowRadius: 18,
+    shadowRadius: 10,
     elevation: 2,
+    marginBottom: 16,
   },
   menuItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 15,
+    paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
   },
   iconWrapper: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: '#FBF6F0',
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: '#E6F4F6',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#F5ECE1',
+    borderColor: '#CCEBEF',
   },
   menuContentCol: {
     flex: 1,
     marginLeft: 14,
   },
   menuTitle: {
-    fontSize: 14,
+    fontSize: 14.5,
     fontWeight: '700',
-    color: '#1A1A1A',
     letterSpacing: -0.1,
   },
   menuSubtitle: {
     fontSize: 12,
-    color: '#6C757D',
     marginTop: 2,
   },
-  // LOGOUT BUTTON
+  // Logout Button
   logoutButton: {
     flexDirection: 'row',
-    marginHorizontal: 16,
-    marginTop: 22,
     paddingVertical: 14,
     borderRadius: 16,
-    backgroundColor: '#FFF0F2',
+    backgroundColor: '#FEF2F2',
     borderWidth: 1,
-    borderColor: '#FFDCE1',
+    borderColor: '#FEE2E2',
     alignItems: 'center',
     justifyContent: 'center',
+    marginBottom: 10,
   },
   logoutText: {
-    color: '#D32F2F',
-    fontSize: 14,
+    color: '#DC2626',
+    fontSize: 14.5,
     fontWeight: '700',
   },
-  // MODALS
+  // Modals
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.4)',
+    backgroundColor: 'rgba(12, 35, 64, 0.45)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
   },
   modalContent: {
-    backgroundColor: '#FFFFFF',
     width: '100%',
+    maxWidth: 400,
     borderRadius: 22,
     padding: 22,
-    shadowColor: '#000',
+    shadowColor: '#0C2340',
     shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.1,
+    shadowOpacity: 0.12,
     shadowRadius: 20,
     elevation: 6,
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#1A1A1A',
-    marginBottom: 16,
+    letterSpacing: -0.2,
   },
   modalLabel: {
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    color: '#6C757D',
+    color: '#64748B',
     marginBottom: 6,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    letterSpacing: 0.6,
   },
   modalInput: {
-    backgroundColor: '#F8F9FA',
     borderWidth: 1,
-    borderColor: '#EDEDED',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#1A1A1A',
     marginBottom: 14,
-  },
-  settingToggleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
-  },
-  settingToggleText: {
-    fontSize: 14,
-    color: '#1A1A1A',
-    fontWeight: '600',
-  },
-  settingStatus: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: '#8B1538',
   },
   modalActions: {
     flexDirection: 'row',
-    marginTop: 18,
+    marginTop: 14,
+    gap: 10,
   },
   modalCancelBtn: {
     flex: 1,
     paddingVertical: 12,
     alignItems: 'center',
     borderRadius: 12,
-    backgroundColor: '#F0F0F0',
-    marginRight: 8,
   },
   modalCancelText: {
-    color: '#6C757D',
     fontWeight: '700',
     fontSize: 14,
   },
   modalSaveBtn: {
-    flex: 1,
+    flex: 1.4,
     paddingVertical: 12,
     alignItems: 'center',
     borderRadius: 12,
-    backgroundColor: '#8B1538',
-    marginLeft: 8,
+    backgroundColor: '#007A8C',
   },
   modalSaveText: {
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14,
   },
+  // Setting Toggles
+  settingToggleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+  },
+  settingToggleText: {
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  settingTogglePill: {
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 12,
+  },
+  togglePillActive: {
+    backgroundColor: '#007A8C',
+  },
+  togglePillInactive: {
+    backgroundColor: '#E2E8F0',
+  },
+  settingStatus: {
+    fontSize: 11,
+    fontWeight: '800',
+    letterSpacing: 0.5,
+  },
 });
+

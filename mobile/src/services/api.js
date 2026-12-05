@@ -138,7 +138,7 @@ class MobileApiService {
       }
 
       // 3. Genuine Network or Server Error
-      console.warn(`[Mobile API] Error on ${endpoint}:`, err.message);
+      console.warn(`[Mobile API] Error${err.status ? ` (HTTP ${err.status})` : ''} on ${endpoint}:`, err.message);
       throw err;
     } finally {
       if (timeoutId) {

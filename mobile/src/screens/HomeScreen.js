@@ -139,15 +139,18 @@ export default function HomeScreen({ navigation }) {
       const data = await mobileApi.getFoodItems({ signal });
       if (signal?.aborted || seq !== requestSeqRef.current.food) return;
       if (data && data.success) {
-        setFoodItems(data.data || data.foods || []);
+        setFoodItems(Array.isArray(data.data) ? data.data : (Array.isArray(data.foods) ? data.foods : []));
+      } else {
+        throw new Error(data?.message || 'Invalid response from food API');
       }
     } catch (err) {
       if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) {
         return;
       }
-      console.warn('[HOME] Error fetching food:', err.message);
+      const detailedMsg = err.status ? `HTTP ${err.status}: ${err.message}` : err.message;
+      console.warn(`[HOME] Error fetching food (${detailedMsg})`);
       if (seq === requestSeqRef.current.food) {
-        setFoodError(err.message);
+        setFoodError(detailedMsg);
       }
     } finally {
       if (!signal?.aborted && seq === requestSeqRef.current.food) {

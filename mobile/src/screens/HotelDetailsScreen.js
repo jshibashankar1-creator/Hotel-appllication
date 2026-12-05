@@ -184,7 +184,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
       const res = await mobileApi.getHotelFoodItems(hotelId, { includeUnavailable: 'true' }, { signal });
       if (signal?.aborted) return;
       if (res && res.success) {
-        const items = Array.isArray(res.data) ? res.data : [];
+        const items = Array.isArray(res.data) ? res.data : (Array.isArray(res.foods) ? res.foods : []);
         // Defensive hotel-id check in addition to backend filtering
         const matched = items.filter((item) => {
           const itemHotelId = item.hotel_id || item.hotel?.id || item.hotel?._id || item.hotel;
@@ -192,12 +192,13 @@ export default function HotelDetailsScreen({ route, navigation }) {
         });
         setHotelFoodItems(matched);
       } else {
-        setHotelFoodItems([]);
+        throw new Error(res?.message || 'Invalid response from hotel food API');
       }
     } catch (err) {
       if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) return;
-      console.warn('[HotelDetails] Could not load hotel food menu:', err.message);
-      setHotelFoodError(err.message || 'Failed to load hotel food menu.');
+      const detailedMsg = err.status ? `HTTP ${err.status}: ${err.message}` : (err.message || 'Failed to load hotel food menu.');
+      console.warn(`[HotelDetails] Could not load hotel food menu (${detailedMsg})`);
+      setHotelFoodError(detailedMsg);
     } finally {
       if (!signal?.aborted) {
         setHotelFoodLoading(false);

@@ -17,7 +17,11 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
-import FoodBannerCarousel from './FoodBannerCarousel';
+import FoodBannerCarousel, {
+  FOOD_HERO_HORIZONTAL_INSET,
+  FOOD_HERO_VERTICAL_INSET,
+  getActiveFoodBanners,
+} from './FoodBannerCarousel';
 
 const { width } = Dimensions.get('window');
 const FOOD_ORANGE = '#FF6A00';
@@ -45,6 +49,7 @@ export default function FoodDetailsModal({
   const [imgErrors, setImgErrors] = useState({});
   const [hotelBanners, setHotelBanners] = useState([]);
   const bannerCacheRef = useRef({});
+  const activeHotelBanners = useMemo(() => getActiveFoodBanners(hotelBanners), [hotelBanners]);
 
   const images = useMemo(() => {
     if (!food) return [];
@@ -180,7 +185,16 @@ export default function FoodDetailsModal({
         >
           {/* Top Image / Carousel with Back & Share overlay */}
           <View style={styles.imageSection}>
-            {images.length > 0 ? (
+            {activeHotelBanners.length > 0 ? (
+              <FoodBannerCarousel
+                banners={activeHotelBanners}
+                isActive={visible}
+                onBannerPress={handleConfirmAdd}
+                containerWidth={width}
+                containerHeight={width * 0.72}
+                hero
+              />
+            ) : images.length > 0 ? (
               <ScrollView
                 horizontal
                 pagingEnabled
@@ -222,7 +236,7 @@ export default function FoodDetailsModal({
             </View>
 
             {/* Carousel dots when multiple images exist */}
-            {images.length > 1 ? (
+            {activeHotelBanners.length === 0 && images.length > 1 ? (
               <View style={styles.dotsRow}>
                 {images.map((_, idx) => (
                   <View
@@ -238,13 +252,6 @@ export default function FoodDetailsModal({
           </View>
 
           <View style={styles.body}>
-            {/* Hotel Admin Managed Food Promotional Banner Carousel */}
-            <FoodBannerCarousel
-              banners={hotelBanners}
-              isActive={visible}
-              onBannerPress={handleConfirmAdd}
-            />
-
             {/* Name, Veg badge, Price */}
             <View style={styles.titleRow}>
               <View style={{ flex: 1, marginRight: 12 }}>
@@ -410,8 +417,20 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scrollContent: { paddingBottom: 110 },
   imageSection: { position: 'relative', width, height: width * 0.72, backgroundColor: '#F1F5F9' },
-  image: { width, height: width * 0.72, resizeMode: 'cover' },
-  placeholder: { justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFF7ED' },
+  image: {
+    width: Math.max(1, width - FOOD_HERO_HORIZONTAL_INSET * 2),
+    height: Math.max(1, width * 0.72 - FOOD_HERO_VERTICAL_INSET * 2),
+    marginHorizontal: FOOD_HERO_HORIZONTAL_INSET,
+    marginVertical: FOOD_HERO_VERTICAL_INSET,
+    borderRadius: 16,
+    resizeMode: 'cover',
+  },
+  placeholder: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#FFF7ED',
+    overflow: 'hidden',
+  },
   topOverlayBar: {
     position: 'absolute',
     top: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 8 : 14,
@@ -436,7 +455,7 @@ const styles = StyleSheet.create({
   },
   dotsRow: {
     position: 'absolute',
-    bottom: 12,
+    bottom: 2,
     left: 0,
     right: 0,
     flexDirection: 'row',

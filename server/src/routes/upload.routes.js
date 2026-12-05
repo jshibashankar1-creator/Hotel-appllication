@@ -144,6 +144,118 @@ router.post(
 );
 
 /**
+ * POST /api/uploads/food-image
+ * Authenticated property-scoped endpoint for food item images.
+ */
+router.post(
+  '/food-image',
+  authenticate,
+  requireRole('hotel_admin', 'owner', 'super_admin', 'admin'),
+  (req, res) => {
+    upload.single('image')(req, res, async (err) => {
+      if (err) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return res.status(400).json({
+            success: false,
+            message: 'Food image size exceeds maximum limit of 5 MB.'
+          });
+        }
+        return res.status(400).json({
+          success: false,
+          message: err.message || 'File upload validation failed.'
+        });
+      }
+
+      if (!req.file) {
+        return res.status(400).json({
+          success: false,
+          message: 'No image file was provided in the request payload (expected field "image").'
+        });
+      }
+
+      const hotelId = req.body.hotel_id;
+      if (!hotelId) {
+        return res.status(400).json({
+          success: false,
+          message: 'A hotel_id is required to upload a food image.'
+        });
+      }
+
+      const hotel = db.getHotelById(hotelId);
+      if (!hotel) {
+        return res.status(404).json({
+          success: false,
+          message: 'Specified hotel property does not exist.'
+        });
+      }
+
+      const isAuthorized =
+        req.user.role === 'super_admin' ||
+        req.user.role === 'admin' ||
+        hotel.owner_id === req.user.id ||
+        hotel.hotel_admin_id === req.user.id ||
+        hotel.id === req.user.hotel_id;
+
+      if (!isAuthorized) {
+        return res.status(403).json({
+          success: false,
+          message: 'Access denied: You are not authorized to upload food images for this hotel property.'
+        });
+      }
+
+      if (!isCloudinaryConfigured()) {
+        return res.status(500).json({
+          success: false,
+          message: 'Cloudinary server credentials are not configured.'
+        });
+      }
+
+      try {
+        const cloudinaryClient = getCloudinaryClient();
+        const uploadResult = await new Promise((resolve, reject) => {
+          const uploadStream = cloudinaryClient.uploader.upload_stream(
+            {
+              folder: 'hotelhub/food-items',
+              resource_type: 'image',
+              transformation: [
+                { quality: 'auto', fetch_format: 'auto' }
+              ]
+            },
+            (error, result) => {
+              if (error) return reject(error);
+              resolve(result);
+            }
+          );
+          uploadStream.end(req.file.buffer);
+        });
+
+        if (!uploadResult?.secure_url?.startsWith('https://')) {
+          throw new Error('Cloudinary did not return a secure HTTPS image URL.');
+        }
+
+        return res.json({
+          success: true,
+          message: 'Food image uploaded successfully to Cloudinary.',
+          secure_url: uploadResult.secure_url,
+          url: uploadResult.secure_url,
+          public_id: uploadResult.public_id,
+          format: uploadResult.format,
+          bytes: uploadResult.bytes,
+          width: uploadResult.width,
+          height: uploadResult.height
+        });
+      } catch (uploadErr) {
+        console.error('Cloudinary food image upload error:', uploadErr?.message || uploadErr);
+        return res.status(502).json({
+          success: false,
+          message: uploadErr?.message || 'Failed to upload image to Cloudinary service.'
+        });
+      }
+    });
+  }
+);
+
+/**
  * POST /api/uploads/banner-image
  * Authenticated Hotel Admin & Owner endpoint to upload promotional banner images to Cloudinary
  */

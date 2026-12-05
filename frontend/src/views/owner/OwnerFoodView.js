@@ -298,63 +298,235 @@ export async function renderOwnerFoodView(container) {
 
   function openFoodModal(existing = null) {
     const isEdit = Boolean(existing);
+    let currentImageUrl = existing?.image || existing?.image_url || '';
+    let isUploading = false;
+    let isSaving = false;
+    const submitLabel = isEdit ? 'Save Changes' : 'Create Item';
+
     modalRoot.innerHTML = `
-      <div class="modal-backdrop" style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;">
-        <div class="card" style="width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;">
-          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 class="card-title">${isEdit ? 'Edit Food Item' : 'Add Food Item'}</h3>
-            <button type="button" id="close-food-modal" class="btn btn-sm btn-secondary">✕</button>
-          </div>
-          <form id="food-form" class="card-body" style="display: grid; gap: 12px;">
+      <div class="food-banner-modal-backdrop">
+        <section class="food-banner-modal food-item-modal" role="dialog" aria-modal="true" aria-labelledby="food-modal-title">
+          <header class="food-banner-modal-header">
             <div>
-              <label class="form-label">Dish Name *</label>
-              <input type="text" name="name" class="form-input" required value="${existing?.name || ''}" />
+              <p class="food-banner-modal-eyebrow">HOTEL ADMIN · FOOD MENU</p>
+              <h2 id="food-modal-title">${isEdit ? 'Edit food item' : 'Add food item'}</h2>
+              <p class="food-banner-modal-subtitle">
+                ${isEdit ? 'Update this dish and its menu availability.' : 'Add a dish to your hotel menu.'}
+              </p>
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-              <div>
-                <label class="form-label">Category *</label>
-                <select name="category" class="form-input">
-                  ${FOOD_CATEGORIES.map((c) => `<option value="${c}" ${existing?.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-                </select>
+            <button type="button" id="close-food-modal" class="food-banner-modal-close" aria-label="Close dialog">×</button>
+          </header>
+
+          <form id="food-form" class="food-banner-modal-form">
+            <div class="food-banner-modal-body">
+              <div class="food-banner-form-grid">
+                <div class="food-banner-field food-banner-field-wide">
+                  <label class="food-banner-label" for="food-name-input">Dish name <span>Required</span></label>
+                  <input type="text" name="name" id="food-name-input" class="form-input" placeholder="e.g. Kolkata Mutton Biryani" required />
+                </div>
+
+                <div class="food-banner-field">
+                  <label class="food-banner-label" for="food-category-input">Category <span>Required</span></label>
+                  <select name="category" id="food-category-input" class="form-input" required>
+                    ${FOOD_CATEGORIES.map((category) => `<option value="${category}">${category}</option>`).join('')}
+                  </select>
+                </div>
+                <div class="food-banner-field">
+                  <label class="food-banner-label" for="food-price-input">Price (INR) <span>Required</span></label>
+                  <input type="number" name="price" id="food-price-input" class="form-input" min="1" step="1" required />
+                </div>
+
+                <div class="food-banner-field food-banner-field-wide">
+                  <label class="food-banner-label">Food image <span>Optional</span></label>
+                  <input type="hidden" name="image" id="food-image-url" />
+                  <div class="food-item-image-layout">
+                    <div class="food-item-image-preview">
+                      <img id="food-image-preview" alt="Food item preview" hidden />
+                      <div id="food-image-placeholder" class="food-banner-image-placeholder">
+                        <span class="food-banner-placeholder-icon" aria-hidden="true">▧</span>
+                        <strong>Food photo preview</strong>
+                        <span>Choose an image to preview it here.</span>
+                      </div>
+                    </div>
+                    <div class="food-item-image-controls">
+                      <p class="food-item-image-help">JPG, JPEG, PNG or WEBP. Maximum file size: 5 MB.</p>
+                      <input type="file" id="food-image-file" accept="image/jpeg,image/jpg,image/png,image/webp,.jpg,.jpeg,.png,.webp" hidden />
+                      <div class="food-item-image-actions">
+                        <button type="button" id="food-image-choose" class="btn btn-secondary">Choose Image</button>
+                        <button type="button" id="food-image-remove" class="btn btn-secondary" hidden>Remove</button>
+                      </div>
+                      <div id="food-image-status" class="food-banner-upload-status" role="status" aria-live="polite"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="food-banner-field food-banner-field-wide">
+                  <label class="food-banner-label" for="food-description-input">Description</label>
+                  <textarea name="description" id="food-description-input" class="form-input food-item-description" rows="3" placeholder="Describe the dish and its ingredients"></textarea>
+                </div>
+
+                <div class="food-item-options food-banner-field-wide">
+                  <label class="food-item-option" for="food-vegetarian-input">
+                    <input type="checkbox" name="isVegetarian" id="food-vegetarian-input" />
+                    <span><strong>Vegetarian</strong><small>Mark this dish as vegetarian.</small></span>
+                  </label>
+                  <label class="food-item-option" for="food-available-input">
+                    <input type="checkbox" name="isAvailable" id="food-available-input" />
+                    <span><strong>Available</strong><small>Show this item as available to order.</small></span>
+                  </label>
+                </div>
               </div>
-              <div>
-                <label class="form-label">Price (INR) *</label>
-                <input type="number" name="price" class="form-input" min="1" required value="${existing?.price ?? ''}" />
-              </div>
             </div>
-            <div>
-              <label class="form-label">Image URL</label>
-              <input type="url" name="image" class="form-input" placeholder="https://..." value="${existing?.image || ''}" />
-            </div>
-            <div>
-              <label class="form-label">Description</label>
-              <textarea name="description" class="form-input" rows="2">${existing?.description || ''}</textarea>
-            </div>
-            <div style="display: flex; gap: 20px; align-items: center;">
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                <input type="checkbox" name="isVegetarian" ${existing?.isVegetarian !== false ? 'checked' : ''} />
-                <span>Vegetarian</span>
-              </label>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                <input type="checkbox" name="isAvailable" ${existing?.isAvailable !== false ? 'checked' : ''} />
-                <span>Available</span>
-              </label>
-            </div>
-            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 8px;">
+
+            <footer class="food-banner-modal-footer">
               <button type="button" id="cancel-food-modal" class="btn btn-secondary">Cancel</button>
-              <button type="submit" class="btn btn-primary">${isEdit ? 'Save Changes' : 'Create Item'}</button>
-            </div>
+              <button type="submit" id="food-submit-button" class="btn btn-primary">${submitLabel}</button>
+            </footer>
           </form>
-        </div>
+        </section>
       </div>
     `;
 
     const closeModal = () => { modalRoot.innerHTML = ''; };
-    modalRoot.querySelector('#close-food-modal').addEventListener('click', closeModal);
-    modalRoot.querySelector('#cancel-food-modal').addEventListener('click', closeModal);
+    const foodForm = modalRoot.querySelector('#food-form');
+    const closeButton = modalRoot.querySelector('#close-food-modal');
+    const cancelButton = modalRoot.querySelector('#cancel-food-modal');
+    const nameInput = modalRoot.querySelector('#food-name-input');
+    const categoryInput = modalRoot.querySelector('#food-category-input');
+    const priceInput = modalRoot.querySelector('#food-price-input');
+    const descriptionInput = modalRoot.querySelector('#food-description-input');
+    const vegetarianInput = modalRoot.querySelector('#food-vegetarian-input');
+    const availableInput = modalRoot.querySelector('#food-available-input');
+    const imageUrlInput = modalRoot.querySelector('#food-image-url');
+    const imagePreview = modalRoot.querySelector('#food-image-preview');
+    const imagePlaceholder = modalRoot.querySelector('#food-image-placeholder');
+    const imageFileInput = modalRoot.querySelector('#food-image-file');
+    const chooseImageButton = modalRoot.querySelector('#food-image-choose');
+    const removeImageButton = modalRoot.querySelector('#food-image-remove');
+    const imageStatus = modalRoot.querySelector('#food-image-status');
+    const submitButton = modalRoot.querySelector('#food-submit-button');
+    let previewedImageUrl = null;
 
-    modalRoot.querySelector('#food-form').addEventListener('submit', async (e) => {
+    nameInput.value = existing?.name || '';
+    categoryInput.value = existing?.category || FOOD_CATEGORIES[0];
+    priceInput.value = existing?.price ?? '';
+    descriptionInput.value = existing?.description || '';
+    vegetarianInput.checked = existing?.isVegetarian !== false;
+    availableInput.checked = existing?.isAvailable !== false;
+
+    const setImageStatus = (message, state = '') => {
+      imageStatus.textContent = message;
+      imageStatus.dataset.state = state;
+    };
+
+    const updateControls = () => {
+      const busy = isUploading || isSaving;
+      submitButton.disabled = busy;
+      chooseImageButton.disabled = busy;
+      removeImageButton.disabled = busy;
+      imageFileInput.disabled = busy;
+      closeButton.disabled = busy;
+      cancelButton.disabled = busy;
+      submitButton.textContent = isSaving
+        ? (isEdit ? 'Saving…' : 'Creating…')
+        : submitLabel;
+      chooseImageButton.textContent = isUploading
+        ? 'Uploading…'
+        : (currentImageUrl ? 'Replace Image' : 'Choose Image');
+      foodForm.querySelectorAll('input:not([type="file"]), select, textarea').forEach((field) => {
+        field.disabled = isSaving;
+      });
+      imageFileInput.disabled = busy;
+    };
+
+    const syncImagePreview = () => {
+      const url = currentImageUrl.trim();
+      imageUrlInput.value = url;
+      if (url !== previewedImageUrl) {
+        previewedImageUrl = url;
+        imagePreview.hidden = true;
+        imagePlaceholder.hidden = false;
+        if (url) {
+          imagePreview.src = url;
+        } else {
+          imagePreview.removeAttribute('src');
+        }
+      }
+      removeImageButton.hidden = !url;
+    };
+
+    imagePreview.addEventListener('load', () => {
+      imagePreview.hidden = false;
+      imagePlaceholder.hidden = true;
+    });
+    imagePreview.addEventListener('error', () => {
+      imagePreview.hidden = true;
+      imagePlaceholder.hidden = false;
+      setImageStatus('The current image could not be loaded. Choose a replacement image.', 'error');
+    });
+
+    syncImagePreview();
+    if (currentImageUrl) {
+      setImageStatus('Current image loaded. It will be kept unless you replace or remove it.', 'success');
+    }
+    updateControls();
+
+    closeButton.addEventListener('click', closeModal);
+    cancelButton.addEventListener('click', closeModal);
+    chooseImageButton.addEventListener('click', () => imageFileInput.click());
+    removeImageButton.addEventListener('click', () => {
+      currentImageUrl = '';
+      setImageStatus('Image removed. Save the item to apply this change.', '');
+      syncImagePreview();
+    });
+
+    imageFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const allowedTypes = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
+      if (!allowedTypes.has(String(file.type || '').toLowerCase())) {
+        setImageStatus('Unsupported file type. Choose a JPG, JPEG, PNG, or WEBP image.', 'error');
+        imageFileInput.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        setImageStatus('Image exceeds the 5 MB limit. Choose a smaller file.', 'error');
+        imageFileInput.value = '';
+        return;
+      }
+      const hotelId = activeHotel?.id || activeHotel?._id;
+      if (!hotelId) {
+        setImageStatus('Hotel details are unavailable. Refresh the page and try again.', 'error');
+        imageFileInput.value = '';
+        return;
+      }
+
+      try {
+        isUploading = true;
+        updateControls();
+        setImageStatus('Uploading image to Cloudinary…', 'loading');
+        const result = await api.uploadFoodItemImage(file, hotelId, (percent) => {
+          setImageStatus(`Uploading image to Cloudinary… ${percent}%`, 'loading');
+        });
+        const secureUrl = result.secure_url || result.url || '';
+        if (!secureUrl.startsWith('https://')) {
+          throw new Error('Image upload did not return a secure HTTPS URL.');
+        }
+        currentImageUrl = secureUrl;
+        syncImagePreview();
+        setImageStatus('Image uploaded securely and is ready to save.', 'success');
+      } catch (err) {
+        setImageStatus(err.message || 'Image upload failed. Try again.', 'error');
+      } finally {
+        isUploading = false;
+        updateControls();
+        imageFileInput.value = '';
+      }
+    });
+
+    foodForm.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (isUploading || isSaving) return;
       const fd = new FormData(e.target);
       const payload = {
         name: String(fd.get('name') || '').trim(),
@@ -364,9 +536,11 @@ export async function renderOwnerFoodView(container) {
         description: String(fd.get('description') || '').trim(),
         isVegetarian: fd.get('isVegetarian') === 'on',
         isAvailable: fd.get('isAvailable') === 'on',
-        hotel_id: activeHotel?.id,
+        hotel_id: activeHotel?.id || activeHotel?._id,
       };
       try {
+        isSaving = true;
+        updateControls();
         if (isEdit) {
           await api.updateFoodItem(existing.id || existing._id, payload);
         } else {
@@ -376,6 +550,9 @@ export async function renderOwnerFoodView(container) {
         await loadFood();
       } catch (err) {
         alert(err.message || 'Failed to save food item');
+      } finally {
+        isSaving = false;
+        updateControls();
       }
     });
   }
@@ -456,130 +633,236 @@ export async function renderOwnerFoodView(container) {
     let currentImageUrl = existing?.image || '';
     let currentPublicId = existing?.imagePublicId || null;
     let isUploading = false;
+    let isSaving = false;
+    const submitLabel = isEdit ? 'Save Banner' : 'Publish Banner';
 
     modalRoot.innerHTML = `
-      <div class="modal-backdrop" style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;">
-        <div class="card" style="width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;">
-          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-            <h3 class="card-title">${isEdit ? 'Edit Food Banner' : 'Add Food Banner'}</h3>
-            <button type="button" id="close-fb-modal" class="btn btn-sm btn-secondary">✕</button>
-          </div>
-          <form id="fb-form" class="card-body" style="display: grid; gap: 12px;">
+      <div class="food-banner-modal-backdrop">
+        <section class="food-banner-modal" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
+          <header class="food-banner-modal-header">
             <div>
-              <label class="form-label">Banner Image (Cloudinary Upload or URL) *</label>
-              <div style="display: flex; gap: 8px; align-items: center;">
-                <input type="url" name="image" id="fb-image-input" class="form-input" placeholder="https://..." value="${currentImageUrl}" style="flex: 1;" />
-                <label class="btn btn-secondary" style="cursor: pointer; margin: 0;">
-                  Upload
-                  <input type="file" id="fb-file-input" accept="image/png,image/jpeg,image/webp" style="display: none;" />
+              <p class="food-banner-modal-eyebrow">HOTEL ADMIN · FOOD BANNERS</p>
+              <h2 id="fb-modal-title">${isEdit ? 'Edit food banner' : 'Create food banner'}</h2>
+              <p class="food-banner-modal-subtitle">
+                ${isEdit ? 'Update the promotion shown in your hotel’s Food Details.' : 'Create a polished promotion for your hotel’s Food Details.'}
+              </p>
+            </div>
+            <button type="button" id="close-fb-modal" class="food-banner-modal-close" aria-label="Close dialog">×</button>
+          </header>
+
+          <form id="fb-form" class="food-banner-modal-form">
+            <div class="food-banner-modal-body">
+              <div class="food-banner-form-grid">
+                <div class="food-banner-field food-banner-field-wide">
+                  <label class="food-banner-label" for="fb-image-input">Banner image <span>Required</span></label>
+                  <div class="food-banner-upload-row">
+                    <input type="url" name="image" id="fb-image-input" class="form-input" placeholder="Paste an image URL" autocomplete="url" />
+                    <button type="button" id="fb-upload-trigger" class="btn btn-secondary food-banner-upload-button">
+                      <span aria-hidden="true">↑</span> Upload image
+                    </button>
+                    <input type="file" id="fb-file-input" accept="image/png,image/jpeg,image/webp" hidden />
+                  </div>
+                  <div id="fb-upload-status" class="food-banner-upload-status" role="status" aria-live="polite"></div>
+                  <div class="food-banner-image-preview" aria-label="Uploaded banner image preview">
+                    <img id="fb-upload-preview-img" alt="Selected banner" hidden />
+                    <div id="fb-upload-preview-empty" class="food-banner-image-placeholder">
+                      <span class="food-banner-placeholder-icon" aria-hidden="true">▧</span>
+                      <strong>Banner image preview</strong>
+                      <span>Upload an image or paste a URL to preview it here.</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="food-banner-field">
+                  <label class="food-banner-label" for="fb-title-input">Title</label>
+                  <input type="text" name="title" id="fb-title-input" class="form-input" placeholder="Weekend Biryani Feast" />
+                </div>
+                <div class="food-banner-field">
+                  <label class="food-banner-label" for="fb-offer-input">Offer badge <span>Optional</span></label>
+                  <input type="text" name="offerText" id="fb-offer-input" class="form-input" placeholder="10% OFF" />
+                </div>
+
+                <div class="food-banner-field food-banner-field-wide">
+                  <label class="food-banner-label" for="fb-subtitle-input">Subtitle / description</label>
+                  <input type="text" name="subtitle" id="fb-subtitle-input" class="form-input" placeholder="Freshly prepared chef specials" />
+                </div>
+
+                <div class="food-banner-field">
+                  <label class="food-banner-label" for="fb-cta-input">CTA label <span>Optional</span></label>
+                  <input type="text" name="ctaLabel" id="fb-cta-input" class="form-input" placeholder="Order Now" />
+                </div>
+                <div class="food-banner-field">
+                  <label class="food-banner-label" for="fb-order-input">Display order</label>
+                  <input type="number" name="displayOrder" id="fb-order-input" class="form-input" min="0" step="1" />
+                </div>
+
+                <label class="food-banner-active-row food-banner-field-wide" for="fb-active-input">
+                  <span>
+                    <strong>Active banner</strong>
+                    <small>Show this banner in Food Details.</small>
+                  </span>
+                  <input type="checkbox" name="isActive" id="fb-active-input" />
                 </label>
-              </div>
-              <div id="fb-upload-status" style="font-size: 12px; color: #64748b; margin-top: 4px;"></div>
-            </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-              <div>
-                <label class="form-label">Title</label>
-                <input type="text" name="title" id="fb-title-input" class="form-input" placeholder="Weekend Biryani Feast" value="${existing?.title || ''}" />
-              </div>
-              <div>
-                <label class="form-label">Offer Badge (Optional)</label>
-                <input type="text" name="offerText" id="fb-offer-input" class="form-input" placeholder="10% OFF" value="${existing?.offerText || ''}" />
-              </div>
-            </div>
-
-            <div>
-              <label class="form-label">Subtitle / Description</label>
-              <input type="text" name="subtitle" id="fb-subtitle-input" class="form-input" placeholder="Freshly prepared chef specials" value="${existing?.subtitle || ''}" />
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-              <div>
-                <label class="form-label">CTA Label (Optional)</label>
-                <input type="text" name="ctaLabel" id="fb-cta-input" class="form-input" placeholder="Order Now" value="${existing?.ctaLabel || ''}" />
-              </div>
-              <div>
-                <label class="form-label">Display Order</label>
-                <input type="number" name="displayOrder" class="form-input" value="${existing?.displayOrder ?? 0}" />
-              </div>
-            </div>
-
-            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-              <input type="checkbox" name="isActive" ${existing?.isActive !== false ? 'checked' : ''} />
-              <span>Active (Published in Food Details)</span>
-            </label>
-
-            <div>
-              <label class="form-label">Live Preview</label>
-              <div id="fb-preview-card" style="position: relative; height: 130px; border-radius: 14px; overflow: hidden; background: #0f172a; border: 1px solid #e2e8f0;">
-                <img id="fb-preview-img" src="${currentImageUrl}" style="width: 100%; height: 100%; object-fit: cover; display: ${currentImageUrl ? 'block' : 'none'};" />
-                <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,23,42,0.78) 0%, rgba(15,23,42,0.2) 100%); padding: 14px; display: flex; flex-direction: column; justify-content: space-between;">
-                  <span id="fb-preview-offer" style="align-self: flex-start; background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: ${existing?.offerText ? 'inline-block' : 'none'};">${existing?.offerText || ''}</span>
-                  <div>
-                    <div id="fb-preview-title" style="color: #fff; font-weight: 800; font-size: 16px;">${existing?.title || 'Banner Title'}</div>
-                    <div id="fb-preview-sub" style="color: #e2e8f0; font-size: 12px;">${existing?.subtitle || ''}</div>
+                <div class="food-banner-field food-banner-field-wide">
+                  <div class="food-banner-preview-heading">
+                    <label class="food-banner-label" for="fb-preview-card">Live preview</label>
+                    <span>Updates as you edit</span>
+                  </div>
+                  <div id="fb-preview-card" class="food-banner-live-preview">
+                    <img id="fb-preview-img" alt="" aria-hidden="true" hidden />
+                    <div id="fb-preview-empty" class="food-banner-live-placeholder">Your image will appear here</div>
+                    <div class="food-banner-live-overlay">
+                      <span id="fb-preview-offer" class="food-banner-preview-offer" hidden></span>
+                      <div class="food-banner-preview-content">
+                        <div>
+                          <div id="fb-preview-title" class="food-banner-preview-title">Banner Title</div>
+                          <div id="fb-preview-sub" class="food-banner-preview-subtitle"></div>
+                        </div>
+                        <span id="fb-preview-cta" class="food-banner-preview-cta" hidden></span>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+            <footer class="food-banner-modal-footer">
               <button type="button" id="cancel-fb-modal" class="btn btn-secondary">Cancel</button>
-              <button type="submit" class="btn btn-primary">${isEdit ? 'Save Banner' : 'Publish Banner'}</button>
-            </div>
+              <button type="submit" id="fb-submit-button" class="btn btn-primary">${submitLabel}</button>
+            </footer>
           </form>
-        </div>
+        </section>
       </div>
     `;
 
     const closeModal = () => { modalRoot.innerHTML = ''; };
-    modalRoot.querySelector('#close-fb-modal').addEventListener('click', closeModal);
-    modalRoot.querySelector('#cancel-fb-modal').addEventListener('click', closeModal);
-
+    const closeButton = modalRoot.querySelector('#close-fb-modal');
+    const cancelButton = modalRoot.querySelector('#cancel-fb-modal');
     const imgInput = modalRoot.querySelector('#fb-image-input');
     const previewImg = modalRoot.querySelector('#fb-preview-img');
+    const uploadPreviewImg = modalRoot.querySelector('#fb-upload-preview-img');
+    const uploadPreviewEmpty = modalRoot.querySelector('#fb-upload-preview-empty');
+    const previewEmpty = modalRoot.querySelector('#fb-preview-empty');
     const uploadStatus = modalRoot.querySelector('#fb-upload-status');
     const titleInput = modalRoot.querySelector('#fb-title-input');
     const subInput = modalRoot.querySelector('#fb-subtitle-input');
     const offerInput = modalRoot.querySelector('#fb-offer-input');
+    const ctaInput = modalRoot.querySelector('#fb-cta-input');
+    const orderInput = modalRoot.querySelector('#fb-order-input');
+    const activeInput = modalRoot.querySelector('#fb-active-input');
+    const fileInput = modalRoot.querySelector('#fb-file-input');
+    const uploadButton = modalRoot.querySelector('#fb-upload-trigger');
+    const submitButton = modalRoot.querySelector('#fb-submit-button');
+    let previewedImageUrl = null;
+
+    imgInput.value = currentImageUrl;
+    titleInput.value = existing?.title || '';
+    subInput.value = existing?.subtitle || '';
+    offerInput.value = existing?.offerText || '';
+    ctaInput.value = existing?.ctaLabel || '';
+    orderInput.value = existing?.displayOrder ?? 0;
+    activeInput.checked = existing?.isActive !== false;
+
+    const setUploadStatus = (message, state = '') => {
+      uploadStatus.textContent = message;
+      uploadStatus.dataset.state = state;
+    };
+
+    const updateControls = () => {
+      const busy = isUploading || isSaving;
+      submitButton.disabled = busy;
+      uploadButton.disabled = busy;
+      fileInput.disabled = busy;
+      cancelButton.disabled = busy;
+      closeButton.disabled = busy;
+      submitButton.textContent = isSaving
+        ? (isEdit ? 'Saving…' : 'Publishing…')
+        : submitLabel;
+      uploadButton.textContent = isUploading ? 'Uploading…' : '↑  Upload image';
+    };
 
     const syncPreview = () => {
       const url = imgInput.value.trim();
-      previewImg.src = url;
-      previewImg.style.display = url ? 'block' : 'none';
+      if (url !== previewedImageUrl) {
+        previewedImageUrl = url;
+        uploadPreviewImg.hidden = true;
+        uploadPreviewEmpty.hidden = false;
+        previewImg.hidden = true;
+        previewEmpty.hidden = false;
+        if (url) {
+          uploadPreviewImg.src = url;
+          previewImg.src = url;
+        } else {
+          uploadPreviewImg.removeAttribute('src');
+          previewImg.removeAttribute('src');
+        }
+      }
       modalRoot.querySelector('#fb-preview-title').textContent = titleInput.value.trim() || 'Banner Title';
       modalRoot.querySelector('#fb-preview-sub').textContent = subInput.value.trim();
       const offerEl = modalRoot.querySelector('#fb-preview-offer');
       offerEl.textContent = offerInput.value.trim();
-      offerEl.style.display = offerInput.value.trim() ? 'inline-block' : 'none';
+      offerEl.hidden = !offerInput.value.trim();
+      const ctaEl = modalRoot.querySelector('#fb-preview-cta');
+      ctaEl.textContent = ctaInput.value.trim();
+      ctaEl.hidden = !ctaInput.value.trim();
     };
 
-    [imgInput, titleInput, subInput, offerInput].forEach((el) => el.addEventListener('input', syncPreview));
+    uploadPreviewImg.addEventListener('load', () => {
+      uploadPreviewImg.hidden = false;
+      uploadPreviewEmpty.hidden = true;
+    });
+    previewImg.addEventListener('load', () => {
+      previewImg.hidden = false;
+      previewEmpty.hidden = true;
+    });
+    uploadPreviewImg.addEventListener('error', () => {
+      uploadPreviewImg.hidden = true;
+      uploadPreviewEmpty.hidden = false;
+    });
+    previewImg.addEventListener('error', () => {
+      previewImg.hidden = true;
+      previewEmpty.hidden = false;
+    });
 
-    modalRoot.querySelector('#fb-file-input').addEventListener('change', async (e) => {
+    [imgInput, titleInput, subInput, offerInput, ctaInput].forEach((el) => el.addEventListener('input', syncPreview));
+    syncPreview();
+    updateControls();
+
+    closeButton.addEventListener('click', closeModal);
+    cancelButton.addEventListener('click', closeModal);
+    uploadButton.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
       try {
         isUploading = true;
-        uploadStatus.textContent = 'Uploading to Cloudinary...';
+        updateControls();
+        setUploadStatus('Uploading to Cloudinary…', 'loading');
         const res = await api.uploadBannerImage(file, activeHotel?.id || null, (pct) => {
-          uploadStatus.textContent = `Uploading... ${pct}%`;
+          setUploadStatus(`Uploading to Cloudinary… ${pct}%`, 'loading');
         });
+        if (!res?.secure_url) {
+          throw new Error('Image upload completed without returning an image URL.');
+        }
         currentImageUrl = res.secure_url;
         currentPublicId = res.public_id || null;
         imgInput.value = currentImageUrl;
         syncPreview();
-        uploadStatus.textContent = 'Uploaded to Cloudinary.';
+        setUploadStatus('Image uploaded successfully.', 'success');
       } catch (err) {
-        uploadStatus.textContent = err.message || 'Upload failed.';
+        setUploadStatus(err.message || 'Image upload failed.', 'error');
       } finally {
         isUploading = false;
+        updateControls();
+        fileInput.value = '';
       }
     });
 
     modalRoot.querySelector('#fb-form').addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (isUploading) return;
+      if (isUploading || isSaving) return;
       const fd = new FormData(e.target);
       const image = String(fd.get('image') || '').trim();
       if (!image) {
@@ -598,6 +881,8 @@ export async function renderOwnerFoodView(container) {
         imagePublicId: currentPublicId,
       };
       try {
+        isSaving = true;
+        updateControls();
         if (isEdit) {
           await api.updateFoodBanner(existing.id, payload);
         } else {
@@ -607,6 +892,9 @@ export async function renderOwnerFoodView(container) {
         await loadFood();
       } catch (err) {
         alert(err.message || 'Failed to save food banner');
+      } finally {
+        isSaving = false;
+        updateControls();
       }
     });
   }

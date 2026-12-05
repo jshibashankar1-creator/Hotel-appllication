@@ -1118,6 +1118,53 @@ class ApiService {
     });
   }
 
+  async uploadFoodItemImage(file, hotelId, onProgress = null) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_BASE_URL}/uploads/food-image`);
+
+      if (this.token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${this.token}`);
+      }
+
+      if (xhr.upload && typeof onProgress === 'function') {
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) {
+            onProgress(Math.round((event.loaded / event.total) * 100));
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        let response = {};
+        try {
+          response = JSON.parse(xhr.responseText || '{}');
+        } catch (_) {
+          response = { message: xhr.responseText || 'Image upload failed.' };
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300 && response.success) {
+          resolve(response);
+          return;
+        }
+
+        const error = new Error(response.message || `Image upload failed with HTTP ${xhr.status}.`);
+        error.status = xhr.status;
+        error.data = response;
+        reject(error);
+      };
+
+      xhr.onerror = () => reject(new Error('Network error during food image upload.'));
+      xhr.ontimeout = () => reject(new Error('Food image upload timed out. Please try again.'));
+      xhr.timeout = 120000;
+
+      const formData = new FormData();
+      formData.append('hotel_id', hotelId);
+      formData.append('image', file);
+      xhr.send(formData);
+    });
+  }
+
   // --- FOOD MANAGEMENT (Hotel Admin / Owner) ---
   async getMyFoodItems() {
     return this.request('/food/admin/my-food');

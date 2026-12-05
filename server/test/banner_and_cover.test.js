@@ -260,8 +260,87 @@ describe('HotelHub Banner & Cover Photo Test Suite', () => {
     assert.match(data.message, /invalid file type/i);
   });
 
-  // 11. Lightweight Hotel Summary Endpoint
-  test('11. GET /api/hotels/:id/summary returns lightweight summary with minimal payload', async () => {
+  test('11. Food image upload requires authentication', async () => {
+    const res = await fetch(`${baseUrl}/uploads/food-image`, { method: 'POST' });
+    assert.strictEqual(res.status, 401);
+  });
+
+  test('12. Food image upload rejects a missing image file', async () => {
+    const res = await fetch(`${baseUrl}/uploads/food-image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${owner1Token}` }
+    });
+
+    assert.strictEqual(res.status, 400);
+    const data = await res.json();
+    assert.match(data.message, /no image file/i);
+  });
+
+  test('13. Food image upload enforces the JPG, PNG, and WEBP file filter', async () => {
+    const form = new FormData();
+    form.append('hotel_id', testHotelId);
+    form.append('image', new Blob(['not an image'], { type: 'text/plain' }), 'not-image.txt');
+
+    const res = await fetch(`${baseUrl}/uploads/food-image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${owner1Token}` },
+      body: form
+    });
+
+    assert.strictEqual(res.status, 400);
+    const data = await res.json();
+    assert.match(data.message, /invalid file type/i);
+  });
+
+  test('14. Food image upload enforces the 5 MB file limit', async () => {
+    const form = new FormData();
+    form.append('hotel_id', testHotelId);
+    form.append('image', new Blob([Buffer.alloc(5 * 1024 * 1024 + 1)], { type: 'image/png' }), 'large.png');
+
+    const res = await fetch(`${baseUrl}/uploads/food-image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${owner1Token}` },
+      body: form
+    });
+
+    assert.strictEqual(res.status, 400);
+    const data = await res.json();
+    assert.match(data.message, /5 MB/i);
+  });
+
+  test('15. Food image upload rejects an unauthorized hotel assignment', async () => {
+    const form = new FormData();
+    form.append('hotel_id', otherHotelId);
+    form.append('image', new Blob(['fake image'], { type: 'image/jpeg' }), 'dish.jpg');
+
+    const res = await fetch(`${baseUrl}/uploads/food-image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${owner1Token}` },
+      body: form
+    });
+
+    assert.strictEqual(res.status, 403);
+    const data = await res.json();
+    assert.match(data.message, /not authorized/i);
+  });
+
+  test('16. Food image upload requires a hotel assignment', async () => {
+    const form = new FormData();
+    form.append('image', new Blob(['fake image'], { type: 'image/jpeg' }), 'dish.jpg');
+
+    const res = await fetch(`${baseUrl}/uploads/food-image`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${owner1Token}` },
+      body: form
+    });
+
+    assert.strictEqual(res.status, 400);
+    const data = await res.json();
+    assert.match(data.message, /hotel_id is required/i);
+  });
+
+  // 17. Lightweight Hotel Summary Endpoint
+  test('17. GET /api/hotels/:id/summary returns lightweight summary with minimal payload', async () => {
     const res = await fetch(`${baseUrl}/hotels/${testHotelId}/summary`);
     assert.strictEqual(res.status, 200);
     const data = await res.json();
@@ -278,8 +357,8 @@ describe('HotelHub Banner & Cover Photo Test Suite', () => {
     assert.strictEqual(data.summary.reviews, undefined, 'Reviews array should be omitted in lightweight summary');
   });
 
-  // 12. Full Hotel Details preserved
-  test('12. GET /api/hotels/:id preserves complete hotel details with rooms and reviews for booking flow', async () => {
+  // 18. Full Hotel Details preserved
+  test('18. GET /api/hotels/:id preserves complete hotel details with rooms and reviews for booking flow', async () => {
     const res = await fetch(`${baseUrl}/hotels/${testHotelId}`);
     assert.strictEqual(res.status, 200);
     const data = await res.json();
@@ -290,8 +369,8 @@ describe('HotelHub Banner & Cover Photo Test Suite', () => {
     assert.ok(data.hotel.rooms.length > 0, 'Hotel should have selectable rooms');
   });
 
-  // 13. Property Cover Photo Save & Persistence
-  test('13. Owner can update hotel cover_image and verify persistence', async () => {
+  // 19. Property Cover Photo Save & Persistence
+  test('19. Owner can update hotel cover_image and verify persistence', async () => {
     const originalHotel = db.getHotelById(testHotelId);
     const originalCover = originalHotel ? originalHotel.cover_image : null;
     const originalUpdatedAt = originalHotel ? originalHotel.updated_at : undefined;

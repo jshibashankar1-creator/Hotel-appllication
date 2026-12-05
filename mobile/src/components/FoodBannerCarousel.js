@@ -12,6 +12,8 @@ import {
 
 const { width } = Dimensions.get('window');
 const FOOD_ORANGE = '#FF6A00';
+export const FOOD_HERO_VERTICAL_INSET = 14;
+export const FOOD_HERO_HORIZONTAL_INSET = 16;
 const BANNER_WIDTH = Math.min(width - 40, 520);
 const BANNER_HEIGHT = Math.min(Math.round(BANNER_WIDTH * 0.4), 148);
 
@@ -20,7 +22,31 @@ function getBannerImage(banner) {
   return typeof image === 'string' ? image.trim() : '';
 }
 
-export default function FoodBannerCarousel({ banners = [], isActive = true, onBannerPress }) {
+export function getActiveFoodBanners(banners) {
+  if (!Array.isArray(banners)) return [];
+  return banners
+    .filter((banner) => (
+      banner &&
+      banner.isActive !== false &&
+      banner.is_active !== false &&
+      banner.isPublished !== false &&
+      banner.is_published !== false &&
+      getBannerImage(banner)
+    ))
+    .sort((a, b) => (
+      (Number(a.displayOrder ?? a.display_order ?? a.sort_order) || 0) -
+      (Number(b.displayOrder ?? b.display_order ?? b.sort_order) || 0)
+    ));
+}
+
+export default function FoodBannerCarousel({
+  banners = [],
+  isActive = true,
+  onBannerPress,
+  containerWidth = BANNER_WIDTH,
+  containerHeight = BANNER_HEIGHT,
+  hero = false,
+}) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [appStateVisible, setAppStateVisible] = useState(AppState.currentState === 'active');
   const [failedIds, setFailedIds] = useState({});
@@ -29,22 +55,7 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
   const isDraggingRef = useRef(false);
   const indexRef = useRef(0);
 
-  const activeBanners = useMemo(() => {
-    if (!Array.isArray(banners)) return [];
-    return banners
-      .filter((b) => (
-        b &&
-        b.isActive !== false &&
-        b.is_active !== false &&
-        b.isPublished !== false &&
-        b.is_published !== false &&
-        getBannerImage(b)
-      ))
-      .sort((a, b) => (
-        (Number(a.displayOrder ?? a.display_order ?? a.sort_order) || 0) -
-        (Number(b.displayOrder ?? b.display_order ?? b.sort_order) || 0)
-      ));
-  }, [banners]);
+  const activeBanners = useMemo(() => getActiveFoodBanners(banners), [banners]);
 
   useEffect(() => {
     if (__DEV__) {
@@ -70,7 +81,8 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
   useEffect(() => {
     indexRef.current = 0;
     setCurrentIndex(0);
-  }, [activeBanners.length]);
+    flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
+  }, [activeBanners]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
@@ -112,7 +124,7 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
   const handleMomentumEnd = (e) => {
     isDraggingRef.current = false;
     const offsetX = e.nativeEvent.contentOffset.x;
-    const idx = Math.round(offsetX / BANNER_WIDTH);
+    const idx = Math.round(offsetX / containerWidth);
     if (idx >= 0 && idx < activeBanners.length) {
       indexRef.current = idx;
       setCurrentIndex(idx);
@@ -123,46 +135,59 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
     const key = String(item.id || item._id || index);
     const uri = getBannerImage(item);
     if (!uri || failedIds[key]) return null;
+    const cardWidth = hero
+      ? Math.max(1, containerWidth - FOOD_HERO_HORIZONTAL_INSET * 2)
+      : containerWidth;
+    const cardHeight = hero
+      ? Math.max(1, containerHeight - FOOD_HERO_VERTICAL_INSET * 2)
+      : containerHeight;
 
     return (
       <TouchableOpacity
         activeOpacity={0.92}
         onPress={() => onBannerPress && onBannerPress(item)}
-        style={styles.bannerCard}
+        style={[styles.bannerSlide, { width: containerWidth, height: containerHeight }]}
       >
-        <Image
-          source={{ uri }}
-          style={styles.bannerImage}
-          resizeMode="cover"
-          onError={() => setFailedIds((prev) => ({ ...prev, [key]: true }))}
-        />
-        <View style={styles.overlay}>
-          <View style={styles.topRow}>
-            {item.offerText ? (
-              <View style={styles.offerBadge}>
-                <Text style={styles.offerText}>{item.offerText}</Text>
-              </View>
-            ) : <View />}
-          </View>
+        <View
+          style={[
+            styles.bannerCard,
+            { width: cardWidth, height: cardHeight },
+          ]}
+        >
+          <Image
+            source={{ uri }}
+            style={styles.bannerImage}
+            resizeMode="cover"
+            onError={() => setFailedIds((prev) => ({ ...prev, [key]: true }))}
+          />
+          <View style={styles.overlay}>
+            <View style={styles.topRow}>
+              {item.offerText ? (
+                <View style={styles.offerBadge}>
+                  <Text style={styles.offerText}>{item.offerText}</Text>
+                </View>
+              ) : <View />}
+            </View>
 
-          <View style={styles.bottomRow}>
-            <View style={{ flex: 1, marginRight: 10 }}>
-              {item.title ? (
-                <Text style={styles.title} numberOfLines={1}>
-                  {item.title}
-                </Text>
-              ) : null}
-              {item.subtitle ? (
-                <Text style={styles.subtitle} numberOfLines={2}>
-                  {item.subtitle}
-                </Text>
+            <View style={styles.bottomRow}>
+              <View style={{ flex: 1, marginRight: 10 }}>
+                {item.title ? (
+                  <Text style={styles.title} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                ) : null}
+                {item.subtitle ? (
+                  <Text style={styles.subtitle} numberOfLines={2}>
+                    {item.subtitle}
+                  </Text>
+                ) : null}
+              </View>
+              {item.ctaLabel ? (
+                <View style={styles.ctaButton}>
+                  <Text style={styles.ctaText}>{item.ctaLabel}</Text>
+                </View>
               ) : null}
             </View>
-            {item.ctaLabel ? (
-              <View style={styles.ctaButton}>
-                <Text style={styles.ctaText}>{item.ctaLabel}</Text>
-              </View>
-            ) : null}
           </View>
         </View>
       </TouchableOpacity>
@@ -170,29 +195,35 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
   };
 
   return (
-    <View style={styles.wrapper}>
+    <View
+      style={[
+        styles.wrapper,
+        { width: containerWidth, height: containerHeight, marginBottom: hero ? 0 : 16 },
+        hero && styles.heroWrapper,
+      ]}
+    >
       <FlatList
         ref={flatListRef}
         data={activeBanners}
         keyExtractor={(item, idx) => String(item.id || item._id || idx)}
         renderItem={renderItem}
-        style={{ height: BANNER_HEIGHT, width: '100%' }}
+        style={{ height: containerHeight, width: '100%' }}
         horizontal
         pagingEnabled
-        snapToInterval={BANNER_WIDTH}
+        snapToInterval={containerWidth}
         decelerationRate="fast"
         showsHorizontalScrollIndicator={false}
         onScrollBeginDrag={() => { isDraggingRef.current = true; }}
         onMomentumScrollEnd={handleMomentumEnd}
         getItemLayout={(_, index) => ({
-          length: BANNER_WIDTH,
-          offset: BANNER_WIDTH * index,
+          length: containerWidth,
+          offset: containerWidth * index,
           index,
         })}
       />
 
       {activeBanners.length > 1 ? (
-        <View style={styles.dotsRow}>
+        <View style={[styles.dotsRow, hero && styles.heroDotsRow]}>
           {activeBanners.map((_, idx) => (
             <View
               key={idx}
@@ -214,6 +245,16 @@ const styles = StyleSheet.create({
     minHeight: BANNER_HEIGHT,
     marginBottom: 16,
     alignItems: 'center',
+  },
+  heroWrapper: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  bannerSlide: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   bannerCard: {
     width: BANNER_WIDTH,
@@ -280,6 +321,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 8,
     gap: 6,
+  },
+  heroDotsRow: {
+    position: 'absolute',
+    bottom: 2,
+    left: 0,
+    right: 0,
+    marginTop: 0,
   },
   dot: {
     height: 6,

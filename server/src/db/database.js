@@ -22,6 +22,7 @@ class RelationalDatabase {
       reviews: [],
       banners: [],
       food_items: [],
+      food_orders: [],
       support_tickets: [],
       audit_logs: [],
       platform_settings: {
@@ -52,6 +53,7 @@ class RelationalDatabase {
           if (!this.data.audit_logs) this.data.audit_logs = [];
           if (!Array.isArray(this.data.banners)) this.data.banners = [];
           if (!Array.isArray(this.data.food_items)) this.data.food_items = [];
+          if (!Array.isArray(this.data.food_orders)) this.data.food_orders = [];
           if (!this.data.platform_settings) {
             this.data.platform_settings = {
               commission_rate: 15,
@@ -329,6 +331,71 @@ class RelationalDatabase {
       const before = data.food_items.length;
       data.food_items = data.food_items.filter((item) => item.id !== id && item._id !== id);
       return data.food_items.length < before;
+    });
+  }
+
+  getFoodOrders() {
+    this.load();
+    return this.data.food_orders || [];
+  }
+
+  getFoodOrdersByCustomer(customerId) {
+    this.load();
+    return (this.data.food_orders || [])
+      .filter((o) => String(o.customerId) === String(customerId))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  getFoodOrdersByHotel(hotelId) {
+    this.load();
+    return (this.data.food_orders || [])
+      .filter((o) => String(o.hotelId) === String(hotelId))
+      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  }
+
+  getFoodOrderById(orderId) {
+    this.load();
+    return (this.data.food_orders || []).find(
+      (o) => o.orderId === orderId || o._id === orderId || o.id === orderId
+    );
+  }
+
+  findFoodOrderByIdempotencyKey(customerId, key) {
+    if (!key) return null;
+    this.load();
+    return (this.data.food_orders || []).find(
+      (o) => String(o.customerId) === String(customerId) && o.idempotencyKey === key
+    ) || null;
+  }
+
+  createFoodOrder(order) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_orders)) data.food_orders = [];
+      const now = new Date().toISOString();
+      const newOrder = {
+        ...order,
+        id: order.orderId,
+        createdAt: order.createdAt || now,
+        updatedAt: order.updatedAt || now,
+      };
+      data.food_orders.push(newOrder);
+      return newOrder;
+    });
+  }
+
+  updateFoodOrderStatus(orderId, orderStatus) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_orders)) return null;
+      const idx = data.food_orders.findIndex(
+        (o) => o.orderId === orderId || o._id === orderId || o.id === orderId
+      );
+      if (idx === -1) return null;
+      data.food_orders[idx] = {
+        ...data.food_orders[idx],
+        orderStatus,
+        updatedAt: new Date().toISOString(),
+      };
+      return data.food_orders[idx];
     });
   }
 

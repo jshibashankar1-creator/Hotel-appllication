@@ -936,8 +936,14 @@ export default function HotelDetailsScreen({ route, navigation }) {
                   <TouchableOpacity style={styles.clearCartButton} onPress={clearCart}>
                     <Text style={styles.clearCartButtonText}>Clear</Text>
                   </TouchableOpacity>
-                  <TouchableOpacity style={styles.continueCartButton} onPress={() => setCartVisible(false)}>
-                    <Text style={styles.continueCartButtonText}>Done</Text>
+                  <TouchableOpacity
+                    style={styles.continueCartButton}
+                    onPress={() => {
+                      setCartVisible(false);
+                      navigation.navigate('FoodCheckout');
+                    }}
+                  >
+                    <Text style={styles.continueCartButtonText}>Done · Checkout</Text>
                   </TouchableOpacity>
                 </View>
               </View>

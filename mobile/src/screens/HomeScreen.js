@@ -713,10 +713,15 @@ export default function HomeScreen({ navigation }) {
                   <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
                     Food from all hotels
                   </Text>
-                  <TouchableOpacity style={styles.viewAllRow} onPress={handleViewAllFood}>
-                    <Text style={styles.viewAllText}>View all</Text>
-                    <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <TouchableOpacity onPress={() => navigation.navigate('MyFoodOrders')}>
+                      <Text style={styles.viewAllText}>My Orders</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity style={styles.viewAllRow} onPress={handleViewAllFood}>
+                      <Text style={styles.viewAllText}>View all</Text>
+                      <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
+                    </TouchableOpacity>
+                  </View>
                 </View>
 
                 {foodLoading ? (
@@ -890,9 +895,12 @@ export default function HomeScreen({ navigation }) {
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.continueCartButton}
-                    onPress={() => setCartVisible(false)}
+                    onPress={() => {
+                      setCartVisible(false);
+                      navigation.navigate('FoodCheckout');
+                    }}
                   >
-                    <Text style={styles.continueCartButtonText}>Done</Text>
+                    <Text style={styles.continueCartButtonText}>Done · Checkout</Text>
                   </TouchableOpacity>
                 </View>
               </View>

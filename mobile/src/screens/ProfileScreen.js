@@ -220,6 +220,13 @@ export default function ProfileScreen({ navigation }) {
       action: () => navigation.navigate('Bookings'),
     },
     {
+      id: 'food_orders',
+      title: 'My Food Orders',
+      subtitle: 'Track active & past hotel dining orders',
+      iconName: 'restaurant-outline',
+      action: () => navigation.navigate('MyFoodOrders'),
+    },
+    {
       id: 'wishlist',
       title: 'Saved Luxury Wishlist',
       subtitle: 'Your curated favorite properties',

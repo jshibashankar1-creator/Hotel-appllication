@@ -1,0 +1,96 @@
+import mongoose from 'mongoose';
+
+const foodOrderItemSchema = new mongoose.Schema(
+  {
+    foodId: { type: String, required: true },
+    name: { type: String, required: true },
+    price: { type: Number, required: true },
+    quantity: { type: Number, required: true, min: 1 },
+    subtotal: { type: Number, required: true },
+    isVegetarian: { type: Boolean, default: true },
+    image: { type: String, default: '' },
+  },
+  { _id: false }
+);
+
+const foodOrderSchema = new mongoose.Schema(
+  {
+    orderId: {
+      type: String,
+      required: true,
+      unique: true,
+      index: true,
+    },
+    customerId: {
+      type: String,
+      required: true,
+      index: true,
+    },
+    customerName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    customerPhone: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    hotelId: {
+      type: String,
+      required: true,
+      index: true,
+    },
+    hotelName: {
+      type: String,
+      required: true,
+    },
+    items: {
+      type: [foodOrderItemSchema],
+      required: true,
+      validate: {
+        validator: (arr) => Array.isArray(arr) && arr.length > 0,
+        message: 'Order must contain at least one food item.',
+      },
+    },
+    subtotal: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    taxes: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    totalAmount: {
+      type: Number,
+      required: true,
+      min: 0,
+    },
+    orderStatus: {
+      type: String,
+      enum: ['Pending', 'Accepted', 'Preparing', 'Ready', 'Completed', 'Cancelled'],
+      default: 'Pending',
+      index: true,
+    },
+    orderType: {
+      type: String,
+      enum: ['room_delivery', 'pickup'],
+      default: 'room_delivery',
+    },
+    deliveryDetails: {
+      roomNumber: { type: String, default: '' },
+      notes: { type: String, default: '' },
+    },
+    idempotencyKey: {
+      type: String,
+      default: null,
+      index: true,
+    },
+  },
+  { timestamps: true }
+);
+
+const FoodOrder = mongoose.models.FoodOrder || mongoose.model('FoodOrder', foodOrderSchema);
+export default FoodOrder;

@@ -356,6 +356,18 @@ class MobileApiService {
     return this.request(endpoint, options);
   }
 
+  async placeFoodOrder(payload, options = {}) {
+    return this.request('/food/orders', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      ...options,
+    });
+  }
+
+  async getMyFoodOrders(options = {}) {
+    return this.request('/food/orders/my', options);
+  }
+
   // getBanners() supports optional filter parameters e.g. { hotel_id }
   async getBanners(params = {}, options = {}) {
     const query = new URLSearchParams(params).toString();

@@ -20,6 +20,9 @@ import MyBookingsScreen from './src/screens/MyBookingsScreen';
 import WishlistScreen from './src/screens/WishlistScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import SupportScreen from './src/screens/SupportScreen';
+import FoodCheckoutScreen from './src/screens/FoodCheckoutScreen';
+import FoodOrderSuccessScreen from './src/screens/FoodOrderSuccessScreen';
+import MyFoodOrdersScreen from './src/screens/MyFoodOrdersScreen';
 
 import HotelDetailsScreen from './src/screens/HotelDetailsScreen';
 import RoomDetailsScreen from './src/screens/RoomDetailsScreen';
@@ -208,6 +211,21 @@ function AppContent() {
           name="Wishlist"
           component={WishlistScreen}
           options={{ title: 'Saved Luxury Stays' }}
+        />
+        <Stack.Screen
+          name="FoodCheckout"
+          component={FoodCheckoutScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="FoodOrderSuccess"
+          component={FoodOrderSuccessScreen}
+          options={{ headerShown: false }}
+        />
+        <Stack.Screen
+          name="MyFoodOrders"
+          component={MyFoodOrdersScreen}
+          options={{ headerShown: false }}
         />
       </Stack.Navigator>
     </NavigationContainer>

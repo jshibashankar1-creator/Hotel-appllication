@@ -1142,6 +1142,17 @@ class ApiService {
       method: 'DELETE'
     });
   }
+
+  async getMyHotelFoodOrders() {
+    return this.request('/food/admin/orders');
+  }
+
+  async updateFoodOrderStatus(orderId, orderStatus) {
+    return this.request(`/food/admin/orders/${orderId}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ orderStatus })
+    });
+  }
 }
 
 export const api = new ApiService();

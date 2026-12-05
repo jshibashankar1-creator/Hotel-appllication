@@ -1,26 +1,33 @@
 import { api } from '../../services/api.js';
 
 const FOOD_CATEGORIES = ['Breakfast', 'Lunch', 'Dinner', 'Snacks', 'Beverages', 'Biryani', 'Indian', 'Chinese', 'Continental'];
+const ORDER_STATUSES = ['Pending', 'Accepted', 'Preparing', 'Ready', 'Completed', 'Cancelled'];
 
 export async function renderOwnerFoodView(container) {
   let activeHotel = null;
   let foodItems = [];
+  let foodOrders = [];
+  let activeSubTab = 'menu'; // 'menu' | 'orders'
 
   container.innerHTML = `
     <div class="card fade-in">
       <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
           <h2 class="card-title">Food & Dining Menu</h2>
-          <p class="card-subtitle" id="food-subtitle">Manage dishes and beverages available at your property.</p>
+          <p class="card-subtitle" id="food-subtitle">Manage dishes and incoming food orders for your property.</p>
         </div>
-        <button id="btn-add-food" class="btn btn-primary" style="display: flex; align-items: center; gap: 8px;">
-          <i data-lucide="plus"></i> Add Food Item
-        </button>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <button id="tab-food-menu" class="btn btn-primary">Menu Items</button>
+          <button id="tab-food-orders" class="btn btn-secondary">Incoming Orders <span id="pending-orders-badge" style="margin-left: 4px; font-weight: 700;"></span></button>
+          <button id="btn-add-food" class="btn btn-primary" style="display: flex; align-items: center; gap: 8px;">
+            <i data-lucide="plus"></i> Add Food Item
+          </button>
+        </div>
       </div>
       <div class="card-body">
         <div id="food-loading" style="text-align: center; padding: 40px; color: #64748b;">
           <i data-lucide="loader-2" class="spin" style="width: 32px; height: 32px; margin-bottom: 12px;"></i>
-          <p>Loading food menu...</p>
+          <p>Loading...</p>
         </div>
         <div id="food-error" class="alert alert-error" style="display: none; margin-bottom: 16px;"></div>
         <div id="food-table-wrap" style="display: none; overflow-x: auto;">
@@ -38,6 +45,21 @@ export async function renderOwnerFoodView(container) {
             <tbody id="food-table-body"></tbody>
           </table>
         </div>
+        <div id="food-orders-wrap" style="display: none; overflow-x: auto;">
+          <table class="data-table" style="width: 100%; border-collapse: collapse;">
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Type / Room</th>
+                <th>Total</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="food-orders-body"></tbody>
+          </table>
+        </div>
       </div>
     </div>
     <div id="food-modal-root"></div>
@@ -49,6 +71,11 @@ export async function renderOwnerFoodView(container) {
   const errorEl = container.querySelector('#food-error');
   const tableWrap = container.querySelector('#food-table-wrap');
   const tableBody = container.querySelector('#food-table-body');
+  const ordersWrap = container.querySelector('#food-orders-wrap');
+  const ordersBody = container.querySelector('#food-orders-body');
+  const tabMenuBtn = container.querySelector('#tab-food-menu');
+  const tabOrdersBtn = container.querySelector('#tab-food-orders');
+  const pendingBadge = container.querySelector('#pending-orders-badge');
   const subtitleEl = container.querySelector('#food-subtitle');
   const addBtn = container.querySelector('#btn-add-food');
   const modalRoot = container.querySelector('#food-modal-root');
@@ -67,19 +94,89 @@ export async function renderOwnerFoodView(container) {
     try {
       loadingEl.style.display = 'block';
       tableWrap.style.display = 'none';
+      ordersWrap.style.display = 'none';
       errorEl.style.display = 'none';
-      const res = await api.getMyFoodItems();
-      foodItems = res?.data || [];
-      renderTable();
+      const [menuRes, ordersRes] = await Promise.all([
+        api.getMyFoodItems(),
+        api.getMyHotelFoodOrders().catch(() => ({ success: true, orders: [] })),
+      ]);
+      foodItems = menuRes?.data || [];
+      foodOrders = ordersRes?.orders || [];
+      const pendingCount = foodOrders.filter((o) => o.orderStatus === 'Pending').length;
+      pendingBadge.textContent = pendingCount > 0 ? `(${pendingCount})` : '';
+      if (activeSubTab === 'orders') {
+        renderOrdersTable();
+      } else {
+        renderTable();
+      }
     } catch (err) {
-      errorEl.textContent = err.message || 'Failed to load food menu.';
+      errorEl.textContent = err.message || 'Failed to load food data.';
       errorEl.style.display = 'block';
     } finally {
       loadingEl.style.display = 'none';
     }
   }
 
+  function renderOrdersTable() {
+    tableWrap.style.display = 'none';
+    ordersWrap.style.display = 'block';
+    if (!foodOrders.length) {
+      ordersBody.innerHTML = `
+        <tr>
+          <td colspan="6" style="text-align: center; padding: 36px; color: #64748b;">
+            No incoming food orders yet.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    ordersBody.innerHTML = foodOrders.map((order) => {
+      const itemsText = (order.items || [])
+        .map((it) => `${it.quantity}× ${it.name}`)
+        .join(', ');
+      const typeLabel = order.orderType === 'pickup'
+        ? 'Pickup'
+        : `Room Delivery${order.deliveryDetails?.roomNumber ? ` (Room ${order.deliveryDetails.roomNumber})` : ''}`;
+      return `
+        <tr>
+          <td>
+            <div style="font-weight: 700; color: #0f172a;">${order.orderId}</div>
+            <div style="font-size: 11px; color: #64748b;">${order.createdAt ? new Date(order.createdAt).toLocaleString('en-IN') : ''}</div>
+          </td>
+          <td>
+            <div style="font-weight: 600;">${order.customerName || 'Guest'}</div>
+            <div style="font-size: 12px; color: #64748b;">${order.customerPhone || ''}</div>
+          </td>
+          <td style="max-width: 240px; font-size: 13px;">${itemsText}</td>
+          <td style="font-size: 12px;">${typeLabel}</td>
+          <td style="font-weight: 700;">₹${order.totalAmount}</td>
+          <td>
+            <select class="form-input order-status-select" data-order-id="${order.orderId}" style="min-width: 130px;">
+              ${ORDER_STATUSES.map((st) => `<option value="${st}" ${order.orderStatus === st ? 'selected' : ''}>${st}</option>`).join('')}
+            </select>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    ordersBody.querySelectorAll('.order-status-select').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const orderId = sel.dataset.orderId;
+        const newStatus = sel.value;
+        try {
+          await api.updateFoodOrderStatus(orderId, newStatus);
+          await loadFood();
+        } catch (err) {
+          alert(err.message || 'Failed to update order status');
+          await loadFood();
+        }
+      });
+    });
+  }
+
   function renderTable() {
+    ordersWrap.style.display = 'none';
     tableWrap.style.display = 'block';
     if (!foodItems.length) {
       tableBody.innerHTML = `
@@ -228,6 +325,22 @@ export async function renderOwnerFoodView(container) {
       }
     });
   }
+
+  tabMenuBtn.addEventListener('click', () => {
+    activeSubTab = 'menu';
+    tabMenuBtn.className = 'btn btn-primary';
+    tabOrdersBtn.className = 'btn btn-secondary';
+    addBtn.style.display = 'flex';
+    renderTable();
+  });
+
+  tabOrdersBtn.addEventListener('click', () => {
+    activeSubTab = 'orders';
+    tabOrdersBtn.className = 'btn btn-primary';
+    tabMenuBtn.className = 'btn btn-secondary';
+    addBtn.style.display = 'none';
+    renderOrdersTable();
+  });
 
   addBtn.addEventListener('click', () => openFoodModal());
   await loadFood();

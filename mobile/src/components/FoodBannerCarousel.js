@@ -27,7 +27,7 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
   const activeBanners = useMemo(() => {
     if (!Array.isArray(banners)) return [];
     return banners
-      .filter((b) => b && b.isActive !== false && (b.image || b.image_url))
+      .filter((b) => b && b.isActive !== false && b.isPublished !== false && (b.image || b.image_url))
       .sort((a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0));
   }, [banners]);
 

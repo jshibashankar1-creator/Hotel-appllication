@@ -125,7 +125,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// GET /api/food/banners?hotelId=... (Public: active food banners for a hotel)
+// Keep this public customer endpoint above the admin-only middleware below.
 router.get('/banners', async (req, res) => {
   try {
     const hotelId = req.query.hotelId ? String(req.query.hotelId) : null;
@@ -135,7 +135,7 @@ router.get('/banners', async (req, res) => {
 
     let banners = db
       .getFoodBanners(hotelId)
-      .filter((b) => b.isActive !== false && Boolean(b.image));
+      .filter((b) => b.isActive !== false && b.isPublished !== false && Boolean(b.image));
 
     if (banners.length === 0 && isMongoConnected()) {
       try {
@@ -143,6 +143,7 @@ router.get('/banners', async (req, res) => {
           hotel_id: hotelId,
           banner_type: 'food',
           is_active: true,
+          is_published: { $ne: false },
         })
           .sort({ sort_order: 1, created_at: 1 })
           .lean();
@@ -156,6 +157,7 @@ router.get('/banners', async (req, res) => {
           ctaLabel: d.cta_label || '',
           displayOrder: d.sort_order || 0,
           isActive: d.is_active !== false,
+          isPublished: d.is_published !== false,
           createdAt: d.created_at,
           updatedAt: d.updated_at,
         }));
@@ -787,6 +789,7 @@ router.post('/admin/banners', async (req, res) => {
       ctaLabel: req.body.ctaLabel || req.body.cta_label,
       displayOrder: req.body.displayOrder ?? req.body.sort_order ?? 0,
       isActive: req.body.isActive ?? req.body.is_active ?? true,
+      isPublished: req.body.isPublished ?? req.body.is_published ?? true,
     });
 
     if (isMongoConnected()) {
@@ -803,6 +806,7 @@ router.post('/admin/banners', async (req, res) => {
           image_public_id: created.imagePublicId,
           sort_order: created.displayOrder,
           is_active: created.isActive,
+          is_published: created.isPublished,
         });
       } catch (mongoErr) {
         console.warn('[Food Banners] MongoDB create warning:', mongoErr.message);
@@ -837,6 +841,7 @@ router.put('/admin/banners/:bannerId', async (req, res) => {
       ctaLabel: req.body.ctaLabel ?? req.body.cta_label,
       displayOrder: req.body.displayOrder ?? req.body.sort_order,
       isActive: req.body.isActive ?? req.body.is_active,
+      isPublished: req.body.isPublished ?? req.body.is_published,
     });
 
     if (isMongoConnected()) {
@@ -853,6 +858,7 @@ router.put('/admin/banners/:bannerId', async (req, res) => {
               image_public_id: updated.imagePublicId,
               sort_order: updated.displayOrder,
               is_active: updated.isActive,
+              is_published: updated.isPublished,
             },
           }
         );

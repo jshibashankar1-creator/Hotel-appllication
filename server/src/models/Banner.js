@@ -12,6 +12,7 @@ const BannerSchema = new mongoose.Schema({
   image_public_id: { type: String },
   sort_order: { type: Number, default: 0 },
   is_active: { type: Boolean, default: true },
+  is_published: { type: Boolean, default: true },
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now }
 }, { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } });

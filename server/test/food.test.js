@@ -604,6 +604,23 @@ describe('Food Payment & Room Bill Eligibility Suite (12 Cases)', () => {
 
 describe('Hotel Admin Food Banner Suite', () => {
   test('Admin CRUD, disable/enable, delete, and strict per-hotel isolation', async () => {
+    const publicList = await fetch(`${baseUrl}/food/admin/banners`);
+    assert.strictEqual(publicList.status, 401, 'Admin listing requires authentication');
+
+    const unauthenticatedCreate = await fetch(`${baseUrl}/food/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ hotelId: 'HTL-001', image: 'https://example.com/banner.jpg' }),
+    });
+    assert.strictEqual(unauthenticatedCreate.status, 401, 'Admin creation requires authentication');
+
+    const crossHotelCreate = await fetch(`${baseUrl}/food/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({ hotelId: 'HTL-002', image: 'https://example.com/banner.jpg' }),
+    });
+    assert.strictEqual(crossHotelCreate.status, 403, 'Admin creation checks hotel ownership');
+
     // 1. Create two banners for HTL-001
     const b1Res = await fetch(`${baseUrl}/food/admin/banners`, {
       method: 'POST',
@@ -641,16 +658,61 @@ describe('Hotel Admin Food Banner Suite', () => {
     const b2 = (await b2Res.json()).banner;
     createdFoodBannerIds.push(b2.id);
 
+    const draftRes = await fetch(`${baseUrl}/food/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({
+        hotelId: 'HTL-001',
+        title: 'Unpublished Draft',
+        image: 'https://example.com/draft.jpg',
+        isPublished: false,
+      }),
+    });
+    assert.strictEqual(draftRes.status, 201);
+    const draft = (await draftRes.json()).banner;
+    createdFoodBannerIds.push(draft.id);
+
+    const otherHotelBannerRes = await fetch(`${baseUrl}/food/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner2Token}` },
+      body: JSON.stringify({
+        hotelId: 'HTL-002',
+        title: 'Other Hotel Banner',
+        image: 'https://example.com/other-hotel.jpg',
+      }),
+    });
+    assert.strictEqual(otherHotelBannerRes.status, 201);
+    const otherHotelBanner = (await otherHotelBannerRes.json()).banner;
+    createdFoodBannerIds.push(otherHotelBanner.id);
+
     // 2. Public endpoint returns HTL-001 banners sorted by displayOrder (b2 then b1)
-    const pub1 = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-001`)).json();
+    const pub1Res = await fetch(`${baseUrl}/food/banners?hotelId=HTL-001`);
+    assert.strictEqual(pub1Res.status, 200, 'Public banner GET works without an authentication token');
+    const pub1 = await pub1Res.json();
     assert.strictEqual(pub1.success, true);
     const ids1 = pub1.banners.map((b) => b.id);
     assert.ok(ids1.indexOf(b2.id) !== -1 && ids1.indexOf(b1.id) !== -1);
     assert.ok(ids1.indexOf(b2.id) < ids1.indexOf(b1.id), 'Expected displayOrder sorting');
+    assert.ok(!ids1.includes(draft.id), 'Unpublished banners must not appear publicly');
+    assert.ok(!ids1.includes(otherHotelBanner.id), 'Banners from other hotels must not appear');
 
     // 3. HTL-002 does NOT see HTL-001 banners
-    const pub2 = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-002`)).json();
+    const pub2Res = await fetch(`${baseUrl}/food/banners?hotelId=HTL-002`);
+    const pub2 = await pub2Res.json();
+    assert.ok(pub2.banners.some((b) => b.id === otherHotelBanner.id));
     assert.ok(!pub2.banners.some((b) => b.id === b1.id || b.id === b2.id));
+
+    const unauthenticatedEdit = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: 'Unauthenticated edit' }),
+    });
+    assert.strictEqual(unauthenticatedEdit.status, 401, 'Admin editing requires authentication');
+
+    const unauthenticatedDelete = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
+      method: 'DELETE',
+    });
+    assert.strictEqual(unauthenticatedDelete.status, 401, 'Admin deletion requires authentication');
 
     // 4. Cross-hotel admin (owner2) blocked (403)
     const crossEdit = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
@@ -659,6 +721,11 @@ describe('Hotel Admin Food Banner Suite', () => {
       body: JSON.stringify({ title: 'Hacked' }),
     });
     assert.strictEqual(crossEdit.status, 403);
+    const crossDelete = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${owner2Token}` },
+    });
+    assert.strictEqual(crossDelete.status, 403, 'Admin deletion checks hotel ownership');
 
     // 5. Edit & disable b1
     const editRes = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
@@ -678,6 +745,10 @@ describe('Hotel Admin Food Banner Suite', () => {
       headers: { Authorization: `Bearer ${owner1Token}` },
     })).json();
     assert.ok(adminList.banners.some((b) => b.id === b1.id && b.isActive === false));
+    const otherAdminList = await (await fetch(`${baseUrl}/food/admin/banners`, {
+      headers: { Authorization: `Bearer ${owner2Token}` },
+    })).json();
+    assert.ok(!otherAdminList.banners.some((b) => b.id === b1.id));
 
     // 6. Delete b1 & b2
     const del1 = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
@@ -693,5 +764,11 @@ describe('Hotel Admin Food Banner Suite', () => {
 
     const pubAfterDel = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-001`)).json();
     assert.ok(!pubAfterDel.banners.some((b) => b.id === b1.id || b.id === b2.id));
+
+    const deleteOtherHotelBanner = await fetch(`${baseUrl}/food/admin/banners/${otherHotelBanner.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${owner2Token}` },
+    });
+    assert.strictEqual(deleteOtherHotelBanner.status, 200);
   });
 });

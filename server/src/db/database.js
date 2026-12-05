@@ -573,6 +573,7 @@ class RelationalDatabase {
         ctaLabel: String(banner.ctaLabel || '').trim(),
         displayOrder: Number(banner.displayOrder) || 0,
         isActive: banner.isActive !== undefined ? Boolean(banner.isActive) : true,
+        isPublished: banner.isPublished !== undefined ? Boolean(banner.isPublished) : true,
         createdAt: now,
         updatedAt: now,
       };
@@ -597,6 +598,7 @@ class RelationalDatabase {
         ctaLabel: updates.ctaLabel !== undefined ? String(updates.ctaLabel).trim() : current.ctaLabel,
         displayOrder: updates.displayOrder !== undefined ? Number(updates.displayOrder) : current.displayOrder,
         isActive: updates.isActive !== undefined ? Boolean(updates.isActive) : current.isActive,
+        isPublished: updates.isPublished !== undefined ? Boolean(updates.isPublished) : current.isPublished !== false,
         updatedAt: new Date().toISOString(),
       };
       data.food_banners[idx] = updated;

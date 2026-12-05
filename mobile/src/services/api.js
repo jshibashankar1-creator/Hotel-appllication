@@ -36,6 +36,7 @@ class MobileApiService {
       timeout = DEFAULT_TIMEOUT_MS,
       signal: callerSignal,
       headers: callerHeaders,
+      auth = true,
       ...fetchOptions
     } = options;
 
@@ -44,7 +45,7 @@ class MobileApiService {
       ...callerHeaders
     };
 
-    if (this.token) {
+    if (auth && this.token) {
       headers['Authorization'] = `Bearer ${this.token}`;
     }
 
@@ -344,7 +345,10 @@ class MobileApiService {
 
   async getFoodBanners(hotelId, options = {}) {
     if (!hotelId) return { success: true, count: 0, banners: [] };
-    return this.request(`/food/banners?hotelId=${encodeURIComponent(hotelId)}`, options);
+    return this.request(`/food/banners?hotelId=${encodeURIComponent(hotelId)}`, {
+      ...options,
+      auth: false,
+    });
   }
 
   async getHotelFoodItems(hotelId, params = {}, options = {}) {

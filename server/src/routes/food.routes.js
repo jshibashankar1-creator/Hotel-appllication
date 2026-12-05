@@ -1,6 +1,9 @@
 import express from 'express';
+import crypto from 'crypto';
+import Razorpay from 'razorpay';
 import FoodItem from '../models/FoodItem.js';
 import FoodOrder from '../models/FoodOrder.js';
+import { Banner } from '../models/Banner.js';
 import { Hotel } from '../models/Hotel.js';
 import { db } from '../db/database.js';
 import { isMongoConnected } from '../db/mongo.js';
@@ -122,6 +125,51 @@ router.get('/', async (req, res) => {
   }
 });
 
+// GET /api/food/banners?hotelId=... (Public: active food banners for a hotel)
+router.get('/banners', async (req, res) => {
+  try {
+    const hotelId = req.query.hotelId ? String(req.query.hotelId) : null;
+    if (!hotelId) {
+      return res.status(400).json({ success: false, message: 'hotelId query parameter is required.' });
+    }
+
+    let banners = db
+      .getFoodBanners(hotelId)
+      .filter((b) => b.isActive !== false && Boolean(b.image));
+
+    if (banners.length === 0 && isMongoConnected()) {
+      try {
+        const docs = await Banner.find({
+          hotel_id: hotelId,
+          banner_type: 'food',
+          is_active: true,
+        })
+          .sort({ sort_order: 1, created_at: 1 })
+          .lean();
+        banners = docs.map((d) => ({
+          id: d.id || String(d._id),
+          hotelId: d.hotel_id,
+          title: d.title || '',
+          subtitle: d.subtitle || '',
+          image: d.image_url,
+          offerText: d.offer_text || '',
+          ctaLabel: d.cta_label || '',
+          displayOrder: d.sort_order || 0,
+          isActive: d.is_active !== false,
+          createdAt: d.created_at,
+          updatedAt: d.updated_at,
+        }));
+      } catch (mongoErr) {
+        console.warn('[Food Banners] MongoDB read warning:', mongoErr.message);
+      }
+    }
+
+    res.status(200).json({ success: true, count: banners.length, banners });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // Get food items for a specific hotel (Public)
 router.get('/hotel/:hotelId', async (req, res) => {
   try {
@@ -164,133 +212,469 @@ async function resolveAuthoritativeFoodItem(foodId) {
   return null;
 }
 
+function getRazorpayCredentials() {
+  const keyId = process.env.RAZORPAY_KEY_ID ? String(process.env.RAZORPAY_KEY_ID).trim() : '';
+  const keySecret = process.env.RAZORPAY_KEY_SECRET ? String(process.env.RAZORPAY_KEY_SECRET).trim() : '';
+  if (!keyId || !keySecret) {
+    const err = new Error('Razorpay credentials are not configured on the server.');
+    err.statusCode = 500;
+    throw err;
+  }
+  return { keyId, keySecret };
+}
+
+export function verifyRazorpaySignature({ razorpay_order_id, razorpay_payment_id, razorpay_signature }, keySecret) {
+  if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !keySecret) {
+    return false;
+  }
+  const expected = crypto
+    .createHmac('sha256', keySecret)
+    .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+    .digest('hex');
+
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const receivedBuf = Buffer.from(String(razorpay_signature), 'utf8');
+  if (expectedBuf.length !== receivedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
+
+export function checkRoomBillEligibility(customerId, foodHotelId) {
+  if (!customerId || !foodHotelId) {
+    return { eligible: false, reason: 'Hotel ID and authenticated customer are required.', booking: null, hotel: null };
+  }
+
+  const hotel = db.getHotelById(String(foodHotelId));
+  if (!hotel || hotel.status !== 'active') {
+    return { eligible: false, reason: 'Hotel is not active.', booking: null, hotel: null };
+  }
+
+  if (hotel.room_billing_enabled === false) {
+    return { eligible: false, reason: 'Room billing is disabled by this hotel.', booking: null, hotel };
+  }
+
+  const customerBookings = db.getBookingsByCustomer(String(customerId));
+  const activeMatchingBooking = customerBookings.find((b) => {
+    const isSameHotel = String(b.hotel_id) === String(foodHotelId);
+    const isActiveStatus = ['confirmed', 'checked_in'].includes(b.booking_status);
+    const hasRoom = Boolean(b.room_id);
+    const bookingAllowsRoomBill = b.room_bill_enabled !== false;
+    return isSameHotel && isActiveStatus && hasRoom && bookingAllowsRoomBill;
+  });
+
+  if (!activeMatchingBooking) {
+    const hasAnyActiveOtherHotel = customerBookings.some(
+      (b) => ['confirmed', 'checked_in'].includes(b.booking_status) && String(b.hotel_id) !== String(foodHotelId)
+    );
+    return {
+      eligible: false,
+      reason: hasAnyActiveOtherHotel
+        ? 'Your active hotel stay is at a different hotel. Room Bill is only available for your stay hotel.'
+        : 'No active confirmed stay found at this hotel.',
+      booking: null,
+      hotel,
+    };
+  }
+
+  return {
+    eligible: true,
+    reason: null,
+    booking: activeMatchingBooking,
+    hotel,
+  };
+}
+
+async function validateAndBuildOrderPayload(req) {
+  const {
+    hotelId: requestedHotelId,
+    items,
+    customerName,
+    customerPhone,
+    orderType = 'room_delivery',
+    deliveryDetails = {},
+    idempotencyKey = null,
+  } = req.body;
+
+  if (!Array.isArray(items) || items.length === 0) {
+    const err = new Error('At least one food item is required.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const cleanName = String(customerName || req.user.name || '').trim();
+  const cleanPhone = String(customerPhone || req.user.phone || '').trim();
+  if (!cleanName || !cleanPhone) {
+    const err = new Error('Customer name and mobile number are required.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  if (!['room_delivery', 'pickup'].includes(orderType)) {
+    const err = new Error('Invalid order type. Must be room_delivery or pickup.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const validatedItems = [];
+  let resolvedHotelId = requestedHotelId ? String(requestedHotelId) : null;
+  let resolvedHotelName = null;
+  let subtotal = 0;
+
+  for (const entry of items) {
+    const foodId = String(entry.foodId || entry.id || entry._id || '');
+    const quantity = Math.floor(Number(entry.quantity) || 0);
+
+    if (!foodId || quantity < 1) {
+      const err = new Error('Each item must have a valid foodId and quantity >= 1.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const dbItem = await resolveAuthoritativeFoodItem(foodId);
+    if (!dbItem) {
+      const err = new Error(`Food item "${foodId}" was not found.`);
+      err.statusCode = 404;
+      throw err;
+    }
+
+    if (dbItem.isAvailable === false) {
+      const err = new Error(`"${dbItem.name}" is currently sold out / unavailable.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const itemHotelId = String(dbItem.hotel_id || dbItem.hotel?.id || dbItem.hotel?._id || '');
+    if (!itemHotelId) {
+      const err = new Error(`"${dbItem.name}" is missing a hotel association.`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!resolvedHotelId) {
+      resolvedHotelId = itemHotelId;
+    } else if (resolvedHotelId !== itemHotelId) {
+      const err = new Error('All food items in a single order must belong to the same hotel.');
+      err.statusCode = 400;
+      throw err;
+    }
+
+    if (!resolvedHotelName) {
+      const hotelObj = db.getHotelById(resolvedHotelId);
+      resolvedHotelName = hotelObj?.name || dbItem.hotelName || dbItem.hotel?.name || 'Partner Hotel';
+    }
+
+    const unitPrice = Number(dbItem.price);
+    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+      const err = new Error(`Invalid price configured for "${dbItem.name}".`);
+      err.statusCode = 400;
+      throw err;
+    }
+
+    const lineSubtotal = unitPrice * quantity;
+    subtotal += lineSubtotal;
+
+    validatedItems.push({
+      foodId: String(dbItem.id || dbItem._id),
+      name: dbItem.name,
+      price: unitPrice,
+      quantity,
+      subtotal: lineSubtotal,
+      isVegetarian: typeof dbItem.isVegetarian === 'boolean' ? dbItem.isVegetarian : true,
+      image: dbItem.image || dbItem.image_url || '',
+    });
+  }
+
+  const totalAmount = subtotal;
+  const orderId = `FD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+
+  return {
+    orderId,
+    customerId: String(req.user.id),
+    customerName: cleanName,
+    customerPhone: cleanPhone,
+    hotelId: resolvedHotelId,
+    hotelName: resolvedHotelName || 'Partner Hotel',
+    items: validatedItems,
+    subtotal,
+    taxes: 0,
+    totalAmount,
+    orderStatus: 'Pending',
+    orderType,
+    deliveryDetails: {
+      roomNumber: String(deliveryDetails?.roomNumber || '').trim(),
+      notes: String(deliveryDetails?.notes || '').trim(),
+    },
+    idempotencyKey: idempotencyKey || null,
+  };
+}
+
+// GET /api/food/orders/payment-options?hotelId=...
+router.get('/orders/payment-options', protect, (req, res) => {
+  try {
+    const hotelId = req.query.hotelId ? String(req.query.hotelId) : null;
+    if (!hotelId) {
+      return res.status(400).json({ success: false, message: 'hotelId query parameter is required.' });
+    }
+
+    const eligibility = checkRoomBillEligibility(req.user.id, hotelId);
+    const paymentMethods = eligibility.eligible ? ['RAZORPAY', 'ROOM_BILL'] : ['RAZORPAY'];
+
+    res.status(200).json({
+      success: true,
+      paymentMethods,
+      roomBillEligible: eligibility.eligible,
+      reason: eligibility.reason,
+      activeStay: eligibility.eligible
+        ? {
+            bookingId: eligibility.booking.id,
+            bookingCode: eligibility.booking.booking_code,
+            hotelId: eligibility.booking.hotel_id,
+            hotelName: eligibility.booking.hotel_name,
+            roomId: eligibility.booking.room_id,
+            roomName: eligibility.booking.room_name,
+          }
+        : null,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// POST /api/food/orders/razorpay/create
+router.post('/orders/razorpay/create', protect, async (req, res) => {
+  try {
+    const idempotencyKey = req.body?.idempotencyKey || null;
+    if (idempotencyKey) {
+      const existing = db.findFoodOrderByIdempotencyKey(req.user.id, idempotencyKey);
+      if (existing && existing.paymentMethod === 'RAZORPAY') {
+        if (existing.paymentStatus === 'Paid') {
+          return res.status(200).json({ success: true, alreadyPaid: true, order: existing });
+        }
+        if (existing.razorpayOrderId) {
+          const { keyId } = getRazorpayCredentials();
+          return res.status(200).json({
+            success: true,
+            duplicate: true,
+            order_id: existing.razorpayOrderId,
+            key_id: keyId,
+            amount_paise: Math.round(existing.totalAmount * 100),
+            currency: 'INR',
+            foodOrderId: existing.orderId,
+            order: existing,
+          });
+        }
+      }
+    }
+
+    const basePayload = await validateAndBuildOrderPayload(req);
+    const { keyId, keySecret } = getRazorpayCredentials();
+    const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+    const amountInPaise = Math.round(basePayload.totalAmount * 100);
+
+    const rzpOrder = await razorpay.orders.create({
+      amount: amountInPaise,
+      currency: 'INR',
+      receipt: `food_${basePayload.orderId}`,
+      notes: {
+        type: 'food_order',
+        foodOrderId: basePayload.orderId,
+        hotelId: basePayload.hotelId,
+        customerId: basePayload.customerId,
+      },
+    });
+
+    const orderPayload = {
+      ...basePayload,
+      paymentMethod: 'RAZORPAY',
+      paymentStatus: 'Pending',
+      razorpayOrderId: rzpOrder.id,
+      razorpayPaymentId: null,
+      razorpaySignature: null,
+    };
+
+    const savedLocal = db.createFoodOrder(orderPayload);
+    if (isMongoConnected()) {
+      try {
+        await FoodOrder.create(orderPayload);
+      } catch (mongoErr) {
+        console.warn('[Food Orders] MongoDB Razorpay create warning:', mongoErr.message);
+      }
+    }
+
+    res.status(201).json({
+      success: true,
+      order_id: rzpOrder.id,
+      key_id: keyId,
+      amount_paise: amountInPaise,
+      currency: 'INR',
+      foodOrderId: savedLocal.orderId,
+      order: savedLocal,
+    });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+  }
+});
+
+// POST /api/food/orders/razorpay/verify
+router.post('/orders/razorpay/verify', protect, async (req, res) => {
+  try {
+    const {
+      razorpay_order_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      foodOrderId,
+    } = req.body;
+
+    if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+      return res.status(400).json({
+        success: false,
+        message: 'Missing Razorpay verification parameters (order_id, payment_id, signature).',
+      });
+    }
+
+    const order = (foodOrderId && db.getFoodOrderById(foodOrderId)) || db.findFoodOrderByRazorpayOrderId(razorpay_order_id);
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Food order not found for verification.' });
+    }
+
+    if (String(order.customerId) !== String(req.user.id)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to verify this food order.' });
+    }
+
+    if (order.paymentStatus === 'Paid') {
+      return res.status(200).json({ success: true, alreadyPaid: true, order });
+    }
+
+    const { keySecret } = getRazorpayCredentials();
+    const isValid = verifyRazorpaySignature(
+      { razorpay_order_id, razorpay_payment_id, razorpay_signature },
+      keySecret
+    );
+
+    if (!isValid) {
+      db.updateFoodOrder(order.orderId, { paymentStatus: 'Failed' });
+      if (isMongoConnected()) {
+        try {
+          await FoodOrder.findOneAndUpdate({ orderId: order.orderId }, { $set: { paymentStatus: 'Failed' } });
+        } catch (_) {}
+      }
+      return res.status(400).json({
+        success: false,
+        message: 'Razorpay payment signature verification failed.',
+      });
+    }
+
+    const updatedOrder = db.updateFoodOrder(order.orderId, {
+      paymentStatus: 'Paid',
+      razorpayPaymentId: razorpay_payment_id,
+      razorpaySignature: razorpay_signature,
+    });
+
+    if (isMongoConnected()) {
+      try {
+        await FoodOrder.findOneAndUpdate(
+          { orderId: order.orderId },
+          {
+            $set: {
+              paymentStatus: 'Paid',
+              razorpayPaymentId: razorpay_payment_id,
+              razorpaySignature: razorpay_signature,
+            },
+          }
+        );
+      } catch (mongoErr) {
+        console.warn('[Food Orders] MongoDB verify update warning:', mongoErr.message);
+      }
+    }
+
+    res.status(200).json({ success: true, order: updatedOrder });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+  }
+});
+
+// POST /api/food/orders/room-bill
+router.post('/orders/room-bill', protect, async (req, res) => {
+  try {
+    const basePayload = await validateAndBuildOrderPayload(req);
+    const eligibility = checkRoomBillEligibility(req.user.id, basePayload.hotelId);
+    if (!eligibility.eligible) {
+      return res.status(403).json({ success: false, message: eligibility.reason });
+    }
+
+    const result = db.addFoodOrderToBookingRoomBill(eligibility.booking.id, {
+      ...basePayload,
+      roomNumber: basePayload.deliveryDetails?.roomNumber || eligibility.booking.room_name || '',
+    });
+
+    if (!result.duplicate && isMongoConnected()) {
+      try {
+        await FoodOrder.create(result.order);
+      } catch (mongoErr) {
+        console.warn('[Food Orders] MongoDB Room Bill save warning:', mongoErr.message);
+      }
+    }
+
+    res.status(result.duplicate ? 200 : 201).json({
+      success: true,
+      duplicate: result.duplicate,
+      order: result.order,
+      roomBill: result.booking
+        ? {
+            bookingId: result.booking.id,
+            bookingCode: result.booking.booking_code,
+            roomName: result.booking.room_name,
+            roomBillTotal: result.booking.room_bill_total || result.order.totalAmount,
+          }
+        : null,
+    });
+  } catch (error) {
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+  }
+});
+
 // POST /api/food/orders (Authenticated Customer Place Food Order)
 router.post('/orders', protect, async (req, res) => {
   try {
-    const {
-      hotelId: requestedHotelId,
-      items,
-      customerName,
-      customerPhone,
-      orderType = 'room_delivery',
-      deliveryDetails = {},
-      idempotencyKey = null,
-    } = req.body;
+    const paymentMethod = req.body?.paymentMethod || 'RAZORPAY';
+    const idempotencyKey = req.body?.idempotencyKey || null;
 
-    if (!Array.isArray(items) || items.length === 0) {
-      return res.status(400).json({ success: false, message: 'At least one food item is required.' });
-    }
-
-    const cleanName = String(customerName || req.user.name || '').trim();
-    const cleanPhone = String(customerPhone || req.user.phone || '').trim();
-    if (!cleanName || !cleanPhone) {
-      return res.status(400).json({ success: false, message: 'Customer name and mobile number are required.' });
-    }
-
-    if (!['room_delivery', 'pickup'].includes(orderType)) {
-      return res.status(400).json({ success: false, message: 'Invalid order type. Must be room_delivery or pickup.' });
-    }
-
-    // Prevent duplicate orders on double-tap via idempotencyKey
     if (idempotencyKey) {
       const existingLocal = db.findFoodOrderByIdempotencyKey(req.user.id, idempotencyKey);
       if (existingLocal) {
         return res.status(200).json({ success: true, duplicate: true, order: existingLocal });
       }
-      if (isMongoConnected()) {
-        const existingMongo = await FoodOrder.findOne({ customerId: String(req.user.id), idempotencyKey }).lean();
-        if (existingMongo) {
-          return res.status(200).json({ success: true, duplicate: true, order: existingMongo });
-        }
-      }
     }
 
-    // Validate each item against database price and availability
-    const validatedItems = [];
-    let resolvedHotelId = requestedHotelId ? String(requestedHotelId) : null;
-    let resolvedHotelName = null;
-    let subtotal = 0;
+    const basePayload = await validateAndBuildOrderPayload(req);
 
-    for (const entry of items) {
-      const foodId = String(entry.foodId || entry.id || entry._id || '');
-      const quantity = Math.floor(Number(entry.quantity) || 0);
-
-      if (!foodId || quantity < 1) {
-        return res.status(400).json({ success: false, message: 'Each item must have a valid foodId and quantity >= 1.' });
+    if (paymentMethod === 'ROOM_BILL') {
+      const eligibility = checkRoomBillEligibility(req.user.id, basePayload.hotelId);
+      if (!eligibility.eligible) {
+        return res.status(403).json({ success: false, message: eligibility.reason });
       }
-
-      const dbItem = await resolveAuthoritativeFoodItem(foodId);
-      if (!dbItem) {
-        return res.status(404).json({ success: false, message: `Food item "${foodId}" was not found.` });
+      const result = db.addFoodOrderToBookingRoomBill(eligibility.booking.id, {
+        ...basePayload,
+        roomNumber: basePayload.deliveryDetails?.roomNumber || eligibility.booking.room_name || '',
+      });
+      if (!result.duplicate && isMongoConnected()) {
+        try {
+          await FoodOrder.create(result.order);
+        } catch (_) {}
       }
-
-      if (dbItem.isAvailable === false) {
-        return res.status(400).json({ success: false, message: `"${dbItem.name}" is currently sold out / unavailable.` });
-      }
-
-      const itemHotelId = String(dbItem.hotel_id || dbItem.hotel?.id || dbItem.hotel?._id || '');
-      if (!itemHotelId) {
-        return res.status(400).json({ success: false, message: `"${dbItem.name}" is missing a hotel association.` });
-      }
-
-      if (!resolvedHotelId) {
-        resolvedHotelId = itemHotelId;
-      } else if (resolvedHotelId !== itemHotelId) {
-        return res.status(400).json({
-          success: false,
-          message: 'All food items in a single order must belong to the same hotel.',
-        });
-      }
-
-      if (!resolvedHotelName) {
-        const hotelObj = db.getHotelById(resolvedHotelId);
-        resolvedHotelName = hotelObj?.name || dbItem.hotelName || dbItem.hotel?.name || 'Partner Hotel';
-      }
-
-      const unitPrice = Number(dbItem.price);
-      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
-        return res.status(400).json({ success: false, message: `Invalid price configured for "${dbItem.name}".` });
-      }
-
-      const lineSubtotal = unitPrice * quantity;
-      subtotal += lineSubtotal;
-
-      validatedItems.push({
-        foodId: String(dbItem.id || dbItem._id),
-        name: dbItem.name,
-        price: unitPrice,
-        quantity,
-        subtotal: lineSubtotal,
-        isVegetarian: typeof dbItem.isVegetarian === 'boolean' ? dbItem.isVegetarian : true,
-        image: dbItem.image || dbItem.image_url || '',
+      return res.status(result.duplicate ? 200 : 201).json({
+        success: true,
+        duplicate: result.duplicate,
+        order: result.order,
       });
     }
 
-    const totalAmount = subtotal;
-    const orderId = `FD-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
-
     const orderPayload = {
-      orderId,
-      customerId: String(req.user.id),
-      customerName: cleanName,
-      customerPhone: cleanPhone,
-      hotelId: resolvedHotelId,
-      hotelName: resolvedHotelName || 'Partner Hotel',
-      items: validatedItems,
-      subtotal,
-      taxes: 0,
-      totalAmount,
-      orderStatus: 'Pending',
-      orderType,
-      deliveryDetails: {
-        roomNumber: String(deliveryDetails?.roomNumber || '').trim(),
-        notes: String(deliveryDetails?.notes || '').trim(),
-      },
-      idempotencyKey: idempotencyKey || null,
+      ...basePayload,
+      paymentMethod: 'RAZORPAY',
+      paymentStatus: 'Pending',
     };
 
     const savedLocal = db.createFoodOrder(orderPayload);
-
     if (isMongoConnected()) {
       try {
         await FoodOrder.create(orderPayload);
@@ -301,7 +685,7 @@ router.post('/orders', protect, async (req, res) => {
 
     res.status(201).json({ success: true, order: savedLocal });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
   }
 });
 
@@ -335,9 +719,228 @@ router.get('/orders/my', protect, async (req, res) => {
   }
 });
 
+// GET /api/food/orders/:orderId (Retrieve single food order / payment status for customer)
+router.get('/orders/:orderId', protect, async (req, res) => {
+  try {
+    let order = db.getFoodOrderById(req.params.orderId);
+    if (!order && isMongoConnected()) {
+      order = await FoodOrder.findOne({ orderId: req.params.orderId }).lean();
+    }
+    if (!order) {
+      return res.status(404).json({ success: false, message: 'Food order not found.' });
+    }
+    if (String(order.customerId) !== String(req.user.id)) {
+      return res.status(403).json({ success: false, message: 'Not authorized to view this food order.' });
+    }
+    res.status(200).json({ success: true, order });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // Admin Routes for their own hotel
 router.use(protect);
 router.use(restrictTo('hotel_admin', 'owner'));
+
+// GET /api/food/admin/banners
+router.get('/admin/banners', async (req, res) => {
+  try {
+    const hotels = getAuthorizedHotelsForUser(req.user);
+    if (!hotels.length) {
+      return res.status(404).json({ success: false, message: 'No hotel found for this admin' });
+    }
+    const hotelIds = new Set(hotels.map((h) => String(h.id)));
+    const banners = db
+      .getFoodBanners()
+      .filter((b) => hotelIds.has(String(b.hotelId)));
+    res.status(200).json({ success: true, count: banners.length, banners });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// POST /api/food/admin/banners
+router.post('/admin/banners', async (req, res) => {
+  try {
+    const hotels = getAuthorizedHotelsForUser(req.user);
+    if (!hotels.length) {
+      return res.status(404).json({ success: false, message: 'No hotel found for this admin' });
+    }
+
+    const targetHotelId = String(req.body.hotelId || req.body.hotel_id || hotels[0].id);
+    if (!hotels.some((h) => String(h.id) === targetHotelId)) {
+      return res.status(403).json({ success: false, message: 'Not authorized for this hotel' });
+    }
+
+    const image = String(req.body.image || req.body.image_url || '').trim();
+    if (!image) {
+      return res.status(400).json({ success: false, message: 'Banner image is required.' });
+    }
+
+    const created = db.createFoodBanner({
+      hotelId: targetHotelId,
+      title: req.body.title,
+      subtitle: req.body.subtitle,
+      image,
+      imagePublicId: req.body.imagePublicId || req.body.image_public_id || null,
+      offerText: req.body.offerText || req.body.offer_text,
+      ctaLabel: req.body.ctaLabel || req.body.cta_label,
+      displayOrder: req.body.displayOrder ?? req.body.sort_order ?? 0,
+      isActive: req.body.isActive ?? req.body.is_active ?? true,
+    });
+
+    if (isMongoConnected()) {
+      try {
+        await Banner.create({
+          id: created.id,
+          hotel_id: created.hotelId,
+          banner_type: 'food',
+          title: created.title,
+          subtitle: created.subtitle,
+          offer_text: created.offerText,
+          cta_label: created.ctaLabel,
+          image_url: created.image,
+          image_public_id: created.imagePublicId,
+          sort_order: created.displayOrder,
+          is_active: created.isActive,
+        });
+      } catch (mongoErr) {
+        console.warn('[Food Banners] MongoDB create warning:', mongoErr.message);
+      }
+    }
+
+    res.status(201).json({ success: true, banner: created });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+// PUT /api/food/admin/banners/:bannerId
+router.put('/admin/banners/:bannerId', async (req, res) => {
+  try {
+    const existing = db.getFoodBannerById(req.params.bannerId);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Food banner not found' });
+    }
+
+    const hotels = getAuthorizedHotelsForUser(req.user);
+    if (!hotels.some((h) => String(h.id) === String(existing.hotelId))) {
+      return res.status(403).json({ success: false, message: 'Not authorized to update this food banner' });
+    }
+
+    const updated = db.updateFoodBanner(req.params.bannerId, {
+      title: req.body.title,
+      subtitle: req.body.subtitle,
+      image: req.body.image ?? req.body.image_url,
+      imagePublicId: req.body.imagePublicId ?? req.body.image_public_id,
+      offerText: req.body.offerText ?? req.body.offer_text,
+      ctaLabel: req.body.ctaLabel ?? req.body.cta_label,
+      displayOrder: req.body.displayOrder ?? req.body.sort_order,
+      isActive: req.body.isActive ?? req.body.is_active,
+    });
+
+    if (isMongoConnected()) {
+      try {
+        await Banner.findOneAndUpdate(
+          { id: existing.id },
+          {
+            $set: {
+              title: updated.title,
+              subtitle: updated.subtitle,
+              offer_text: updated.offerText,
+              cta_label: updated.ctaLabel,
+              image_url: updated.image,
+              image_public_id: updated.imagePublicId,
+              sort_order: updated.displayOrder,
+              is_active: updated.isActive,
+            },
+          }
+        );
+      } catch (mongoErr) {
+        console.warn('[Food Banners] MongoDB update warning:', mongoErr.message);
+      }
+    }
+
+    res.status(200).json({ success: true, banner: updated });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+// DELETE /api/food/admin/banners/:bannerId
+router.delete('/admin/banners/:bannerId', async (req, res) => {
+  try {
+    const existing = db.getFoodBannerById(req.params.bannerId);
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Food banner not found' });
+    }
+
+    const hotels = getAuthorizedHotelsForUser(req.user);
+    if (!hotels.some((h) => String(h.id) === String(existing.hotelId))) {
+      return res.status(403).json({ success: false, message: 'Not authorized to delete this food banner' });
+    }
+
+    db.deleteFoodBanner(req.params.bannerId);
+
+    if (isMongoConnected()) {
+      try {
+        await Banner.deleteOne({ id: existing.id });
+      } catch (mongoErr) {
+        console.warn('[Food Banners] MongoDB delete warning:', mongoErr.message);
+      }
+    }
+
+    res.status(200).json({ success: true, data: {} });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+// Admin Routes for their own hotel - Food Items & Orders
+
+// GET /api/food/admin/room-billing
+router.get('/admin/room-billing', (req, res) => {
+  try {
+    const hotels = getAuthorizedHotelsForUser(req.user);
+    if (!hotels.length) {
+      return res.status(404).json({ success: false, message: 'No hotel found for this admin' });
+    }
+    const hotel = hotels[0];
+    res.status(200).json({
+      success: true,
+      hotel_id: hotel.id,
+      room_billing_enabled: hotel.room_billing_enabled !== false,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// PUT /api/food/admin/room-billing
+router.put('/admin/room-billing', (req, res) => {
+  try {
+    const hotels = getAuthorizedHotelsForUser(req.user);
+    if (!hotels.length) {
+      return res.status(404).json({ success: false, message: 'No hotel found for this admin' });
+    }
+    const enabled = Boolean(req.body.room_billing_enabled);
+    const targetId = req.body.hotel_id || hotels[0].id;
+    if (!hotels.some((h) => h.id === String(targetId))) {
+      return res.status(403).json({ success: false, message: 'Not authorized for this hotel' });
+    }
+    db.transaction((data) => {
+      const h = (data.hotels || []).find((x) => x.id === String(targetId));
+      if (h) h.room_billing_enabled = enabled;
+    });
+    res.status(200).json({
+      success: true,
+      hotel_id: targetId,
+      room_billing_enabled: enabled,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
 
 // GET /api/food/admin/orders (Incoming Food Orders for Hotel Admin's Hotel)
 router.get('/admin/orders', async (req, res) => {

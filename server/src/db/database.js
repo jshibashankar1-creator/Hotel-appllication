@@ -23,6 +23,7 @@ class RelationalDatabase {
       banners: [],
       food_items: [],
       food_orders: [],
+      food_banners: [],
       support_tickets: [],
       audit_logs: [],
       platform_settings: {
@@ -54,6 +55,7 @@ class RelationalDatabase {
           if (!Array.isArray(this.data.banners)) this.data.banners = [];
           if (!Array.isArray(this.data.food_items)) this.data.food_items = [];
           if (!Array.isArray(this.data.food_orders)) this.data.food_orders = [];
+          if (!Array.isArray(this.data.food_banners)) this.data.food_banners = [];
           if (!this.data.platform_settings) {
             this.data.platform_settings = {
               commission_rate: 15,
@@ -82,6 +84,7 @@ class RelationalDatabase {
           if (Array.isArray(this.data.hotels)) {
             this.data.hotels.forEach(h => {
               if (h.pickup_service_enabled === undefined) h.pickup_service_enabled = true;
+              if (h.room_billing_enabled === undefined) h.room_billing_enabled = true;
               if (!Array.isArray(h.pickup_locations) || h.pickup_locations.length === 0) {
                 h.pickup_locations = [
                   { id: `LOC-${h.id}-1`, name: 'Netaji Subhash Chandra Bose Int\'l Airport (CCU)', type: 'airport', address: 'Jessore Rd, Dum Dum, Kolkata', active: true },
@@ -396,6 +399,217 @@ class RelationalDatabase {
         updatedAt: new Date().toISOString(),
       };
       return data.food_orders[idx];
+    });
+  }
+
+  findFoodOrderByRazorpayOrderId(razorpayOrderId) {
+    if (!razorpayOrderId) return null;
+    this.load();
+    return (this.data.food_orders || []).find(
+      (o) => o.razorpayOrderId === razorpayOrderId
+    ) || null;
+  }
+
+  updateFoodOrder(orderId, updates) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_orders)) return null;
+      const idx = data.food_orders.findIndex(
+        (o) => o.orderId === orderId || o._id === orderId || o.id === orderId
+      );
+      if (idx === -1) return null;
+      data.food_orders[idx] = {
+        ...data.food_orders[idx],
+        ...updates,
+        updatedAt: new Date().toISOString(),
+      };
+      return data.food_orders[idx];
+    });
+  }
+
+  addFoodOrderToBookingRoomBill(bookingId, orderPayload) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_orders)) data.food_orders = [];
+
+      // Idempotency check inside the atomic transaction
+      if (orderPayload.idempotencyKey) {
+        const existing = data.food_orders.find(
+          (o) =>
+            String(o.customerId) === String(orderPayload.customerId) &&
+            o.idempotencyKey === orderPayload.idempotencyKey
+        );
+        if (existing) {
+          const existingBooking = (data.bookings || []).find((b) => b.id === existing.bookingId);
+          return {
+            duplicate: true,
+            order: existing,
+            booking: existingBooking || null,
+          };
+        }
+      }
+
+      const bIdx = (data.bookings || []).findIndex((b) => b.id === bookingId);
+      if (bIdx === -1) {
+        const err = new Error('Active hotel booking not found.');
+        err.statusCode = 404;
+        throw err;
+      }
+
+      const booking = data.bookings[bIdx];
+      if (String(booking.customer_id) !== String(orderPayload.customerId)) {
+        const err = new Error('You are not authorized to bill to this booking.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      if (String(booking.hotel_id) !== String(orderPayload.hotelId)) {
+        const err = new Error('Food order hotel does not match your active stay hotel.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      if (!['confirmed', 'checked_in'].includes(booking.booking_status)) {
+        const err = new Error(`Booking is ${booking.booking_status} and cannot accept room bill charges.`);
+        err.statusCode = 400;
+        throw err;
+      }
+
+      if (!booking.room_id) {
+        const err = new Error('No room is assigned to this booking.');
+        err.statusCode = 400;
+        throw err;
+      }
+
+      if (booking.room_bill_enabled === false) {
+        const err = new Error('Room billing is disabled for this booking.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      const hotel = (data.hotels || []).find((h) => h.id === booking.hotel_id);
+      if (!hotel || hotel.room_billing_enabled === false) {
+        const err = new Error('Room billing is disabled by this hotel.');
+        err.statusCode = 403;
+        throw err;
+      }
+
+      if (!Array.isArray(booking.room_bill_charges)) {
+        booking.room_bill_charges = [];
+      }
+
+      // Prevent duplicate room bill entry for the same orderId
+      const alreadyBilled = booking.room_bill_charges.some(
+        (c) => c.orderId === orderPayload.orderId
+      );
+      if (!alreadyBilled) {
+        const itemsSummary = (orderPayload.items || [])
+          .map((i) => `${i.quantity}x ${i.name}`)
+          .join(', ');
+        booking.room_bill_charges.push({
+          orderId: orderPayload.orderId,
+          amount: Number(orderPayload.totalAmount) || 0,
+          itemsSummary,
+          addedAt: new Date().toISOString(),
+        });
+        booking.room_bill_total = booking.room_bill_charges.reduce(
+          (sum, c) => sum + (Number(c.amount) || 0),
+          0
+        );
+      }
+
+      const now = new Date().toISOString();
+      const savedOrder = {
+        ...orderPayload,
+        id: orderPayload.orderId,
+        bookingId: booking.id,
+        bookingCode: booking.booking_code,
+        roomId: booking.room_id,
+        roomNumber: orderPayload.roomNumber || booking.room_name || '',
+        paymentMethod: 'ROOM_BILL',
+        paymentStatus: 'AddedToRoomBill',
+        createdAt: orderPayload.createdAt || now,
+        updatedAt: orderPayload.updatedAt || now,
+      };
+
+      data.food_orders.push(savedOrder);
+
+      return {
+        duplicate: false,
+        order: savedOrder,
+        booking,
+      };
+    });
+  }
+
+  getFoodBanners(hotelId = null) {
+    this.load();
+    const list = this.data.food_banners || [];
+    const filtered = hotelId ? list.filter((b) => String(b.hotelId) === String(hotelId)) : list;
+    return [...filtered].sort((a, b) => {
+      const diff = (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0);
+      if (diff !== 0) return diff;
+      return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+    });
+  }
+
+  getFoodBannerById(bannerId) {
+    this.load();
+    return (this.data.food_banners || []).find(
+      (b) => b.id === bannerId || b._id === bannerId
+    ) || null;
+  }
+
+  createFoodBanner(banner) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_banners)) data.food_banners = [];
+      const now = new Date().toISOString();
+      const newBanner = {
+        id: banner.id || `FBNR-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
+        hotelId: String(banner.hotelId),
+        title: String(banner.title || '').trim(),
+        subtitle: String(banner.subtitle || '').trim(),
+        image: String(banner.image || '').trim(),
+        imagePublicId: banner.imagePublicId || null,
+        offerText: String(banner.offerText || '').trim(),
+        ctaLabel: String(banner.ctaLabel || '').trim(),
+        displayOrder: Number(banner.displayOrder) || 0,
+        isActive: banner.isActive !== undefined ? Boolean(banner.isActive) : true,
+        createdAt: now,
+        updatedAt: now,
+      };
+      data.food_banners.push(newBanner);
+      return newBanner;
+    });
+  }
+
+  updateFoodBanner(bannerId, updates) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_banners)) return null;
+      const idx = data.food_banners.findIndex((b) => b.id === bannerId || b._id === bannerId);
+      if (idx === -1) return null;
+      const current = data.food_banners[idx];
+      const updated = {
+        ...current,
+        title: updates.title !== undefined ? String(updates.title).trim() : current.title,
+        subtitle: updates.subtitle !== undefined ? String(updates.subtitle).trim() : current.subtitle,
+        image: updates.image !== undefined ? String(updates.image).trim() : current.image,
+        imagePublicId: updates.imagePublicId !== undefined ? updates.imagePublicId : current.imagePublicId,
+        offerText: updates.offerText !== undefined ? String(updates.offerText).trim() : current.offerText,
+        ctaLabel: updates.ctaLabel !== undefined ? String(updates.ctaLabel).trim() : current.ctaLabel,
+        displayOrder: updates.displayOrder !== undefined ? Number(updates.displayOrder) : current.displayOrder,
+        isActive: updates.isActive !== undefined ? Boolean(updates.isActive) : current.isActive,
+        updatedAt: new Date().toISOString(),
+      };
+      data.food_banners[idx] = updated;
+      return updated;
+    });
+  }
+
+  deleteFoodBanner(bannerId) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_banners)) return false;
+      const before = data.food_banners.length;
+      data.food_banners = data.food_banners.filter((b) => b.id !== bannerId && b._id !== bannerId);
+      return data.food_banners.length < before;
     });
   }
 

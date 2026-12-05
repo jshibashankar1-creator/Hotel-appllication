@@ -28,6 +28,14 @@ const BookingSchema = new mongoose.Schema({
     default: 'confirmed',
     index: true
   },
+  room_bill_enabled: { type: Boolean, default: true },
+  room_bill_total: { type: Number, default: 0 },
+  room_bill_charges: [{
+    orderId: { type: String },
+    amount: { type: Number },
+    itemsSummary: { type: String },
+    addedAt: { type: Date, default: Date.now }
+  }],
   cancellation_reason: { type: String, default: null },
   pickup: {
     required: { type: Boolean, default: false },

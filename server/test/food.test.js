@@ -1,6 +1,7 @@
 import { test, describe, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import dotenv from 'dotenv';
 import path from 'node:path';
@@ -20,8 +21,12 @@ let baseUrl;
 let owner1Token;
 let owner2Token;
 let customerToken;
+let otherCustomerToken;
 const createdTestIds = [];
 const createdOrderIds = [];
+const createdBookingIds = [];
+const createdUserIds = [];
+const createdFoodBannerIds = [];
 
 before(async () => {
   await new Promise((resolve) => {
@@ -37,19 +42,44 @@ before(async () => {
   owner2Token = jwt.sign({ userId: 'USR-OWNER-2' }, JWT_SECRET, { expiresIn: '1h' });
   const cust = db.getUsers().find((u) => u.role === 'customer') || { id: 'USR-CUST-1' };
   customerToken = jwt.sign({ userId: cust.id }, JWT_SECRET, { expiresIn: '1h' });
+
+  // Create a dedicated test customer with no default bookings for clean isolation
+  const testCustId = `USR-TEST-FOOD-${Date.now()}`;
+  createdUserIds.push(testCustId);
+  db.transaction((data) => {
+    data.users.push({
+      id: testCustId,
+      name: 'Test Food Customer',
+      email: `${testCustId.toLowerCase()}@test.local`,
+      password: 'hashed',
+      role: 'customer',
+      status: 'active',
+      phone: '9998887776',
+    });
+  });
+  otherCustomerToken = jwt.sign({ userId: testCustId }, JWT_SECRET, { expiresIn: '1h' });
 });
 
 after(async () => {
   for (const id of createdTestIds) {
     db.deleteFoodItem(id);
   }
-  if (createdOrderIds.length > 0) {
-    db.transaction((data) => {
-      if (Array.isArray(data.food_orders)) {
-        data.food_orders = data.food_orders.filter((o) => !createdOrderIds.includes(o.orderId));
-      }
-    });
-  }
+  db.transaction((data) => {
+    if (createdOrderIds.length > 0 && Array.isArray(data.food_orders)) {
+      data.food_orders = data.food_orders.filter((o) => !createdOrderIds.includes(o.orderId));
+    }
+    if (createdBookingIds.length > 0 && Array.isArray(data.bookings)) {
+      data.bookings = data.bookings.filter((b) => !createdBookingIds.includes(b.id));
+    }
+    if (createdUserIds.length > 0 && Array.isArray(data.users)) {
+      data.users = data.users.filter((u) => !createdUserIds.includes(u.id));
+    }
+    if (createdFoodBannerIds.length > 0 && Array.isArray(data.food_banners)) {
+      data.food_banners = data.food_banners.filter((b) => !createdFoodBannerIds.includes(b.id));
+    }
+    const h1 = (data.hotels || []).find((h) => h.id === 'HTL-001');
+    if (h1) h1.room_billing_enabled = true;
+  });
   await new Promise((resolve) => {
     if (server) server.close(resolve);
     else resolve();
@@ -328,5 +358,340 @@ describe('HotelHub Food API Test Suite', () => {
     assert.strictEqual(statusRes.status, 200);
     const statusBody = await statusRes.json();
     assert.strictEqual(statusBody.order.orderStatus, 'Preparing');
+  });
+});
+
+describe('Food Payment & Room Bill Eligibility Suite (12 Cases)', () => {
+  function seedTestBooking({ customerId, hotelId, status = 'confirmed', roomId = 'RM-TEST-1', roomBillEnabled = true }) {
+    const id = `BKG-TEST-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    createdBookingIds.push(id);
+    const hotel = db.getHotelById(hotelId);
+    db.transaction((data) => {
+      data.bookings.push({
+        id,
+        booking_code: `HTL-${Math.floor(10000 + Math.random() * 89999)}`,
+        hotel_id: hotelId,
+        hotel_name: hotel?.name || hotelId,
+        room_id: roomId,
+        room_name: 'Room 204',
+        customer_id: customerId,
+        customer_name: 'Test Food Customer',
+        customer_email: 'test@test.local',
+        customer_phone: '9998887776',
+        check_in_date: '2026-12-05',
+        check_out_date: '2026-12-08',
+        nights: 3,
+        guests_count: 2,
+        base_amount: 6000,
+        tax_amount: 720,
+        total_amount: 6720,
+        commission_rate: 15,
+        commission_amount: 1008,
+        owner_payout: 5712,
+        payment_status: 'paid',
+        booking_status: status,
+        room_bill_enabled: roomBillEnabled,
+      });
+    });
+    return id;
+  }
+
+  test('1-8 & 10. Same-hotel Room Bill allowed, mismatches/cancelled/checked-out/disabled rejected, no duplicate room bill entries', async () => {
+    const testCustId = createdUserIds[0];
+    const htl1Food = db.getFoodItemsByHotel('HTL-001').find((f) => f.isAvailable !== false);
+    const htl2Food = db.getFoodItemsByHotel('HTL-002').find((f) => f.isAvailable !== false);
+    assert.ok(htl1Food && htl2Food);
+
+    // Case 3: No active booking -> Razorpay only
+    const noStayOpt = await fetch(`${baseUrl}/food/orders/payment-options?hotelId=HTL-001`, {
+      headers: { Authorization: `Bearer ${otherCustomerToken}` },
+    });
+    const noStayJson = await noStayOpt.json();
+    assert.strictEqual(noStayJson.roomBillEligible, false);
+    assert.deepStrictEqual(noStayJson.paymentMethods, ['RAZORPAY']);
+
+    // Case 4: Cancelled booking -> Razorpay only
+    const cancelledId = seedTestBooking({ customerId: testCustId, hotelId: 'HTL-001', status: 'cancelled' });
+    const cancOpt = await (await fetch(`${baseUrl}/food/orders/payment-options?hotelId=HTL-001`, {
+      headers: { Authorization: `Bearer ${otherCustomerToken}` },
+    })).json();
+    assert.strictEqual(cancOpt.roomBillEligible, false);
+
+    // Case 5: Checked-out booking -> Razorpay only
+    seedTestBooking({ customerId: testCustId, hotelId: 'HTL-001', status: 'checked_out' });
+    const coOpt = await (await fetch(`${baseUrl}/food/orders/payment-options?hotelId=HTL-001`, {
+      headers: { Authorization: `Bearer ${otherCustomerToken}` },
+    })).json();
+    assert.strictEqual(coOpt.roomBillEligible, false);
+
+    // Case 1: Active confirmed booking at HTL-001 -> Room Bill allowed for HTL-001
+    const activeBookingId = seedTestBooking({ customerId: testCustId, hotelId: 'HTL-001', status: 'confirmed' });
+    const sameHotelOpt = await (await fetch(`${baseUrl}/food/orders/payment-options?hotelId=HTL-001`, {
+      headers: { Authorization: `Bearer ${otherCustomerToken}` },
+    })).json();
+    assert.strictEqual(sameHotelOpt.roomBillEligible, true);
+    assert.deepStrictEqual(sameHotelOpt.paymentMethods, ['RAZORPAY', 'ROOM_BILL']);
+
+    // Case 2 & 8: Active stay at HTL-001, food from HTL-002 -> Razorpay only & Room Bill rejected (403)
+    const diffHotelOpt = await (await fetch(`${baseUrl}/food/orders/payment-options?hotelId=HTL-002`, {
+      headers: { Authorization: `Bearer ${otherCustomerToken}` },
+    })).json();
+    assert.strictEqual(diffHotelOpt.roomBillEligible, false);
+    assert.deepStrictEqual(diffHotelOpt.paymentMethods, ['RAZORPAY']);
+
+    const diffHotelBillRes = await fetch(`${baseUrl}/food/orders/room-bill`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${otherCustomerToken}` },
+      body: JSON.stringify({
+        hotelId: 'HTL-002',
+        customerName: 'Test Food Customer',
+        customerPhone: '9998887776',
+        items: [{ foodId: htl2Food.id, quantity: 1 }],
+      }),
+    });
+    assert.strictEqual(diffHotelBillRes.status, 403);
+
+    // Case 6: Hotel disables room billing -> Razorpay only & Room Bill rejected (403)
+    await fetch(`${baseUrl}/food/admin/room-billing`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({ room_billing_enabled: false }),
+    });
+    const disabledOpt = await (await fetch(`${baseUrl}/food/orders/payment-options?hotelId=HTL-001`, {
+      headers: { Authorization: `Bearer ${otherCustomerToken}` },
+    })).json();
+    assert.strictEqual(disabledOpt.roomBillEligible, false);
+    // Re-enable room billing
+    await fetch(`${baseUrl}/food/admin/room-billing`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({ room_billing_enabled: true }),
+    });
+
+    // Case 7: Customer cannot use another customer's booking (customerToken has no booking at HTL-001 if none seeded for them, or test direct check)
+    const otherCustAttempt = await fetch(`${baseUrl}/food/orders/room-bill`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${customerToken}` },
+      body: JSON.stringify({
+        hotelId: 'HTL-001',
+        bookingId: activeBookingId,
+        customerName: 'Other Customer',
+        customerPhone: '9998887776',
+        items: [{ foodId: htl1Food.id, quantity: 1 }],
+      }),
+    });
+    // customerToken only succeeds if customerToken owns its own active HTL-001 booking; never linked to activeBookingId
+    if (otherCustAttempt.status === 201) {
+      const b = await otherCustAttempt.json();
+      createdOrderIds.push(b.order.orderId);
+      assert.notStrictEqual(b.order.bookingId, activeBookingId, 'Must never bill to another customer booking');
+    }
+
+    // Case 9 & 10: Place Room Bill order (client sends tampered price=1) & duplicate idempotencyKey
+    const idem = `RB-IDEM-${Date.now()}`;
+    const rbPayload = {
+      hotelId: 'HTL-001',
+      customerName: 'Test Food Customer',
+      customerPhone: '9998887776',
+      orderType: 'room_delivery',
+      idempotencyKey: idem,
+      totalAmount: 1,
+      items: [{ foodId: htl1Food.id, quantity: 2, price: 1 }],
+    };
+    const rbRes1 = await fetch(`${baseUrl}/food/orders/room-bill`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${otherCustomerToken}` },
+      body: JSON.stringify(rbPayload),
+    });
+    assert.strictEqual(rbRes1.status, 201);
+    const rbJson1 = await rbRes1.json();
+    createdOrderIds.push(rbJson1.order.orderId);
+    assert.strictEqual(rbJson1.order.paymentMethod, 'ROOM_BILL');
+    assert.strictEqual(rbJson1.order.paymentStatus, 'AddedToRoomBill');
+    assert.strictEqual(rbJson1.order.totalAmount, Number(htl1Food.price) * 2);
+    assert.strictEqual(rbJson1.order.bookingId, activeBookingId);
+
+    // Duplicate call
+    const rbRes2 = await fetch(`${baseUrl}/food/orders/room-bill`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${otherCustomerToken}` },
+      body: JSON.stringify(rbPayload),
+    });
+    assert.strictEqual(rbRes2.status, 200);
+    const rbJson2 = await rbRes2.json();
+    assert.strictEqual(rbJson2.duplicate, true);
+    assert.strictEqual(rbJson2.order.orderId, rbJson1.order.orderId);
+
+    const updatedBooking = db.getBookingById(activeBookingId);
+    assert.strictEqual(updatedBooking.room_bill_charges.length, 1, 'No duplicate room bill entries');
+    assert.strictEqual(updatedBooking.room_bill_total, Number(htl1Food.price) * 2);
+
+    // Case 12: Hotel admin for HTL-002 cannot see HTL-001 orders
+    const owner2Orders = await (await fetch(`${baseUrl}/food/admin/orders`, {
+      headers: { Authorization: `Bearer ${owner2Token}` },
+    })).json();
+    assert.ok(!owner2Orders.orders.some((o) => o.orderId === rbJson1.order.orderId));
+  });
+
+  test('11. Razorpay payment verification success and failure', async () => {
+    const prevSecret = process.env.RAZORPAY_KEY_SECRET;
+    process.env.RAZORPAY_KEY_SECRET = 'test_rzp_secret_12345';
+    try {
+      const htl1Food = db.getFoodItemsByHotel('HTL-001').find((f) => f.isAvailable !== false);
+      const rzpOrderId = `order_test_${Date.now()}`;
+      const foodOrderId = `FD-RZP-${Date.now()}`;
+      createdOrderIds.push(foodOrderId);
+
+      db.createFoodOrder({
+        orderId: foodOrderId,
+        customerId: createdUserIds[0],
+        customerName: 'Test Food Customer',
+        customerPhone: '9998887776',
+        hotelId: 'HTL-001',
+        hotelName: 'Hotel Sea Hawk New Digha',
+        items: [{ foodId: htl1Food.id, name: htl1Food.name, price: htl1Food.price, quantity: 1, subtotal: htl1Food.price }],
+        subtotal: htl1Food.price,
+        taxes: 0,
+        totalAmount: htl1Food.price,
+        orderStatus: 'Pending',
+        orderType: 'pickup',
+        paymentMethod: 'RAZORPAY',
+        paymentStatus: 'Pending',
+        razorpayOrderId: rzpOrderId,
+      });
+
+      // Invalid signature -> 400 & Failed
+      const badRes = await fetch(`${baseUrl}/food/orders/razorpay/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${otherCustomerToken}` },
+        body: JSON.stringify({
+          foodOrderId,
+          razorpay_order_id: rzpOrderId,
+          razorpay_payment_id: 'pay_test_123',
+          razorpay_signature: 'invalid_signature',
+        }),
+      });
+      assert.strictEqual(badRes.status, 400);
+      assert.strictEqual(db.getFoodOrderById(foodOrderId).paymentStatus, 'Failed');
+
+      // Valid HMAC-SHA256 signature -> 200 & Paid
+      const payId = 'pay_test_valid_456';
+      const validSig = crypto
+        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET)
+        .update(`${rzpOrderId}|${payId}`)
+        .digest('hex');
+
+      const goodRes = await fetch(`${baseUrl}/food/orders/razorpay/verify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${otherCustomerToken}` },
+        body: JSON.stringify({
+          foodOrderId,
+          razorpay_order_id: rzpOrderId,
+          razorpay_payment_id: payId,
+          razorpay_signature: validSig,
+        }),
+      });
+      assert.strictEqual(goodRes.status, 200);
+      const goodJson = await goodRes.json();
+      assert.strictEqual(goodJson.order.paymentStatus, 'Paid');
+      assert.strictEqual(goodJson.order.razorpayPaymentId, payId);
+    } finally {
+      if (prevSecret === undefined) delete process.env.RAZORPAY_KEY_SECRET;
+      else process.env.RAZORPAY_KEY_SECRET = prevSecret;
+    }
+  });
+});
+
+describe('Hotel Admin Food Banner Suite', () => {
+  test('Admin CRUD, disable/enable, delete, and strict per-hotel isolation', async () => {
+    // 1. Create two banners for HTL-001
+    const b1Res = await fetch(`${baseUrl}/food/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({
+        hotelId: 'HTL-001',
+        title: 'Royal Biryani Special',
+        subtitle: 'Served hot with raita',
+        offerText: '10% OFF',
+        ctaLabel: 'Order Now',
+        displayOrder: 2,
+        isActive: true,
+        image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
+      }),
+    });
+    assert.strictEqual(b1Res.status, 201);
+    const b1 = (await b1Res.json()).banner;
+    createdFoodBannerIds.push(b1.id);
+
+    const b2Res = await fetch(`${baseUrl}/food/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({
+        hotelId: 'HTL-001',
+        title: 'Chef Seafood Platter',
+        subtitle: 'Fresh coastal catch',
+        offerText: 'FREE DESSERT',
+        ctaLabel: 'Try Now',
+        displayOrder: 1,
+        isActive: true,
+        image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=800&q=80',
+      }),
+    });
+    assert.strictEqual(b2Res.status, 201);
+    const b2 = (await b2Res.json()).banner;
+    createdFoodBannerIds.push(b2.id);
+
+    // 2. Public endpoint returns HTL-001 banners sorted by displayOrder (b2 then b1)
+    const pub1 = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-001`)).json();
+    assert.strictEqual(pub1.success, true);
+    const ids1 = pub1.banners.map((b) => b.id);
+    assert.ok(ids1.indexOf(b2.id) !== -1 && ids1.indexOf(b1.id) !== -1);
+    assert.ok(ids1.indexOf(b2.id) < ids1.indexOf(b1.id), 'Expected displayOrder sorting');
+
+    // 3. HTL-002 does NOT see HTL-001 banners
+    const pub2 = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-002`)).json();
+    assert.ok(!pub2.banners.some((b) => b.id === b1.id || b.id === b2.id));
+
+    // 4. Cross-hotel admin (owner2) blocked (403)
+    const crossEdit = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner2Token}` },
+      body: JSON.stringify({ title: 'Hacked' }),
+    });
+    assert.strictEqual(crossEdit.status, 403);
+
+    // 5. Edit & disable b1
+    const editRes = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({ title: 'Updated Biryani Banner', isActive: false }),
+    });
+    assert.strictEqual(editRes.status, 200);
+    assert.strictEqual((await editRes.json()).banner.title, 'Updated Biryani Banner');
+
+    // Disabled banner disappears from public API
+    const pubAfterDisable = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-001`)).json();
+    assert.ok(!pubAfterDisable.banners.some((b) => b.id === b1.id));
+
+    // Still visible in admin list
+    const adminList = await (await fetch(`${baseUrl}/food/admin/banners`, {
+      headers: { Authorization: `Bearer ${owner1Token}` },
+    })).json();
+    assert.ok(adminList.banners.some((b) => b.id === b1.id && b.isActive === false));
+
+    // 6. Delete b1 & b2
+    const del1 = await fetch(`${baseUrl}/food/admin/banners/${b1.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${owner1Token}` },
+    });
+    assert.strictEqual(del1.status, 200);
+    const del2 = await fetch(`${baseUrl}/food/admin/banners/${b2.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${owner1Token}` },
+    });
+    assert.strictEqual(del2.status, 200);
+
+    const pubAfterDel = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-001`)).json();
+    assert.ok(!pubAfterDel.banners.some((b) => b.id === b1.id || b.id === b2.id));
   });
 });

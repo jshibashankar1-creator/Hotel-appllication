@@ -20,6 +20,7 @@ const HotelSchema = new mongoose.Schema({
   gallery: [{ type: String }],
   amenities: [{ type: String }],
   pickup_service_enabled: { type: Boolean, default: true },
+  room_billing_enabled: { type: Boolean, default: true },
   pickup_locations: [{
     id: { type: String, required: true },
     name: { type: String, required: true },

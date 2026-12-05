@@ -79,6 +79,48 @@ const foodOrderSchema = new mongoose.Schema(
       enum: ['room_delivery', 'pickup'],
       default: 'room_delivery',
     },
+    paymentMethod: {
+      type: String,
+      enum: ['RAZORPAY', 'ROOM_BILL'],
+      default: 'RAZORPAY',
+      index: true,
+    },
+    paymentStatus: {
+      type: String,
+      enum: ['Pending', 'Paid', 'Failed', 'AddedToRoomBill', 'Refunded'],
+      default: 'Pending',
+      index: true,
+    },
+    razorpayOrderId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    razorpayPaymentId: {
+      type: String,
+      default: null,
+    },
+    razorpaySignature: {
+      type: String,
+      default: null,
+    },
+    bookingId: {
+      type: String,
+      default: null,
+      index: true,
+    },
+    bookingCode: {
+      type: String,
+      default: null,
+    },
+    roomId: {
+      type: String,
+      default: null,
+    },
+    roomNumber: {
+      type: String,
+      default: '',
+    },
     deliveryDetails: {
       roomNumber: { type: String, default: '' },
       notes: { type: String, default: '' },

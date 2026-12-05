@@ -22,6 +22,15 @@ import FoodBannerCarousel from './FoodBannerCarousel';
 const { width } = Dimensions.get('window');
 const FOOD_ORANGE = '#FF6A00';
 
+function getFoodHotelId(food) {
+  const hotel = food?.hotel;
+  const hotelReference = hotel && typeof hotel === 'object'
+    ? hotel.id || hotel._id || hotel.hotelId || hotel.hotel_id
+    : hotel;
+  const hotelId = food?.hotelId || food?.hotel_id || hotelReference;
+  return hotelId == null ? '' : String(hotelId).trim();
+}
+
 export default function FoodDetailsModal({
   visible,
   onClose,
@@ -66,10 +75,31 @@ export default function FoodDetailsModal({
     }
   }, [visible, food]);
 
-  const foodHotelId = food ? String(food.hotel_id || food.hotel?.id || food.hotel?._id || food.hotel || '') : '';
+  const foodHotelId = getFoodHotelId(food);
 
   useEffect(() => {
-    if (!visible || !foodHotelId) return;
+    if (!visible || !food || !__DEV__) return;
+    console.log('[FoodDetails] Opening food details:', {
+      foodId: food.id || food._id || food.food_id || null,
+      hotelId: foodHotelId || null,
+      hotelIdFields: {
+        hotelId: food.hotelId || null,
+        hotel_id: food.hotel_id || null,
+        hotel: food.hotel || null,
+      },
+    });
+  }, [visible, food, foodHotelId]);
+
+  useEffect(() => {
+    if (!visible || !food) return;
+    if (!foodHotelId) {
+      setHotelBanners([]);
+      if (__DEV__) {
+        console.warn('[FoodDetails] Food banners not requested: selected food has no hotelId, hotel_id, or hotel reference.');
+      }
+      return;
+    }
+
     if (bannerCacheRef.current[foodHotelId]) {
       setHotelBanners(bannerCacheRef.current[foodHotelId]);
     } else {
@@ -81,13 +111,19 @@ export default function FoodDetailsModal({
       .getFoodBanners(foodHotelId, { signal: controller.signal })
       .then((res) => {
         if (controller.signal.aborted) return;
-        const list = Array.isArray(res?.banners) ? res.banners : [];
+        if (!Array.isArray(res?.banners)) {
+          throw new Error('Food banner API response did not contain a banners array.');
+        }
+        const list = res.banners;
         bannerCacheRef.current[foodHotelId] = list;
         setHotelBanners(list);
+        if (__DEV__ && list.length === 0) {
+          console.info(`[FoodDetails] No banners returned for hotel ${foodHotelId}; carousel will be hidden.`);
+        }
       })
       .catch((err) => {
         if (err.name === 'AbortError' || err.isCancelled || controller.signal.aborted) return;
-        console.warn('[FoodDetails] Could not load food banners:', err.message);
+        console.warn(`[FoodDetails] Could not load food banners for hotel ${foodHotelId}:`, err.message);
       });
 
     return () => controller.abort();

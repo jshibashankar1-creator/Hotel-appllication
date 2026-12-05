@@ -92,6 +92,10 @@ class MobileApiService {
 
     try {
       const url = `${BASE_URL}${endpoint}`;
+      const isFoodBannerRequest = endpoint.startsWith('/food/banners');
+      if (__DEV__ && isFoodBannerRequest) {
+        console.log('[FoodBannerCarousel] Requesting banner API:', url);
+      }
       const res = await fetch(url, {
         ...fetchOptions,
         headers,
@@ -109,6 +113,11 @@ class MobileApiService {
         } catch (_) {
           data = { message: text };
         }
+      }
+
+      if (__DEV__ && isFoodBannerRequest) {
+        const bannerCount = Array.isArray(data?.banners) ? data.banners.length : 'unavailable';
+        console.log(`[FoodBannerCarousel] Banner API HTTP ${res.status}; response count: ${bannerCount}`);
       }
 
       if (!res.ok) {

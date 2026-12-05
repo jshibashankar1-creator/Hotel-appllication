@@ -15,6 +15,11 @@ const FOOD_ORANGE = '#FF6A00';
 const BANNER_WIDTH = Math.min(width - 40, 520);
 const BANNER_HEIGHT = Math.min(Math.round(BANNER_WIDTH * 0.4), 148);
 
+function getBannerImage(banner) {
+  const image = banner?.image || banner?.image_url || banner?.imageUrl;
+  return typeof image === 'string' ? image.trim() : '';
+}
+
 export default function FoodBannerCarousel({ banners = [], isActive = true, onBannerPress }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [appStateVisible, setAppStateVisible] = useState(AppState.currentState === 'active');
@@ -27,9 +32,40 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
   const activeBanners = useMemo(() => {
     if (!Array.isArray(banners)) return [];
     return banners
-      .filter((b) => b && b.isActive !== false && b.isPublished !== false && (b.image || b.image_url))
-      .sort((a, b) => (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0));
+      .filter((b) => (
+        b &&
+        b.isActive !== false &&
+        b.is_active !== false &&
+        b.isPublished !== false &&
+        b.is_published !== false &&
+        getBannerImage(b)
+      ))
+      .sort((a, b) => (
+        (Number(a.displayOrder ?? a.display_order ?? a.sort_order) || 0) -
+        (Number(b.displayOrder ?? b.display_order ?? b.sort_order) || 0)
+      ));
   }, [banners]);
+
+  useEffect(() => {
+    if (__DEV__) {
+      console.log('[FoodBannerCarousel] mounted');
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!__DEV__) return;
+    console.log('[FoodBannerCarousel] render data:', {
+      receivedCount: Array.isArray(banners) ? banners.length : 0,
+      activeCount: activeBanners.length,
+    });
+    if (isActive && activeBanners.length === 0) {
+      console.warn(
+        `[FoodBannerCarousel] hidden: ${!Array.isArray(banners) || banners.length === 0
+          ? 'no banner data is currently available to render'
+          : 'no banners are active, published, and have a valid image URL'}.`
+      );
+    }
+  }, [banners, activeBanners.length, isActive]);
 
   useEffect(() => {
     indexRef.current = 0;
@@ -85,7 +121,7 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
 
   const renderItem = ({ item, index }) => {
     const key = String(item.id || item._id || index);
-    const uri = item.image || item.image_url;
+    const uri = getBannerImage(item);
     if (!uri || failedIds[key]) return null;
 
     return (
@@ -140,6 +176,7 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
         data={activeBanners}
         keyExtractor={(item, idx) => String(item.id || item._id || idx)}
         renderItem={renderItem}
+        style={{ height: BANNER_HEIGHT, width: '100%' }}
         horizontal
         pagingEnabled
         snapToInterval={BANNER_WIDTH}
@@ -173,6 +210,8 @@ export default function FoodBannerCarousel({ banners = [], isActive = true, onBa
 
 const styles = StyleSheet.create({
   wrapper: {
+    width: BANNER_WIDTH,
+    minHeight: BANNER_HEIGHT,
     marginBottom: 16,
     alignItems: 'center',
   },

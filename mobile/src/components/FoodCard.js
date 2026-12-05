@@ -49,8 +49,8 @@ export default function FoodCard({
             onError={() => setImgError(true)}
           />
         ) : (
-          <View style={[styles.image, styles.placeholder, { backgroundColor: isDark ? '#0F172A' : '#F1F5F9' }]}>
-            <Ionicons name="restaurant-outline" size={32} color="#007A8C" />
+          <View style={[styles.image, styles.placeholder, { backgroundColor: isDark ? '#0F172A' : '#FFF7ED' }]}>
+            <Ionicons name="restaurant-outline" size={32} color="#FF6A00" />
           </View>
         )}
 
@@ -87,7 +87,7 @@ export default function FoodCard({
 
         {hotelName ? (
           <View style={styles.hotelRow}>
-            <Ionicons name="business-outline" size={12} color="#007A8C" style={{ marginRight: 4 }} />
+            <Ionicons name="business-outline" size={12} color="#FF6A00" style={{ marginRight: 4 }} />
             <Text style={styles.hotelName} numberOfLines={1}>
               {hotelName}
             </Text>
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   hotelName: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#007A8C',
+    color: '#FF6A00',
     flex: 1,
   },
   category: {
@@ -268,15 +268,15 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   orderHint: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   addButton: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   stepper: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 10,

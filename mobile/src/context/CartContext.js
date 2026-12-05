@@ -15,6 +15,14 @@ export function getFoodHotelName(item) {
   return item?.hotel?.name || item?.hotelName || 'Partner Hotel';
 }
 
+export function getEntryUnitPrice(entry) {
+  const base = Number(entry?.item?.price) || 0;
+  const addonsSum = Array.isArray(entry?.selectedAddons)
+    ? entry.selectedAddons.reduce((s, a) => s + (Number(a?.price) || 0), 0)
+    : 0;
+  return base + addonsSum;
+}
+
 export function CartProvider({ children }) {
   const [cart, setCart] = useState([]);
 
@@ -22,19 +30,23 @@ export function CartProvider({ children }) {
     (item) => {
       const id = getFoodId(item);
       if (!id) return 0;
-      const found = cart.find((entry) => getFoodId(entry.item) === id);
-      return found ? found.quantity : 0;
+      return cart
+        .filter((entry) => getFoodId(entry.item) === id)
+        .reduce((sum, entry) => sum + entry.quantity, 0);
     },
     [cart]
   );
 
   const addToCart = useCallback(
-    (item) => {
+    (item, qtyToAdd = 1, options = {}) => {
       const id = getFoodId(item);
+      const safeQty = Math.max(1, Number(qtyToAdd) || 1);
       if (!id || item?.isAvailable === false) return { ok: false };
 
       const newHotelId = getFoodHotelId(item);
       const newHotelName = getFoodHotelName(item);
+      const selectedAddons = Array.isArray(options?.selectedAddons) ? options.selectedAddons : [];
+      const specialInstructions = String(options?.specialInstructions || '').trim();
 
       if (cart.length > 0) {
         const existingHotelId = getFoodHotelId(cart[0].item);
@@ -48,7 +60,8 @@ export function CartProvider({ children }) {
               {
                 text: 'Clear & Add',
                 style: 'destructive',
-                onPress: () => setCart([{ item, quantity: 1 }]),
+                onPress: () =>
+                  setCart([{ item, quantity: safeQty, selectedAddons, specialInstructions }]),
               },
             ]
           );
@@ -60,10 +73,17 @@ export function CartProvider({ children }) {
         const existingIndex = prev.findIndex((entry) => getFoodId(entry.item) === id);
         if (existingIndex !== -1) {
           return prev.map((entry, idx) =>
-            idx === existingIndex ? { ...entry, quantity: entry.quantity + 1 } : entry
+            idx === existingIndex
+              ? {
+                  ...entry,
+                  quantity: entry.quantity + safeQty,
+                  selectedAddons: selectedAddons.length > 0 ? selectedAddons : (entry.selectedAddons || []),
+                  specialInstructions: specialInstructions || entry.specialInstructions || '',
+                }
+              : entry
           );
         }
-        return [...prev, { item, quantity: 1 }];
+        return [...prev, { item, quantity: safeQty, selectedAddons, specialInstructions }];
       });
 
       return { ok: true };
@@ -85,6 +105,12 @@ export function CartProvider({ children }) {
     );
   }, []);
 
+  const removeFromCart = useCallback((item) => {
+    const id = getFoodId(item);
+    if (!id) return;
+    setCart((prev) => prev.filter((entry) => getFoodId(entry.item) !== id));
+  }, []);
+
   const clearCart = useCallback(() => {
     setCart([]);
   }, []);
@@ -95,7 +121,7 @@ export function CartProvider({ children }) {
   );
 
   const cartTotal = useMemo(
-    () => cart.reduce((sum, entry) => sum + (Number(entry.item?.price) || 0) * entry.quantity, 0),
+    () => cart.reduce((sum, entry) => sum + getEntryUnitPrice(entry) * entry.quantity, 0),
     [cart]
   );
 
@@ -110,9 +136,10 @@ export function CartProvider({ children }) {
       getCartQuantity,
       addToCart,
       updateCartQuantity,
+      removeFromCart,
       clearCart,
     }),
-    [cart, cartCount, cartTotal, cartHotelName, getCartQuantity, addToCart, updateCartQuantity, clearCart]
+    [cart, cartCount, cartTotal, cartHotelName, getCartQuantity, addToCart, updateCartQuantity, removeFromCart, clearCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

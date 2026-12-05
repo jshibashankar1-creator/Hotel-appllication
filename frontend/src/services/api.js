@@ -1153,6 +1153,41 @@ class ApiService {
       body: JSON.stringify({ orderStatus })
     });
   }
+
+  async getRoomBillingSetting() {
+    return this.request('/food/admin/room-billing');
+  }
+
+  async updateRoomBillingSetting(room_billing_enabled, hotel_id = null) {
+    return this.request('/food/admin/room-billing', {
+      method: 'PUT',
+      body: JSON.stringify({ room_billing_enabled, hotel_id })
+    });
+  }
+
+  async getMyFoodBanners() {
+    return this.request('/food/admin/banners');
+  }
+
+  async createFoodBanner(payload) {
+    return this.request('/food/admin/banners', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async updateFoodBanner(bannerId, payload) {
+    return this.request(`/food/admin/banners/${bannerId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async deleteFoodBanner(bannerId) {
+    return this.request(`/food/admin/banners/${bannerId}`, {
+      method: 'DELETE'
+    });
+  }
 }
 
 export const api = new ApiService();

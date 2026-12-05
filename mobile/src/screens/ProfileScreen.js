@@ -245,7 +245,7 @@ export default function ProfileScreen({ navigation }) {
       title: 'Exclusive VIP Offers',
       subtitle: 'Personalized stays & discounts',
       iconName: 'pricetag-outline',
-      action: () => navigation.navigate('Deals'),
+      action: () => navigation.navigate('Offers'),
     },
     {
       id: 'support',

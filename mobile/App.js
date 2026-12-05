@@ -82,7 +82,7 @@ function MainTabNavigator() {
       <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'Home' }} />
       <Tab.Screen name="Explore" component={SearchScreen} options={{ title: 'Explore' }} />
       <Tab.Screen name="Bookings" component={MyBookingsScreen} options={{ title: 'Bookings' }} />
-      <Tab.Screen name="Deals" component={OffersScreen} options={{ title: 'Orders' }} />
+      <Tab.Screen name="Deals" component={MyFoodOrdersScreen} options={{ title: 'Orders' }} />
       <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
     </Tab.Navigator>
   );
@@ -211,6 +211,11 @@ function AppContent() {
           name="Wishlist"
           component={WishlistScreen}
           options={{ title: 'Saved Luxury Stays' }}
+        />
+        <Stack.Screen
+          name="Offers"
+          component={OffersScreen}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="FoodCheckout"

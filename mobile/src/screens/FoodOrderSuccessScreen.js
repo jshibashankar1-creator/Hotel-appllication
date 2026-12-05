@@ -15,6 +15,7 @@ import { useTheme } from '../theme/ThemeProvider';
 export default function FoodOrderSuccessScreen({ route, navigation }) {
   const { isDark } = useTheme();
   const order = route.params?.order || {};
+  const isRoomBill = order.paymentMethod === 'ROOM_BILL';
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
@@ -29,7 +30,9 @@ export default function FoodOrderSuccessScreen({ route, navigation }) {
           Order Placed!
         </Text>
         <Text style={styles.subtitle}>
-          Your order has been sent to {order.hotelName || 'the hotel kitchen'}.
+          {isRoomBill
+            ? `Added to your hotel room bill at ${order.hotelName || 'your stay hotel'}. Payment is due at hotel checkout.`
+            : `Your order has been sent to ${order.hotelName || 'the hotel kitchen'}.`}
         </Text>
 
         <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
@@ -40,11 +43,31 @@ export default function FoodOrderSuccessScreen({ route, navigation }) {
             </Text>
           </View>
           <View style={styles.detailRow}>
-            <Text style={styles.detailLabel}>Status</Text>
+            <Text style={styles.detailLabel}>Order Status</Text>
             <View style={styles.statusPill}>
               <Text style={styles.statusText}>{order.orderStatus || 'Pending'}</Text>
             </View>
           </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Payment Method</Text>
+            <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              {isRoomBill ? 'Add to Room Bill' : 'Razorpay Online'}
+            </Text>
+          </View>
+          <View style={styles.detailRow}>
+            <Text style={styles.detailLabel}>Payment Status</Text>
+            <Text style={[styles.detailValue, { color: order.paymentStatus === 'Paid' ? '#16A34A' : '#007A8C' }]}>
+              {order.paymentStatus || 'Pending'}
+            </Text>
+          </View>
+          {isRoomBill && order.bookingCode ? (
+            <View style={styles.detailRow}>
+              <Text style={styles.detailLabel}>Linked Stay</Text>
+              <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                {order.bookingCode}{order.roomNumber ? ` · ${order.roomNumber}` : ''}
+              </Text>
+            </View>
+          ) : null}
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Order Type</Text>
             <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
@@ -133,10 +156,10 @@ const styles = StyleSheet.create({
   },
   statusText: { fontSize: 12, fontWeight: '800', color: '#B45309' },
   totalLabel: { fontSize: 15, fontWeight: '800' },
-  totalValue: { fontSize: 20, fontWeight: '800', color: '#007A8C' },
+  totalValue: { fontSize: 20, fontWeight: '800', color: '#FF6A00' },
   primaryButton: {
     width: '100%',
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',

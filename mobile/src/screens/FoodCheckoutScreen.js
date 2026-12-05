@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -28,6 +28,14 @@ export default function FoodCheckoutScreen({ navigation }) {
   const [orderType, setOrderType] = useState('room_delivery'); // 'room_delivery' | 'pickup'
   const [roomNumber, setRoomNumber] = useState('');
   const [notes, setNotes] = useState('');
+
+  // Payment method state: 'RAZORPAY' | 'ROOM_BILL'
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState('RAZORPAY');
+  const [checkingEligibility, setCheckingEligibility] = useState(false);
+  const [roomBillEligible, setRoomBillEligible] = useState(false);
+  const [eligibilityReason, setEligibilityReason] = useState(null);
+  const [activeStay, setActiveStay] = useState(null);
+
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -36,6 +44,141 @@ export default function FoodCheckoutScreen({ navigation }) {
 
   const hotelId = cart.length > 0 ? getFoodHotelId(cart[0].item) : null;
   const hotelName = cartHotelName || 'Partner Hotel';
+
+  const checkPaymentOptions = useCallback(async () => {
+    if (!hotelId || !mobileApi.token) {
+      setRoomBillEligible(false);
+      setActiveStay(null);
+      setSelectedPaymentMethod('RAZORPAY');
+      return;
+    }
+
+    try {
+      setCheckingEligibility(true);
+      const res = await mobileApi.getFoodPaymentOptions(hotelId);
+      if (res && res.success) {
+        const eligible = Boolean(res.roomBillEligible);
+        setRoomBillEligible(eligible);
+        setEligibilityReason(res.reason || null);
+        setActiveStay(res.activeStay || null);
+        if (!eligible) {
+          setSelectedPaymentMethod('RAZORPAY');
+        } else if (res.activeStay?.roomName && !roomNumber) {
+          setRoomNumber(res.activeStay.roomName);
+        }
+      }
+    } catch (err) {
+      console.warn('[FoodCheckout] Payment eligibility check failed:', err.message);
+      setRoomBillEligible(false);
+      setSelectedPaymentMethod('RAZORPAY');
+    } finally {
+      setCheckingEligibility(false);
+    }
+  }, [hotelId]);
+
+  useEffect(() => {
+    checkPaymentOptions();
+    const unsubscribe = navigation.addListener('focus', () => {
+      checkPaymentOptions();
+    });
+    return unsubscribe;
+  }, [navigation, checkPaymentOptions]);
+
+  const openRazorpayCheckout = async (orderRes, trimmedName, trimmedPhone) => {
+    if (!orderRes?.key_id || !orderRes?.order_id) {
+      throw new Error('Razorpay payment gateway is not configured on the server.');
+    }
+
+    const rzpOptions = {
+      description: `Food Order at ${hotelName}`,
+      currency: orderRes.currency || 'INR',
+      key: orderRes.key_id,
+      amount: orderRes.amount_paise || Math.round(cartTotal * 100),
+      name: 'Bengal Stay · HotelHub',
+      order_id: orderRes.order_id,
+      prefill: {
+        email: currentUser.email || 'guest@bengalstay.com',
+        contact: trimmedPhone,
+        name: trimmedName,
+      },
+      theme: { color: '#007A8C' },
+    };
+
+    const verifyAndComplete = async (rzpResponse) => {
+      try {
+        setSubmitting(true);
+        const verifyRes = await mobileApi.verifyFoodRazorpayPayment({
+          razorpay_order_id: rzpResponse.razorpay_order_id,
+          razorpay_payment_id: rzpResponse.razorpay_payment_id,
+          razorpay_signature: rzpResponse.razorpay_signature,
+          foodOrderId: orderRes.foodOrderId,
+        });
+        if (verifyRes && verifyRes.success && verifyRes.order) {
+          clearCart();
+          navigation.replace('FoodOrderSuccess', { order: verifyRes.order });
+        } else {
+          throw new Error(verifyRes?.message || 'Payment verification failed.');
+        }
+      } catch (verErr) {
+        const msg = verErr.status ? `HTTP ${verErr.status}: ${verErr.message}` : verErr.message;
+        setErrorMsg(msg || 'Payment verification failed.');
+      } finally {
+        setSubmitting(false);
+      }
+    };
+
+    if (Platform.OS === 'web') {
+      await new Promise((resolve, reject) => {
+        if (window.Razorpay) return resolve();
+        const script = document.createElement('script');
+        script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+        script.onload = () => (window.Razorpay ? resolve() : reject(new Error('Razorpay SDK unavailable.')));
+        script.onerror = () => reject(new Error('Failed to load Razorpay SDK.'));
+        document.body.appendChild(script);
+      });
+
+      const rzp = new window.Razorpay({
+        ...rzpOptions,
+        handler: verifyAndComplete,
+        modal: {
+          ondismiss: () => {
+            setErrorMsg('Payment was cancelled. You can retry whenever ready.');
+            setSubmitting(false);
+          },
+        },
+      });
+      rzp.on('payment.failed', (resp) => {
+        setErrorMsg(resp.error?.description || 'Razorpay payment failed. Please try again.');
+        setSubmitting(false);
+      });
+      rzp.open();
+      return;
+    }
+
+    let RazorpayCheckout;
+    try {
+      RazorpayCheckout = require('react-native-razorpay').default || require('react-native-razorpay');
+    } catch {
+      throw new Error('Native Razorpay module is unavailable in this build.');
+    }
+
+    if (!RazorpayCheckout || typeof RazorpayCheckout.open !== 'function') {
+      throw new Error('Razorpay checkout is not available on this device.');
+    }
+
+    try {
+      const rzpResponse = await RazorpayCheckout.open(rzpOptions);
+      await verifyAndComplete(rzpResponse);
+    } catch (rzpErr) {
+      const cancelled = rzpErr?.code === 0 || String(rzpErr?.description || rzpErr?.message || '').toLowerCase().includes('cancel');
+      setErrorMsg(
+        cancelled
+          ? 'Payment was cancelled. Your order was not charged.'
+          : (rzpErr?.description || rzpErr?.message || 'Razorpay payment failed. Please retry.')
+      );
+      setSubmitting(false);
+    }
+  };
 
   const handlePlaceOrder = async () => {
     if (submitting) return;
@@ -68,37 +211,55 @@ export default function FoodCheckoutScreen({ navigation }) {
       return;
     }
 
+    const basePayload = {
+      hotelId,
+      customerName: trimmedName,
+      customerPhone: trimmedPhone,
+      orderType,
+      deliveryDetails: {
+        roomNumber: orderType === 'room_delivery' ? roomNumber.trim() : '',
+        notes: notes.trim(),
+      },
+      items: cart.map(({ item, quantity }) => ({
+        foodId: getFoodId(item),
+        quantity,
+      })),
+      idempotencyKey: idempotencyKeyRef.current,
+    };
+
     try {
       setSubmitting(true);
       setErrorMsg(null);
 
-      const payload = {
-        hotelId,
-        customerName: trimmedName,
-        customerPhone: trimmedPhone,
-        orderType,
-        deliveryDetails: {
-          roomNumber: orderType === 'room_delivery' ? roomNumber.trim() : '',
-          notes: notes.trim(),
-        },
-        items: cart.map(({ item, quantity }) => ({
-          foodId: getFoodId(item),
-          quantity,
-        })),
-        idempotencyKey: idempotencyKeyRef.current,
-      };
-
-      const res = await mobileApi.placeFoodOrder(payload);
-      if (res && res.success && res.order) {
-        clearCart();
-        navigation.replace('FoodOrderSuccess', { order: res.order });
-      } else {
-        throw new Error(res?.message || 'Unable to place food order.');
+      if (selectedPaymentMethod === 'ROOM_BILL') {
+        const res = await mobileApi.placeFoodRoomBillOrder(basePayload);
+        if (res && res.success && res.order) {
+          clearCart();
+          navigation.replace('FoodOrderSuccess', {
+            order: res.order,
+            roomBill: res.roomBill,
+          });
+        } else {
+          throw new Error(res?.message || 'Unable to add food order to room bill.');
+        }
+        return;
       }
+
+      // RAZORPAY flow
+      const orderRes = await mobileApi.createFoodRazorpayOrder(basePayload);
+      if (orderRes && orderRes.alreadyPaid && orderRes.order) {
+        clearCart();
+        navigation.replace('FoodOrderSuccess', { order: orderRes.order });
+        return;
+      }
+      if (!orderRes || !orderRes.success) {
+        throw new Error(orderRes?.message || 'Failed to initialize Razorpay order.');
+      }
+
+      await openRazorpayCheckout(orderRes, trimmedName, trimmedPhone);
     } catch (err) {
       const msg = err.status ? `HTTP ${err.status}: ${err.message}` : (err.message || 'Network error while placing order.');
       setErrorMsg(msg);
-    } finally {
       setSubmitting(false);
     }
   };
@@ -139,7 +300,7 @@ export default function FoodCheckoutScreen({ navigation }) {
               <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
                 <View style={styles.hotelRow}>
                   <View style={styles.hotelIconBox}>
-                    <Ionicons name="business-outline" size={18} color="#007A8C" />
+                    <Ionicons name="business-outline" size={18} color="#FF6A00" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.labelMuted}>Ordering from</Text>
@@ -198,7 +359,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                     onPress={() => setOrderType('room_delivery')}
                     activeOpacity={0.85}
                   >
-                    <Ionicons name="bed-outline" size={16} color={orderType === 'room_delivery' ? '#FFFFFF' : '#007A8C'} style={{ marginRight: 6 }} />
+                    <Ionicons name="bed-outline" size={16} color={orderType === 'room_delivery' ? '#FFFFFF' : '#FF6A00'} style={{ marginRight: 6 }} />
                     <Text style={[styles.typeText, { color: orderType === 'room_delivery' ? '#FFFFFF' : (isDark ? '#F8FAFC' : '#0C2340') }]}>
                       Room Delivery
                     </Text>
@@ -212,7 +373,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                     onPress={() => setOrderType('pickup')}
                     activeOpacity={0.85}
                   >
-                    <Ionicons name="bag-handle-outline" size={16} color={orderType === 'pickup' ? '#FFFFFF' : '#007A8C'} style={{ marginRight: 6 }} />
+                    <Ionicons name="bag-handle-outline" size={16} color={orderType === 'pickup' ? '#FFFFFF' : '#FF6A00'} style={{ marginRight: 6 }} />
                     <Text style={[styles.typeText, { color: orderType === 'pickup' ? '#FFFFFF' : (isDark ? '#F8FAFC' : '#0C2340') }]}>
                       Pickup
                     </Text>
@@ -269,6 +430,83 @@ export default function FoodCheckoutScreen({ navigation }) {
                 />
               </View>
 
+              {/* Payment Method Selection */}
+              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <View style={styles.paymentHeaderRow}>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340', marginBottom: 0 }]}>
+                    Payment Method
+                  </Text>
+                  {checkingEligibility ? (
+                    <ActivityIndicator size="small" color="#007A8C" />
+                  ) : null}
+                </View>
+
+                {/* Pay Online – Razorpay (Default & Always Available) */}
+                <TouchableOpacity
+                  style={[
+                    styles.paymentOption,
+                    selectedPaymentMethod === 'RAZORPAY'
+                      ? styles.paymentOptionActive
+                      : { borderColor: isDark ? '#334155' : '#E2E8F0' },
+                  ]}
+                  onPress={() => setSelectedPaymentMethod('RAZORPAY')}
+                  activeOpacity={0.85}
+                >
+                  <View style={styles.paymentIconBox}>
+                    <Ionicons name="card-outline" size={20} color="#FF6A00" />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.paymentTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      Pay Online · Razorpay
+                    </Text>
+                    <Text style={styles.paymentSubtitle}>
+                      UPI, Credit/Debit Cards, Net Banking & Wallets
+                    </Text>
+                  </View>
+                  <Ionicons
+                    name={selectedPaymentMethod === 'RAZORPAY' ? 'radio-button-on' : 'radio-button-off'}
+                    size={20}
+                    color="#FF6A00"
+                  />
+                </TouchableOpacity>
+
+                {/* Add to Room Bill (Only when backend confirms same-hotel active stay) */}
+                {roomBillEligible ? (
+                  <TouchableOpacity
+                    style={[
+                      styles.paymentOption,
+                      { marginTop: 10 },
+                      selectedPaymentMethod === 'ROOM_BILL'
+                        ? styles.paymentOptionActive
+                        : { borderColor: isDark ? '#334155' : '#E2E8F0' },
+                    ]}
+                    onPress={() => setSelectedPaymentMethod('ROOM_BILL')}
+                    activeOpacity={0.85}
+                  >
+                    <View style={styles.paymentIconBox}>
+                      <Ionicons name="receipt-outline" size={20} color="#FF6A00" />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.paymentTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                        Add to Room Bill
+                      </Text>
+                      <Text style={styles.paymentSubtitle}>
+                        Stay #{activeStay?.bookingCode || 'Active'} · {activeStay?.roomName || 'Assigned Room'} (Due at checkout)
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name={selectedPaymentMethod === 'ROOM_BILL' ? 'radio-button-on' : 'radio-button-off'}
+                      size={20}
+                      color="#FF6A00"
+                    />
+                  </TouchableOpacity>
+                ) : eligibilityReason && mobileApi.token ? (
+                  <Text style={styles.eligibilityHint}>
+                    Room Bill unavailable: {eligibilityReason}
+                  </Text>
+                ) : null}
+              </View>
+
               {errorMsg ? (
                 <View style={styles.errorBox}>
                   <Ionicons name="alert-circle-outline" size={18} color="#B91C1C" style={{ marginRight: 8 }} />
@@ -285,7 +523,9 @@ export default function FoodCheckoutScreen({ navigation }) {
         {cart.length > 0 ? (
           <View style={[styles.footer, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.footerLabel}>Total Payable</Text>
+              <Text style={styles.footerLabel}>
+                {selectedPaymentMethod === 'ROOM_BILL' ? 'Add to Room Bill' : 'Pay via Razorpay'}
+              </Text>
               <Text style={styles.footerAmount}>₹{cartTotal}</Text>
             </View>
             <TouchableOpacity
@@ -298,7 +538,9 @@ export default function FoodCheckoutScreen({ navigation }) {
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
                 <>
-                  <Text style={styles.placeOrderText}>Place Order</Text>
+                  <Text style={styles.placeOrderText}>
+                    {selectedPaymentMethod === 'ROOM_BILL' ? 'Place Order' : 'Pay & Place Order'}
+                  </Text>
                   <Ionicons name="checkmark-circle-outline" size={18} color="#FFFFFF" style={{ marginLeft: 6 }} />
                 </>
               )}
@@ -353,7 +595,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#E0F2FE',
+    backgroundColor: '#FFF7ED',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -369,12 +611,12 @@ const styles = StyleSheet.create({
   },
   itemName: { fontSize: 14, fontWeight: '700' },
   itemMeta: { fontSize: 12, color: '#64748B', marginTop: 2 },
-  itemTotal: { fontSize: 14, fontWeight: '800', color: '#007A8C' },
+  itemTotal: { fontSize: 14, fontWeight: '800', color: '#FF6A00' },
   billRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 12 },
   billLabel: { fontSize: 13, fontWeight: '600' },
   billVal: { fontSize: 14, fontWeight: '700' },
   totalLabel: { fontSize: 15, fontWeight: '800' },
-  totalVal: { fontSize: 18, fontWeight: '800', color: '#007A8C' },
+  totalVal: { fontSize: 18, fontWeight: '800', color: '#FF6A00' },
   typeRow: { flexDirection: 'row', gap: 10 },
   typePill: {
     flex: 1,
@@ -384,7 +626,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderRadius: 14,
   },
-  typePillActive: { backgroundColor: '#007A8C' },
+  typePillActive: { backgroundColor: '#FF6A00' },
   typePillInactive: { borderWidth: 1 },
   typeText: { fontSize: 13, fontWeight: '700' },
   inputLabel: { fontSize: 12, fontWeight: '600', color: '#64748B', marginBottom: 6, marginTop: 10 },
@@ -395,6 +637,35 @@ const styles = StyleSheet.create({
     paddingVertical: Platform.OS === 'ios' ? 12 : 9,
     fontSize: 14,
   },
+  paymentHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  paymentOption: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    gap: 12,
+  },
+  paymentOptionActive: {
+    borderColor: '#FF6A00',
+    backgroundColor: 'rgba(255, 106, 0, 0.06)',
+  },
+  paymentIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#FFF7ED',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paymentTitle: { fontSize: 14, fontWeight: '700' },
+  paymentSubtitle: { fontSize: 12, color: '#64748B', marginTop: 2 },
+  eligibilityHint: { fontSize: 11, color: '#64748B', marginTop: 10, fontStyle: 'italic' },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -405,7 +676,7 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   errorText: { flex: 1, color: '#B91C1C', fontSize: 13, fontWeight: '600' },
-  retryLink: { color: '#007A8C', fontSize: 13, fontWeight: '800', marginLeft: 8 },
+  retryLink: { color: '#FF6A00', fontSize: 13, fontWeight: '800', marginLeft: 8 },
   footer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -415,19 +686,19 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   footerLabel: { fontSize: 11, color: '#64748B', fontWeight: '600' },
-  footerAmount: { fontSize: 20, fontWeight: '800', color: '#007A8C' },
+  footerAmount: { fontSize: 20, fontWeight: '800', color: '#FF6A00' },
   placeOrderBtn: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 22,
+    paddingHorizontal: 20,
     paddingVertical: 14,
     borderRadius: 14,
-    minWidth: 160,
+    minWidth: 170,
   },
   placeOrderText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   emptyTitle: { fontSize: 17, fontWeight: '700', marginTop: 12, marginBottom: 14 },
-  secondaryBtn: { backgroundColor: '#007A8C', paddingHorizontal: 20, paddingVertical: 11, borderRadius: 12 },
+  secondaryBtn: { backgroundColor: '#FF6A00', paddingHorizontal: 20, paddingVertical: 11, borderRadius: 12 },
   secondaryBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 });

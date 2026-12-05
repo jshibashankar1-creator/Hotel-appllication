@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
@@ -24,49 +25,90 @@ const STATUS_COLORS = {
   Cancelled: { bg: '#FEE2E2', text: '#B91C1C' },
 };
 
+function formatOrderFetchError(err) {
+  if (!err) return 'Unable to load food orders.';
+  if (err.isTimeout || err.name === 'TimeoutError') {
+    return 'Request timed out. The server may be waking up — please tap Retry.';
+  }
+  if (err.status === 401) {
+    return 'Session expired or not signed in. Please sign in to view your food orders.';
+  }
+  if (err.status === 403) {
+    return err.message || 'You are not authorized to view these food orders.';
+  }
+  if (err.status === 404) {
+    return `Food orders endpoint not found (HTTP 404): ${err.message}`;
+  }
+  if (err.status >= 500) {
+    return `Server error (HTTP ${err.status}): ${err.message || 'Please try again shortly.'}`;
+  }
+  return err.status ? `HTTP ${err.status}: ${err.message}` : (err.message || 'Unable to load food orders.');
+}
+
 export default function MyFoodOrdersScreen({ navigation }) {
   const { isDark } = useTheme();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
+  const [errorStatus, setErrorStatus] = useState(null);
+  const hasLoadedOnceRef = useRef(false);
 
-  const fetchOrders = useCallback(async (isRefresh = false) => {
+  const fetchOrders = useCallback(async ({ isRefresh = false, signal } = {}) => {
     try {
       if (isRefresh) setRefreshing(true);
-      else setLoading(true);
+      else if (!hasLoadedOnceRef.current) setLoading(true);
       setError(null);
+      setErrorStatus(null);
 
       if (!mobileApi.token) {
         setOrders([]);
+        setErrorStatus(401);
         setError('Please sign in to view your food orders.');
         return;
       }
 
-      const res = await mobileApi.getMyFoodOrders();
-      if (res && res.success) {
-        setOrders(Array.isArray(res.orders) ? res.orders : []);
+      const res = await mobileApi.getMyFoodOrders({ signal });
+      if (signal?.aborted) return;
+
+      if (res && res.success && Array.isArray(res.orders)) {
+        hasLoadedOnceRef.current = true;
+        setOrders(res.orders);
       } else {
-        throw new Error(res?.message || 'Unable to load food orders.');
+        throw new Error(res?.message || 'Unexpected response format from food orders API.');
       }
     } catch (err) {
-      const msg = err.status ? `HTTP ${err.status}: ${err.message}` : (err.message || 'Unable to load food orders.');
-      setError(msg);
+      if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) return;
+      if (typeof __DEV__ !== 'undefined' && __DEV__) {
+        console.warn(
+          '[MyFoodOrders] Fetch failed:',
+          { status: err.status || 'NETWORK', message: err.message }
+        );
+      }
+      setErrorStatus(err.status || null);
+      setError(formatOrderFetchError(err));
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!signal?.aborted) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, []);
 
-  useEffect(() => {
-    fetchOrders();
-    const unsubscribe = navigation.addListener('focus', () => fetchOrders());
-    return unsubscribe;
-  }, [navigation, fetchOrders]);
+  useFocusEffect(
+    useCallback(() => {
+      const controller = new AbortController();
+      fetchOrders({ signal: controller.signal });
+      return () => controller.abort();
+    }, [fetchOrders])
+  );
+
+  const canGoBack = navigation.canGoBack();
 
   const renderOrder = ({ item }) => {
     const statusStyle = STATUS_COLORS[item.orderStatus] || STATUS_COLORS.Pending;
     const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString('en-IN') : '';
+    const isRoomBill = item.paymentMethod === 'ROOM_BILL';
 
     return (
       <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
@@ -90,6 +132,26 @@ export default function MyFoodOrdersScreen({ navigation }) {
           ))}
         </View>
 
+        <View style={styles.paymentMetaRow}>
+          <View style={[styles.paymentChip, { backgroundColor: isRoomBill ? '#E0F2FE' : '#DCFCE7' }]}>
+            <Ionicons
+              name={isRoomBill ? 'receipt-outline' : 'card-outline'}
+              size={12}
+              color={isRoomBill ? '#007A8C' : '#15803D'}
+              style={{ marginRight: 4 }}
+            />
+            <Text style={[styles.paymentChipText, { color: isRoomBill ? '#007A8C' : '#15803D' }]}>
+              {isRoomBill ? 'Room Bill' : 'Razorpay'} · {item.paymentStatus || 'Pending'}
+            </Text>
+          </View>
+        </View>
+
+        {isRoomBill ? (
+          <Text style={styles.roomBillNotice}>
+            Added to your hotel room bill. Payment is due at hotel checkout.
+          </Text>
+        ) : null}
+
         <View style={[styles.cardFooter, { borderTopColor: isDark ? '#334155' : '#F1F5F9' }]}>
           <Text style={styles.dateText}>{dateStr}</Text>
           <Text style={styles.totalText}>₹{item.totalAmount}</Text>
@@ -103,13 +165,23 @@ export default function MyFoodOrdersScreen({ navigation }) {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <View style={[styles.header, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
-        </TouchableOpacity>
+        {canGoBack ? (
+          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+            <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ width: 38 }} />
+        )}
         <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
           My Food Orders
         </Text>
-        <View style={{ width: 38 }} />
+        <TouchableOpacity
+          onPress={() => fetchOrders({ isRefresh: true })}
+          style={styles.backBtn}
+          accessibilityLabel="Refresh orders"
+        >
+          <Ionicons name="refresh-outline" size={20} color="#FF6A00" />
+        </TouchableOpacity>
       </View>
 
       {loading && !refreshing ? (
@@ -126,9 +198,11 @@ export default function MyFoodOrdersScreen({ navigation }) {
           <Text style={styles.mutedText}>{error}</Text>
           <TouchableOpacity
             style={styles.retryBtn}
-            onPress={() => (!mobileApi.token ? navigation.navigate('Login') : fetchOrders())}
+            onPress={() => (errorStatus === 401 || !mobileApi.token ? navigation.navigate('Login') : fetchOrders())}
           >
-            <Text style={styles.retryBtnText}>{!mobileApi.token ? 'Sign In' : 'Retry'}</Text>
+            <Text style={styles.retryBtnText}>
+              {errorStatus === 401 || !mobileApi.token ? 'Sign In' : 'Retry'}
+            </Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -137,7 +211,13 @@ export default function MyFoodOrdersScreen({ navigation }) {
           keyExtractor={(item) => String(item.orderId || item._id)}
           renderItem={renderOrder}
           contentContainerStyle={styles.listContent}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => fetchOrders(true)} tintColor="#007A8C" />}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={() => fetchOrders({ isRefresh: true })}
+              tintColor="#007A8C"
+            />
+          }
           ListEmptyComponent={
             <View style={styles.centerBox}>
               <Ionicons name="restaurant-outline" size={44} color="#94A3B8" />
@@ -168,21 +248,25 @@ const styles = StyleSheet.create({
   },
   backBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
   headerTitle: { fontSize: 17, fontWeight: '800', fontFamily: 'serif' },
-  listContent: { padding: 16, gap: 12, flexGrow: 1 },
+  listContent: { padding: 16, paddingBottom: 100, gap: 12, flexGrow: 1 },
   card: { borderRadius: 16, padding: 16, borderWidth: 1 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 10 },
   orderId: { fontSize: 15, fontWeight: '800' },
-  hotelName: { fontSize: 12, fontWeight: '600', color: '#007A8C', marginTop: 2 },
+  hotelName: { fontSize: 12, fontWeight: '600', color: '#FF6A00', marginTop: 2 },
   statusBadge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 10 },
   statusText: { fontSize: 11, fontWeight: '800' },
   itemsList: { gap: 4, marginBottom: 10 },
   itemLine: { fontSize: 13 },
+  paymentMetaRow: { flexDirection: 'row', marginBottom: 8 },
+  paymentChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
+  paymentChipText: { fontSize: 11, fontWeight: '700' },
+  roomBillNotice: { fontSize: 12, color: '#007A8C', fontWeight: '600', marginBottom: 10 },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTopWidth: 1 },
   dateText: { fontSize: 11, color: '#64748B' },
-  totalText: { fontSize: 16, fontWeight: '800', color: '#007A8C' },
+  totalText: { fontSize: 16, fontWeight: '800', color: '#FF6A00' },
   centerBox: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 },
   emptyTitle: { fontSize: 17, fontWeight: '700', marginTop: 12, marginBottom: 4 },
   mutedText: { fontSize: 13, color: '#64748B', textAlign: 'center', marginTop: 6 },
-  retryBtn: { marginTop: 14, backgroundColor: '#007A8C', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 },
+  retryBtn: { marginTop: 14, backgroundColor: '#FF6A00', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 },
   retryBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 });

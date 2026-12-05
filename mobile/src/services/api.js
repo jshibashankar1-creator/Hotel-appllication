@@ -342,6 +342,11 @@ class MobileApiService {
     return this.request(endpoint, options);
   }
 
+  async getFoodBanners(hotelId, options = {}) {
+    if (!hotelId) return { success: true, count: 0, banners: [] };
+    return this.request(`/food/banners?hotelId=${encodeURIComponent(hotelId)}`, options);
+  }
+
   async getHotelFoodItems(hotelId, params = {}, options = {}) {
     if (!hotelId || hotelId === 'undefined' || hotelId === 'null') {
       throw new Error(`getHotelFoodItems requires a valid hotel ID, received: ${hotelId}`);
@@ -356,6 +361,38 @@ class MobileApiService {
     return this.request(endpoint, options);
   }
 
+  async getFoodOrderStatus(orderId, options = {}) {
+    return this.request(`/food/orders/${orderId}`, options);
+  }
+
+  async getFoodPaymentOptions(hotelId, options = {}) {
+    return this.request(`/food/orders/payment-options?hotelId=${encodeURIComponent(hotelId)}`, options);
+  }
+
+  async createFoodRazorpayOrder(payload, options = {}) {
+    return this.request('/food/orders/razorpay/create', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      ...options,
+    });
+  }
+
+  async verifyFoodRazorpayPayment(payload, options = {}) {
+    return this.request('/food/orders/razorpay/verify', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      ...options,
+    });
+  }
+
+  async placeFoodRoomBillOrder(payload, options = {}) {
+    return this.request('/food/orders/room-bill', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      ...options,
+    });
+  }
+
   async placeFoodOrder(payload, options = {}) {
     return this.request('/food/orders', {
       method: 'POST',
@@ -365,7 +402,19 @@ class MobileApiService {
   }
 
   async getMyFoodOrders(options = {}) {
-    return this.request('/food/orders/my', options);
+    const endpoint = '/food/orders/my';
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.log('[Mobile API] Request:', `${BASE_URL}${endpoint}`, '| Auth:', Boolean(this.token));
+    }
+    const res = await this.request(endpoint, options);
+    if (typeof __DEV__ !== 'undefined' && __DEV__) {
+      console.log('[Mobile API] Response:', endpoint, {
+        success: res?.success,
+        count: res?.count,
+        ordersLength: Array.isArray(res?.orders) ? res.orders.length : 'non-array',
+      });
+    }
+    return res;
   }
 
   // getBanners() supports optional filter parameters e.g. { hotel_id }

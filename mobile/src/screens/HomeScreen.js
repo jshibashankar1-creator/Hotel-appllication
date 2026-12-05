@@ -25,6 +25,7 @@ import HeroSlider from '../components/HeroSlider';
 import DatePickerModal from '../components/DatePickerModal';
 import FoodCard from '../components/FoodCard';
 import FoodDetailsModal from '../components/FoodDetailsModal';
+import FoodCartModal from '../components/FoodCartModal';
 import { mobileApi } from '../services/api';
 
 const { width } = Dimensions.get('window');
@@ -631,7 +632,7 @@ export default function HomeScreen({ navigation }) {
                 <View style={[styles.searchCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
                   <Text style={styles.inputFieldLabel}>Search dishes, hotels, or cuisines</Text>
                   <View style={[styles.foodSearchInputWrap, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
-                    <Ionicons name="search" size={18} color="#007A8C" style={{ marginRight: 8 }} />
+                    <Ionicons name="search" size={18} color="#FF6A00" style={{ marginRight: 8 }} />
                     <TextInput
                       style={[styles.foodSearchInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
                       placeholder="Search biryani, hotel name, Chinese..."
@@ -715,11 +716,11 @@ export default function HomeScreen({ navigation }) {
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                     <TouchableOpacity onPress={() => navigation.navigate('MyFoodOrders')}>
-                      <Text style={styles.viewAllText}>My Orders</Text>
+                      <Text style={styles.foodLinkText}>My Orders</Text>
                     </TouchableOpacity>
                     <TouchableOpacity style={styles.viewAllRow} onPress={handleViewAllFood}>
-                      <Text style={styles.viewAllText}>View all</Text>
-                      <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
+                      <Text style={styles.foodLinkText}>View all</Text>
+                      <Ionicons name="chevron-forward" size={14} color="#FF6A00" style={{ marginLeft: 2 }} />
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -807,107 +808,17 @@ export default function HomeScreen({ navigation }) {
         onClose={() => setFoodModalVisible(false)}
         food={selectedFood}
         onAddToCart={addToCart}
-        onUpdateQuantity={updateCartQuantity}
-        cartQuantity={selectedFood ? getCartQuantity(selectedFood) : 0}
       />
 
       {/* Food Cart Modal */}
-      <Modal
+      <FoodCartModal
         visible={isCartVisible}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setCartVisible(false)}
-      >
-        <SafeAreaView style={[styles.cartModalContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
-          <View style={[styles.cartModalHeader, { borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
-            <Text style={[styles.cartModalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
-              Your Food Cart ({cartCount})
-            </Text>
-            <TouchableOpacity onPress={() => setCartVisible(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-              <Ionicons name="close" size={24} color={isDark ? '#F8FAFC' : '#0C2340'} />
-            </TouchableOpacity>
-          </View>
-
-          {cart.length === 0 ? (
-            <View style={styles.cartEmptyContainer}>
-              <Ionicons name="cart-outline" size={48} color="#94A3B8" />
-              <Text style={[styles.cartEmptyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
-                Your cart is empty
-              </Text>
-              <Text style={styles.cartEmptySub}>
-                Add dishes from any hotel in the Food tab to get started.
-              </Text>
-            </View>
-          ) : (
-            <>
-              <ScrollView contentContainerStyle={styles.cartListContent}>
-                {cart.map(({ item, quantity }) => {
-                  const id = getFoodId(item);
-                  const hotelName = item.hotel?.name || item.hotelName || 'Partner Hotel';
-                  return (
-                    <View
-                      key={id}
-                      style={[
-                        styles.cartItemCard,
-                        {
-                          backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                          borderColor: isDark ? '#334155' : '#EDF2F7',
-                        },
-                      ]}
-                    >
-                      <View style={styles.cartItemInfo}>
-                        <Text style={[styles.cartItemName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
-                          {item.name}
-                        </Text>
-                        <Text style={styles.cartItemHotel} numberOfLines={1}>{hotelName}</Text>
-                        <Text style={styles.cartItemPrice}>₹{(Number(item.price) || 0) * quantity}</Text>
-                      </View>
-                      <View style={styles.cartStepper}>
-                        <TouchableOpacity
-                          style={styles.cartStepperBtn}
-                          onPress={() => updateCartQuantity(item, -1)}
-                        >
-                          <Ionicons name="remove" size={15} color="#FFFFFF" />
-                        </TouchableOpacity>
-                        <Text style={styles.cartStepperQty}>{quantity}</Text>
-                        <TouchableOpacity
-                          style={styles.cartStepperBtn}
-                          onPress={() => addToCart(item)}
-                        >
-                          <Ionicons name="add" size={15} color="#FFFFFF" />
-                        </TouchableOpacity>
-                      </View>
-                    </View>
-                  );
-                })}
-              </ScrollView>
-
-              <View style={[styles.cartModalFooter, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                <View style={styles.cartTotalRow}>
-                  <Text style={[styles.cartTotalLabel, { color: isDark ? '#CBD5E1' : '#475569' }]}>
-                    Total ({cartCount} {cartCount === 1 ? 'item' : 'items'})
-                  </Text>
-                  <Text style={styles.cartTotalValue}>₹{cartTotal}</Text>
-                </View>
-                <View style={styles.cartFooterButtons}>
-                  <TouchableOpacity style={styles.clearCartButton} onPress={clearCart}>
-                    <Text style={styles.clearCartButtonText}>Clear</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={styles.continueCartButton}
-                    onPress={() => {
-                      setCartVisible(false);
-                      navigation.navigate('FoodCheckout');
-                    }}
-                  >
-                    <Text style={styles.continueCartButtonText}>Done · Checkout</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            </>
-          )}
-        </SafeAreaView>
-      </Modal>
+        onClose={() => setCartVisible(false)}
+        onProceedToCheckout={() => {
+          setCartVisible(false);
+          navigation.navigate('FoodCheckout');
+        }}
+      />
     </View>
   );
 }
@@ -1155,7 +1066,7 @@ const styles = StyleSheet.create({
     minWidth: 17,
     height: 17,
     borderRadius: 9,
-    backgroundColor: '#D9531E',
+    backgroundColor: '#FF6A00',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,
@@ -1182,7 +1093,7 @@ const styles = StyleSheet.create({
   },
   inlineCartBar: {
     marginTop: 12,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 10,
@@ -1215,8 +1126,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   foodCategoryChipActive: {
-    backgroundColor: '#007A8C',
-    borderColor: '#007A8C',
+    backgroundColor: '#FF6A00',
+    borderColor: '#FF6A00',
   },
   foodCategoryChipInactive: {
     borderWidth: 1,
@@ -1247,10 +1158,15 @@ const styles = StyleSheet.create({
   },
   retryButton: {
     marginTop: 14,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingHorizontal: 18,
     paddingVertical: 9,
     borderRadius: 12,
+  },
+  foodLinkText: {
+    color: '#FF6A00',
+    fontSize: 13,
+    fontWeight: '700',
   },
   retryButtonText: {
     color: '#FFFFFF',

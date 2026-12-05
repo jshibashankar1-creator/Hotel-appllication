@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { db } from './database.js';
+import { ensureFiveFoodItemsPerHotel } from './seed-food.js';
 
 export async function seedDatabase() {
   console.log('Seeding database with realistic commercial hospitality data...');
@@ -746,7 +747,191 @@ export async function seedDatabase() {
       }
     ];
 
-    // 10. Platform Settings
+    // 10. Food Items across all partner hotels
+    data.food_items = [
+      {
+        id: 'FOOD-001',
+        hotel_id: 'HTL-001',
+        name: 'Kolkata Mutton Dum Biryani',
+        category: 'Biryani',
+        cuisine: 'Bengali & Mughlai',
+        description: 'Fragrant long-grain basmati rice slow-cooked with tender marinated mutton, saffron, and signature golden potato.',
+        price: 360,
+        image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: false,
+        isAvailable: true,
+        rating: 4.9,
+        reviewsCount: 184,
+        displayOrder: 1
+      },
+      {
+        id: 'FOOD-002',
+        hotel_id: 'HTL-002',
+        name: 'Royal Chicken Dum Biryani',
+        category: 'Biryani',
+        cuisine: 'Mughlai',
+        description: 'Aromatic biryani layered with spiced chicken, caramelized onions, and rose water served with raita.',
+        price: 310,
+        image: 'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: false,
+        isAvailable: true,
+        rating: 4.7,
+        reviewsCount: 142,
+        displayOrder: 2
+      },
+      {
+        id: 'FOOD-003',
+        hotel_id: 'HTL-001',
+        name: 'Shorshe Ilish & Steamed Rice',
+        category: 'Indian',
+        cuisine: 'Bengali',
+        description: 'Fresh Hilsa fish simmered in pungent mustard gravy with green chillies, served with steamed Gobindobhog rice.',
+        price: 450,
+        image: 'https://images.unsplash.com/photo-1626777552726-4a6b54c97e46?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: false,
+        isAvailable: true,
+        rating: 4.9,
+        reviewsCount: 210,
+        displayOrder: 3
+      },
+      {
+        id: 'FOOD-004',
+        hotel_id: 'HTL-003',
+        name: 'Paneer Butter Masala & Garlic Naan',
+        category: 'Indian',
+        cuisine: 'North Indian',
+        description: 'Soft cottage cheese cubes in rich creamy tomato-cashew gravy, paired with two buttered garlic naans.',
+        price: 280,
+        image: 'https://images.unsplash.com/photo-1631452180519-c014fe946bc7?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: true,
+        isAvailable: true,
+        rating: 4.6,
+        reviewsCount: 96,
+        displayOrder: 4
+      },
+      {
+        id: 'FOOD-005',
+        hotel_id: 'HTL-002',
+        name: 'Chilli Garlic Hakka Noodles',
+        category: 'Chinese',
+        cuisine: 'Indo-Chinese',
+        description: 'Wok-tossed noodles with crisp bell peppers, spring onions, roasted garlic, and soy-chilli glaze.',
+        price: 220,
+        image: 'https://images.unsplash.com/photo-1585032226651-759b368d7246?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: true,
+        isAvailable: true,
+        rating: 4.5,
+        reviewsCount: 78,
+        displayOrder: 5
+      },
+      {
+        id: 'FOOD-006',
+        hotel_id: 'HTL-004',
+        name: 'Schezwan Crispy Chicken Bowl',
+        category: 'Chinese',
+        cuisine: 'Chinese',
+        description: 'Crispy tossed chicken bites in fiery Schezwan sauce served alongside aromatic egg fried rice.',
+        price: 295,
+        image: 'https://images.unsplash.com/photo-1525755662778-989d0524087e?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: false,
+        isAvailable: true,
+        rating: 4.6,
+        reviewsCount: 64,
+        displayOrder: 6
+      },
+      {
+        id: 'FOOD-007',
+        hotel_id: 'HTL-002',
+        name: 'Herb Grilled Fish & Mash',
+        category: 'Continental',
+        cuisine: 'Continental',
+        description: 'Coastal catch grilled with lemon-butter herbs, served with creamy mashed potatoes and sautéed greens.',
+        price: 420,
+        image: 'https://images.unsplash.com/photo-1519708227418-c8fd9a32b7a2?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: false,
+        isAvailable: true,
+        rating: 4.8,
+        reviewsCount: 89,
+        displayOrder: 7
+      },
+      {
+        id: 'FOOD-008',
+        hotel_id: 'HTL-004',
+        name: 'Creamy Alfredo Penne Pasta',
+        category: 'Continental',
+        cuisine: 'Italian',
+        description: 'Al dente penne tossed in rich parmesan cream sauce with olives, sweet corn, and toasted garlic bread.',
+        price: 270,
+        image: 'https://images.unsplash.com/photo-1645112411341-6c4fd023714a?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: true,
+        isAvailable: true,
+        rating: 4.5,
+        reviewsCount: 53,
+        displayOrder: 8
+      },
+      {
+        id: 'FOOD-009',
+        hotel_id: 'HTL-003',
+        name: 'Kolkata Fish Fry & Kasundi',
+        category: 'Snacks',
+        cuisine: 'Bengali',
+        description: 'Golden crumb-fried Bhetki fillet marinated in Bengali spices, served with house-made mustard kasundi.',
+        price: 240,
+        image: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: false,
+        isAvailable: true,
+        rating: 4.8,
+        reviewsCount: 156,
+        displayOrder: 9
+      },
+      {
+        id: 'FOOD-010',
+        hotel_id: 'HTL-001',
+        name: 'Crispy Paneer Tikka Skewers',
+        category: 'Snacks',
+        cuisine: 'North Indian',
+        description: 'Char-grilled cottage cheese marinated in yogurt and tandoori spices with mint-coriander chutney.',
+        price: 230,
+        image: 'https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: true,
+        isAvailable: true,
+        rating: 4.7,
+        reviewsCount: 112,
+        displayOrder: 10
+      },
+      {
+        id: 'FOOD-011',
+        hotel_id: 'HTL-003',
+        name: 'Aam Pora Shorbot (Roasted Mango)',
+        category: 'Beverages',
+        cuisine: 'Bengali',
+        description: 'Refreshing Bengal summer cooler crafted from charred green mango pulp, roasted cumin, and rock salt.',
+        price: 110,
+        image: 'https://images.unsplash.com/photo-1546173159-315724a31696?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: true,
+        isAvailable: true,
+        rating: 4.8,
+        reviewsCount: 91,
+        displayOrder: 11
+      },
+      {
+        id: 'FOOD-012',
+        hotel_id: 'HTL-004',
+        name: 'Darjeeling Masala Chai & Biscotti',
+        category: 'Beverages',
+        cuisine: 'Indian',
+        description: 'Aromatic Darjeeling tea brewed with cardamom, ginger, and milk, served with crisp almond biscotti.',
+        price: 95,
+        image: 'https://images.unsplash.com/photo-1561336313-0bd5e0b27ec8?auto=format&fit=crop&w=800&q=80',
+        isVegetarian: true,
+        isAvailable: true,
+        rating: 4.6,
+        reviewsCount: 74,
+        displayOrder: 12
+      }
+    ];
+
+    // 11. Platform Settings
     data.platform_settings = {
       commission_rate: 15,
       app_mode: 'live',
@@ -759,6 +944,7 @@ export async function seedDatabase() {
     };
   });
 
+  ensureFiveFoodItemsPerHotel(5);
   console.log('Database seeded successfully!');
 }
 

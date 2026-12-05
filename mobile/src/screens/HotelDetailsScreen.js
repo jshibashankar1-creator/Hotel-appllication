@@ -11,11 +11,17 @@ import {
   Dimensions,
   Platform,
   ActivityIndicator,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
 import HotelBannerCarousel from '../components/HotelBannerCarousel';
+import FoodCard from '../components/FoodCard';
+import FoodDetailsModal from '../components/FoodDetailsModal';
+import { useCart, getFoodId } from '../context/CartContext';
+
+const HOTEL_FOOD_CATEGORIES = ['All', 'Breakfast', 'Lunch', 'Dinner', 'Snacks', 'Beverages'];
 
 const { width } = Dimensions.get('window');
 
@@ -96,9 +102,28 @@ export default function HotelDetailsScreen({ route, navigation }) {
   const [showFullDescription, setShowFullDescription] = useState(false);
   const [hotelBanners, setHotelBanners] = useState([]);
   const [activeTab, setActiveTab] = useState('Overview');
+  const [hotelFoodItems, setHotelFoodItems] = useState([]);
+  const [hotelFoodLoading, setHotelFoodLoading] = useState(false);
+  const [hotelFoodError, setHotelFoodError] = useState(null);
+  const [selectedFoodCategory, setSelectedFoodCategory] = useState('All');
+  const [showAllHotelFood, setShowAllHotelFood] = useState(false);
+  const [selectedFood, setSelectedFood] = useState(null);
+  const [isFoodModalVisible, setFoodModalVisible] = useState(false);
+  const [isCartVisible, setCartVisible] = useState(false);
+
+  const {
+    cart,
+    cartCount,
+    cartTotal,
+    getCartQuantity,
+    addToCart,
+    updateCartQuantity,
+    clearCart,
+  } = useCart();
 
   const mainScrollViewRef = useRef(null);
   const roomsSectionY = useRef(0);
+  const foodSectionY = useRef(0);
   const amenitiesSectionY = useRef(0);
   const reviewsSectionY = useRef(0);
 
@@ -150,6 +175,63 @@ export default function HotelDetailsScreen({ route, navigation }) {
     }
     fetchHotelBanners();
   }, [hotelId]);
+
+  const fetchHotelFood = async (signal) => {
+    if (!hotelId) return;
+    try {
+      setHotelFoodLoading(true);
+      setHotelFoodError(null);
+      const res = await mobileApi.getHotelFoodItems(hotelId, { includeUnavailable: 'true' }, { signal });
+      if (signal?.aborted) return;
+      if (res && res.success) {
+        const items = Array.isArray(res.data) ? res.data : [];
+        // Defensive hotel-id check in addition to backend filtering
+        const matched = items.filter((item) => {
+          const itemHotelId = item.hotel_id || item.hotel?.id || item.hotel?._id || item.hotel;
+          return !itemHotelId || String(itemHotelId) === String(hotelId);
+        });
+        setHotelFoodItems(matched);
+      } else {
+        setHotelFoodItems([]);
+      }
+    } catch (err) {
+      if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) return;
+      console.warn('[HotelDetails] Could not load hotel food menu:', err.message);
+      setHotelFoodError(err.message || 'Failed to load hotel food menu.');
+    } finally {
+      if (!signal?.aborted) {
+        setHotelFoodLoading(false);
+      }
+    }
+  };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchHotelFood(controller.signal);
+    return () => controller.abort();
+  }, [hotelId]);
+
+  const filteredHotelFood = useMemo(() => {
+    if (selectedFoodCategory === 'All') return hotelFoodItems;
+    const cat = selectedFoodCategory.toLowerCase();
+    return hotelFoodItems.filter((item) => {
+      const itemCat = (item.category || '').toLowerCase();
+      const itemCuisine = (item.cuisine || '').toLowerCase();
+      return itemCat === cat || itemCuisine === cat || itemCat.includes(cat) || itemCuisine.includes(cat);
+    });
+  }, [hotelFoodItems, selectedFoodCategory]);
+
+  const displayedHotelFood = useMemo(() => {
+    if (showAllHotelFood || selectedFoodCategory !== 'All') {
+      return filteredHotelFood;
+    }
+    return filteredHotelFood.slice(0, 6);
+  }, [filteredHotelFood, showAllHotelFood, selectedFoodCategory]);
+
+  const allDisplayedSoldOut = useMemo(
+    () => displayedHotelFood.length > 0 && displayedHotelFood.every((item) => item.isAvailable === false),
+    [displayedHotelFood]
+  );
 
   // Ensure a room is selected once hotel data is loaded
   useEffect(() => {
@@ -270,6 +352,8 @@ export default function HotelDetailsScreen({ route, navigation }) {
       mainScrollViewRef.current.scrollTo({ y: 0, animated: true });
     } else if (tab === 'Rooms' && roomsSectionY.current > 0) {
       mainScrollViewRef.current.scrollTo({ y: roomsSectionY.current - 20, animated: true });
+    } else if (tab === 'Food' && foodSectionY.current > 0) {
+      mainScrollViewRef.current.scrollTo({ y: foodSectionY.current - 20, animated: true });
     } else if (tab === 'Amenities' && amenitiesSectionY.current > 0) {
       mainScrollViewRef.current.scrollTo({ y: amenitiesSectionY.current - 20, animated: true });
     } else if (tab === 'Reviews' && reviewsSectionY.current > 0) {
@@ -296,6 +380,19 @@ export default function HotelDetailsScreen({ route, navigation }) {
         </Text>
 
         <View style={{ flexDirection: 'row', gap: 8 }}>
+          {cartCount > 0 ? (
+            <TouchableOpacity
+              style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]}
+              onPress={() => setCartVisible(true)}
+              activeOpacity={0.8}
+              accessibilityLabel="Open food cart"
+            >
+              <Ionicons name="cart-outline" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+              <View style={styles.headerCartBadge}>
+                <Text style={styles.headerCartBadgeText}>{cartCount}</Text>
+              </View>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity 
             style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]} 
             onPress={() => setIsFavorite(!isFavorite)}
@@ -359,7 +456,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
 
           {/* Section Navigation Tabs */}
           <View style={[styles.tabsRow, { borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
-            {['Overview', 'Rooms', 'Amenities', 'Reviews'].map((tab) => {
+            {['Overview', 'Rooms', 'Food', 'Amenities', 'Reviews'].map((tab) => {
               const isActive = activeTab === tab;
               return (
                 <TouchableOpacity
@@ -540,6 +637,144 @@ export default function HotelDetailsScreen({ route, navigation }) {
             </ScrollView>
           </View>
 
+          {/* Hotel Food Menu Section */}
+          <View
+            onLayout={(e) => { foodSectionY.current = e.nativeEvent.layout.y; }}
+            style={styles.sectionBlock}
+          >
+            <View style={styles.foodSectionHeader}>
+              <View style={{ flex: 1 }}>
+                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  Hotel Food Menu
+                </Text>
+                <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  Freshly prepared dishes at {fullHotel?.name || 'this hotel'}
+                </Text>
+              </View>
+              <TouchableOpacity
+                style={styles.viewAllRow}
+                onPress={() => {
+                  setSelectedFoodCategory('All');
+                  setShowAllHotelFood(true);
+                }}
+              >
+                <Text style={styles.viewAllText}>View all</Text>
+                <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
+              </TouchableOpacity>
+            </View>
+
+            {/* Food Category Filters */}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.foodCategoriesRow}
+            >
+              {HOTEL_FOOD_CATEGORIES.map((category) => {
+                const isActive = selectedFoodCategory === category;
+                return (
+                  <TouchableOpacity
+                    key={category}
+                    style={[
+                      styles.foodCategoryChip,
+                      isActive
+                        ? styles.foodCategoryChipActive
+                        : {
+                            backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                            borderColor: isDark ? '#334155' : '#E2E8F0',
+                          },
+                    ]}
+                    activeOpacity={0.85}
+                    onPress={() => setSelectedFoodCategory(category)}
+                  >
+                    <Text
+                      style={[
+                        styles.foodCategoryChipText,
+                        { color: isActive ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#0C2340') },
+                      ]}
+                    >
+                      {category}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+
+            {hotelFoodLoading ? (
+              <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <ActivityIndicator color="#007A8C" size="large" />
+                <Text style={styles.foodStateText}>Loading hotel food menu...</Text>
+              </View>
+            ) : hotelFoodError ? (
+              <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <Ionicons name="alert-circle-outline" size={28} color="#D9531E" />
+                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  Unable to load food menu
+                </Text>
+                <Text style={styles.foodStateText}>{hotelFoodError}</Text>
+                <TouchableOpacity style={styles.retryFoodButton} onPress={() => fetchHotelFood()}>
+                  <Text style={styles.retryFoodButtonText}>Retry</Text>
+                </TouchableOpacity>
+              </View>
+            ) : hotelFoodItems.length === 0 ? (
+              <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <Ionicons name="restaurant-outline" size={28} color="#64748B" />
+                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  No menu available
+                </Text>
+                <Text style={styles.foodStateText}>
+                  This hotel has not published any dishes yet.
+                </Text>
+              </View>
+            ) : displayedHotelFood.length === 0 ? (
+              <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <Ionicons name="restaurant-outline" size={26} color="#64748B" />
+                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  No {selectedFoodCategory} dishes
+                </Text>
+                <Text style={styles.foodStateText}>
+                  Try another category or view the complete menu.
+                </Text>
+                <TouchableOpacity
+                  style={styles.retryFoodButton}
+                  onPress={() => {
+                    setSelectedFoodCategory('All');
+                    setShowAllHotelFood(true);
+                  }}
+                >
+                  <Text style={styles.retryFoodButtonText}>View all dishes</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View>
+                {allDisplayedSoldOut ? (
+                  <View style={styles.soldOutBanner}>
+                    <Ionicons name="time-outline" size={16} color="#B91C1C" style={{ marginRight: 6 }} />
+                    <Text style={styles.soldOutBannerText}>
+                      All items in this menu are currently sold out.
+                    </Text>
+                  </View>
+                ) : null}
+
+                {displayedHotelFood.map((foodItem) => (
+                  <FoodCard
+                    key={String(foodItem._id || foodItem.id)}
+                    item={foodItem}
+                    fullWidth
+                    showDescription
+                    hideHotelName
+                    onPress={(item) => {
+                      setSelectedFood(item);
+                      setFoodModalVisible(true);
+                    }}
+                    onAddToCart={addToCart}
+                    onUpdateQuantity={updateCartQuantity}
+                    cartQuantity={getCartQuantity(foodItem)}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+
           {/* Guest Reviews Section */}
           <View
             onLayout={(e) => { reviewsSectionY.current = e.nativeEvent.layout.y; }}
@@ -616,6 +851,99 @@ export default function HotelDetailsScreen({ route, navigation }) {
           <Ionicons name="arrow-forward" size={16} color="#FFFFFF" style={{ marginLeft: 6 }} />
         </TouchableOpacity>
       </View>
+
+      {/* Food Details Modal */}
+      <FoodDetailsModal
+        visible={isFoodModalVisible}
+        onClose={() => setFoodModalVisible(false)}
+        food={selectedFood}
+        onAddToCart={addToCart}
+        onUpdateQuantity={updateCartQuantity}
+        cartQuantity={selectedFood ? getCartQuantity(selectedFood) : 0}
+      />
+
+      {/* Food Cart Modal */}
+      <Modal
+        visible={isCartVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setCartVisible(false)}
+      >
+        <SafeAreaView style={[styles.cartModalContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+          <View style={[styles.cartModalHeader, { borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <Text style={[styles.cartModalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              Your Food Cart ({cartCount})
+            </Text>
+            <TouchableOpacity onPress={() => setCartVisible(false)}>
+              <Ionicons name="close" size={24} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            </TouchableOpacity>
+          </View>
+
+          {cart.length === 0 ? (
+            <View style={styles.cartEmptyContainer}>
+              <Ionicons name="cart-outline" size={48} color="#94A3B8" />
+              <Text style={[styles.cartEmptyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Your cart is empty
+              </Text>
+            </View>
+          ) : (
+            <>
+              <ScrollView contentContainerStyle={styles.cartListContent}>
+                {cart.map(({ item, quantity }) => {
+                  const id = getFoodId(item);
+                  const hotelName = item.hotel?.name || item.hotelName || fullHotel?.name || 'Partner Hotel';
+                  return (
+                    <View
+                      key={id}
+                      style={[
+                        styles.cartItemCard,
+                        {
+                          backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                          borderColor: isDark ? '#334155' : '#EDF2F7',
+                        },
+                      ]}
+                    >
+                      <View style={styles.cartItemInfo}>
+                        <Text style={[styles.cartItemName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                          {item.name}
+                        </Text>
+                        <Text style={styles.cartItemHotel} numberOfLines={1}>{hotelName}</Text>
+                        <Text style={styles.cartItemPrice}>₹{(Number(item.price) || 0) * quantity}</Text>
+                      </View>
+                      <View style={styles.cartStepper}>
+                        <TouchableOpacity style={styles.cartStepperBtn} onPress={() => updateCartQuantity(item, -1)}>
+                          <Ionicons name="remove" size={15} color="#FFFFFF" />
+                        </TouchableOpacity>
+                        <Text style={styles.cartStepperQty}>{quantity}</Text>
+                        <TouchableOpacity style={styles.cartStepperBtn} onPress={() => addToCart(item)}>
+                          <Ionicons name="add" size={15} color="#FFFFFF" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+
+              <View style={[styles.cartModalFooter, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <View style={styles.cartTotalRow}>
+                  <Text style={[styles.cartTotalLabel, { color: isDark ? '#CBD5E1' : '#475569' }]}>
+                    Total ({cartCount} {cartCount === 1 ? 'item' : 'items'})
+                  </Text>
+                  <Text style={styles.cartTotalValue}>₹{cartTotal}</Text>
+                </View>
+                <View style={styles.cartFooterButtons}>
+                  <TouchableOpacity style={styles.clearCartButton} onPress={clearCart}>
+                    <Text style={styles.clearCartButtonText}>Clear</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity style={styles.continueCartButton} onPress={() => setCartVisible(false)}>
+                    <Text style={styles.continueCartButtonText}>Done</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </>
+          )}
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
@@ -1090,5 +1418,230 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: '700',
     fontSize: 14,
+  },
+  headerCartBadge: {
+    position: 'absolute',
+    top: 2,
+    right: 2,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#D9531E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 3,
+  },
+  headerCartBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 9,
+    fontWeight: '800',
+  },
+  foodSectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  viewAllRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  viewAllText: {
+    color: '#007A8C',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  foodCategoriesRow: {
+    paddingBottom: 14,
+    gap: 8,
+  },
+  foodCategoryChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  foodCategoryChipActive: {
+    backgroundColor: '#007A8C',
+    borderColor: '#007A8C',
+  },
+  foodCategoryChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  foodStateBox: {
+    padding: 24,
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  foodStateTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginTop: 8,
+    marginBottom: 4,
+  },
+  foodStateText: {
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 2,
+  },
+  retryFoodButton: {
+    marginTop: 12,
+    backgroundColor: '#007A8C',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  retryFoodButtonText: {
+    color: '#FFFFFF',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  soldOutBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderWidth: 1,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 12,
+  },
+  soldOutBannerText: {
+    color: '#B91C1C',
+    fontSize: 12,
+    fontWeight: '600',
+    flex: 1,
+  },
+  cartModalContainer: {
+    flex: 1,
+  },
+  cartModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  cartModalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    fontFamily: 'serif',
+  },
+  cartEmptyContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  cartEmptyTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    marginTop: 12,
+  },
+  cartListContent: {
+    padding: 16,
+    gap: 12,
+  },
+  cartItemCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  cartItemInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  cartItemName: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  cartItemHotel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#007A8C',
+    marginBottom: 4,
+  },
+  cartItemPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#007A8C',
+  },
+  cartStepper: {
+    backgroundColor: '#007A8C',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 10,
+  },
+  cartStepperBtn: {
+    padding: 2,
+  },
+  cartStepperQty: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    minWidth: 16,
+    textAlign: 'center',
+  },
+  cartModalFooter: {
+    padding: 16,
+    borderTopWidth: 1,
+  },
+  cartTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  cartTotalLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  cartTotalValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#007A8C',
+  },
+  cartFooterButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  clearCartButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearCartButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  continueCartButton: {
+    flex: 1,
+    backgroundColor: '#007A8C',
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  continueCartButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

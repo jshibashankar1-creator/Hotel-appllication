@@ -1117,6 +1117,31 @@ class ApiService {
       body: JSON.stringify({ status })
     });
   }
+
+  // --- FOOD MANAGEMENT (Hotel Admin / Owner) ---
+  async getMyFoodItems() {
+    return this.request('/food/admin/my-food');
+  }
+
+  async createFoodItem(payload) {
+    return this.request('/food/admin', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async updateFoodItem(id, payload) {
+    return this.request(`/food/admin/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async deleteFoodItem(id) {
+    return this.request(`/food/admin/${id}`, {
+      method: 'DELETE'
+    });
+  }
 }
 
 export const api = new ApiService();

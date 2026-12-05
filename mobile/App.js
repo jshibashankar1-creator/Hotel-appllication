@@ -7,6 +7,7 @@ import { View, StyleSheet, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
+import { CartProvider } from './src/context/CartContext';
 import { COLORS } from './src/theme/colors';
 
 // Screens
@@ -216,7 +217,9 @@ function AppContent() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppContent />
+      <CartProvider>
+        <AppContent />
+      </CartProvider>
     </ThemeProvider>
   );
 }

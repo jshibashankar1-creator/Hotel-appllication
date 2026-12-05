@@ -21,6 +21,7 @@ class RelationalDatabase {
       refunds: [],
       reviews: [],
       banners: [],
+      food_items: [],
       support_tickets: [],
       audit_logs: [],
       platform_settings: {
@@ -50,6 +51,7 @@ class RelationalDatabase {
           this.data = JSON.parse(raw);
           if (!this.data.audit_logs) this.data.audit_logs = [];
           if (!Array.isArray(this.data.banners)) this.data.banners = [];
+          if (!Array.isArray(this.data.food_items)) this.data.food_items = [];
           if (!this.data.platform_settings) {
             this.data.platform_settings = {
               commission_rate: 15,
@@ -259,6 +261,75 @@ class RelationalDatabase {
   getBanners() {
     this.load();
     return this.data.banners || [];
+  }
+
+  getFoodItems() {
+    this.load();
+    return this.data.food_items || [];
+  }
+
+  getFoodItemsByHotel(hotelId) {
+    this.load();
+    return (this.data.food_items || []).filter(
+      (item) => item.hotel_id === hotelId || item.hotel === hotelId
+    );
+  }
+
+  getFoodItemById(id) {
+    this.load();
+    return (this.data.food_items || []).find(
+      (item) => item.id === id || item._id === id
+    );
+  }
+
+  createFoodItem(item) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_items)) data.food_items = [];
+      const newItem = {
+        id: item.id || `FOOD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        hotel_id: item.hotel_id || item.hotel,
+        name: item.name,
+        category: item.category || 'Indian',
+        cuisine: item.cuisine || 'Indian',
+        description: item.description || '',
+        price: Number(item.price) || 0,
+        image: item.image || '',
+        isVegetarian: item.isVegetarian !== undefined ? Boolean(item.isVegetarian) : true,
+        isAvailable: item.isAvailable !== undefined ? Boolean(item.isAvailable) : true,
+        rating: item.rating !== undefined ? Number(item.rating) : 4.5,
+        reviewsCount: item.reviewsCount !== undefined ? Number(item.reviewsCount) : 0,
+        displayOrder: item.displayOrder !== undefined ? Number(item.displayOrder) : data.food_items.length + 1,
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString(),
+      };
+      data.food_items.push(newItem);
+      return newItem;
+    });
+  }
+
+  updateFoodItem(id, updates) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_items)) return null;
+      const idx = data.food_items.findIndex((item) => item.id === id || item._id === id);
+      if (idx === -1) return null;
+      const updated = {
+        ...data.food_items[idx],
+        ...updates,
+        price: updates.price !== undefined ? Number(updates.price) : data.food_items[idx].price,
+        updated_at: new Date().toISOString(),
+      };
+      data.food_items[idx] = updated;
+      return updated;
+    });
+  }
+
+  deleteFoodItem(id) {
+    return this.transaction((data) => {
+      if (!Array.isArray(data.food_items)) return false;
+      const before = data.food_items.length;
+      data.food_items = data.food_items.filter((item) => item.id !== id && item._id !== id);
+      return data.food_items.length < before;
+    });
   }
 
   getBannersByHotel(hotelId) {

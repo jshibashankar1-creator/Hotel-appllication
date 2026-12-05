@@ -12,10 +12,13 @@ import {
   Dimensions,
   Platform,
   RefreshControl,
+  TextInput,
+  Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
+import { useCart, getFoodId } from '../context/CartContext';
 import { BengalStayLogo } from '../components/BengalMotifs';
 import HotelCard from '../components/HotelCard';
 import HeroSlider from '../components/HeroSlider';
@@ -27,6 +30,7 @@ import { mobileApi } from '../services/api';
 const { width } = Dimensions.get('window');
 
 const DESTINATION_OPTIONS = ['Kolkata, West Bengal', 'New Digha, West Bengal', 'Old Digha, West Bengal'];
+const FOOD_CATEGORIES = ['All', 'Biryani', 'Indian', 'Chinese', 'Continental', 'Snacks', 'Beverages'];
 
 export default function HomeScreen({ navigation }) {
   const { theme, isDark } = useTheme();
@@ -57,6 +61,21 @@ export default function HomeScreen({ navigation }) {
   const [selectedFood, setSelectedFood] = useState(null);
   const [isFoodModalVisible, setFoodModalVisible] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  // Food Tab & Cart State
+  const [foodSearchQuery, setFoodSearchQuery] = useState('');
+  const [selectedFoodCategory, setSelectedFoodCategory] = useState('All');
+  const [showAllFood, setShowAllFood] = useState(false);
+  const [isCartVisible, setCartVisible] = useState(false);
+  const {
+    cart,
+    cartCount,
+    cartTotal,
+    getCartQuantity,
+    addToCart,
+    updateCartQuantity,
+    clearCart,
+  } = useCart();
 
   // Search Parameters State
   const today = new Date();
@@ -229,6 +248,45 @@ export default function HomeScreen({ navigation }) {
     setFoodModalVisible(true);
   };
 
+  const filteredFoodItems = useMemo(() => {
+    let list = Array.isArray(foodItems) ? foodItems : [];
+
+    if (selectedFoodCategory && selectedFoodCategory !== 'All') {
+      const cat = selectedFoodCategory.toLowerCase();
+      list = list.filter((item) => {
+        const itemCat = (item.category || '').toLowerCase();
+        const itemCuisine = (item.cuisine || '').toLowerCase();
+        return itemCat === cat || itemCuisine === cat || itemCat.includes(cat) || itemCuisine.includes(cat);
+      });
+    }
+
+    const q = foodSearchQuery.trim().toLowerCase();
+    if (q) {
+      list = list.filter((item) => {
+        const name = (item.name || '').toLowerCase();
+        const hotelName = (item.hotel?.name || item.hotelName || '').toLowerCase();
+        const cuisine = (item.cuisine || '').toLowerCase();
+        const category = (item.category || '').toLowerCase();
+        return name.includes(q) || hotelName.includes(q) || cuisine.includes(q) || category.includes(q);
+      });
+    }
+
+    return list;
+  }, [foodItems, selectedFoodCategory, foodSearchQuery]);
+
+  const displayedFoodItems = useMemo(() => {
+    if (showAllFood || selectedFoodCategory !== 'All' || foodSearchQuery.trim() !== '') {
+      return filteredFoodItems;
+    }
+    return filteredFoodItems.slice(0, 8);
+  }, [filteredFoodItems, showAllFood, selectedFoodCategory, foodSearchQuery]);
+
+  const handleViewAllFood = () => {
+    setSelectedFoodCategory('All');
+    setFoodSearchQuery('');
+    setShowAllFood(true);
+  };
+
   const toggleFavorite = (hotelId) => {
     setFavorites(prev =>
       prev.includes(hotelId) ? prev.filter(id => id !== hotelId) : [...prev, hotelId]
@@ -275,13 +333,30 @@ export default function HomeScreen({ navigation }) {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#007A8C" />
           }
         >
-          {/* Header Row: Logo & Brand on Left, Notification on Right */}
+          {/* Header Row: Logo & Brand on Left, Cart Badge & Notification on Right */}
           <View style={styles.headerRow}>
             <BengalStayLogo size={34} textColor={isDark ? '#38BDF8' : '#007A8C'} />
-            <TouchableOpacity style={styles.bellButton} activeOpacity={0.8}>
-              <Ionicons name="notifications-outline" size={24} color={isDark ? '#F8FAFC' : '#0C2340'} />
-              <View style={styles.notificationDot} />
-            </TouchableOpacity>
+            <View style={styles.headerActions}>
+              {(activeCategory === 'food' || cartCount > 0) ? (
+                <TouchableOpacity
+                  style={styles.cartHeaderButton}
+                  activeOpacity={0.85}
+                  onPress={() => setCartVisible(true)}
+                  accessibilityLabel="Open food cart"
+                >
+                  <Ionicons name="cart-outline" size={23} color={isDark ? '#F8FAFC' : '#0C2340'} />
+                  {cartCount > 0 ? (
+                    <View style={styles.cartBadge}>
+                      <Text style={styles.cartBadgeText}>{cartCount}</Text>
+                    </View>
+                  ) : null}
+                </TouchableOpacity>
+              ) : null}
+              <TouchableOpacity style={styles.bellButton} activeOpacity={0.8}>
+                <Ionicons name="notifications-outline" size={24} color={isDark ? '#F8FAFC' : '#0C2340'} />
+                <View style={styles.notificationDot} />
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* Destination Selector Pill beneath header */}
@@ -358,8 +433,10 @@ export default function HomeScreen({ navigation }) {
             </TouchableOpacity>
           </View>
 
-          {/* Search Card (White rounded card with soft shadow) */}
-          <View style={styles.searchCardContainer}>
+          {activeCategory === 'hotels' ? (
+            <>
+              {/* Search Card (White rounded card with soft shadow) */}
+              <View style={styles.searchCardContainer}>
             <View style={[styles.searchCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
               {/* Area selector */}
               <TouchableOpacity
@@ -532,11 +609,175 @@ export default function HomeScreen({ navigation }) {
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={{ paddingLeft: 4, paddingRight: 16 }}
                 renderItem={({ item }) => (
-                  <FoodCard item={item} onPress={handleFoodPress} />
+                  <FoodCard
+                    item={item}
+                    onPress={handleFoodPress}
+                    onAddToCart={addToCart}
+                    onUpdateQuantity={updateCartQuantity}
+                    cartQuantity={getCartQuantity(item)}
+                  />
                 )}
               />
             )}
           </View>
+            </>
+          ) : (
+            <>
+              {/* Food Search Card (Matching existing Search Card design) */}
+              <View style={styles.searchCardContainer}>
+                <View style={[styles.searchCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
+                  <Text style={styles.inputFieldLabel}>Search dishes, hotels, or cuisines</Text>
+                  <View style={[styles.foodSearchInputWrap, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                    <Ionicons name="search" size={18} color="#007A8C" style={{ marginRight: 8 }} />
+                    <TextInput
+                      style={[styles.foodSearchInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                      placeholder="Search biryani, hotel name, Chinese..."
+                      placeholderTextColor="#94A3B8"
+                      value={foodSearchQuery}
+                      onChangeText={setFoodSearchQuery}
+                      returnKeyType="search"
+                    />
+                    {foodSearchQuery.length > 0 ? (
+                      <TouchableOpacity
+                        onPress={() => setFoodSearchQuery('')}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                      </TouchableOpacity>
+                    ) : null}
+                  </View>
+
+                  {cartCount > 0 ? (
+                    <TouchableOpacity
+                      style={styles.inlineCartBar}
+                      activeOpacity={0.85}
+                      onPress={() => setCartVisible(true)}
+                    >
+                      <View style={styles.inlineCartLeft}>
+                        <Ionicons name="cart" size={16} color="#FFFFFF" style={{ marginRight: 8 }} />
+                        <Text style={styles.inlineCartText}>
+                          {cartCount} {cartCount === 1 ? 'item' : 'items'} in cart · ₹{cartTotal}
+                        </Text>
+                      </View>
+                      <Text style={styles.inlineCartAction}>View Cart ›</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+              </View>
+
+              {/* Food Categories */}
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.foodCategoriesRow}
+              >
+                {FOOD_CATEGORIES.map((category) => {
+                  const isActive = selectedFoodCategory === category;
+                  return (
+                    <TouchableOpacity
+                      key={category}
+                      style={[
+                        styles.foodCategoryChip,
+                        isActive
+                          ? styles.foodCategoryChipActive
+                          : [
+                              styles.foodCategoryChipInactive,
+                              {
+                                backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                                borderColor: isDark ? '#334155' : '#E2E8F0',
+                              },
+                            ],
+                      ]}
+                      activeOpacity={0.85}
+                      onPress={() => setSelectedFoodCategory(category)}
+                    >
+                      <Text
+                        style={[
+                          styles.foodCategoryChipText,
+                          { color: isActive ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#0C2340') },
+                        ]}
+                      >
+                        {category}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+
+              {/* Food from All Hotels Section */}
+              <View style={styles.sectionContainer}>
+                <View style={styles.sectionHeader}>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    Food from all hotels
+                  </Text>
+                  <TouchableOpacity style={styles.viewAllRow} onPress={handleViewAllFood}>
+                    <Text style={styles.viewAllText}>View all</Text>
+                    <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
+                  </TouchableOpacity>
+                </View>
+
+                {foodLoading ? (
+                  <View style={styles.foodStateBox}>
+                    <ActivityIndicator color="#007A8C" size="large" />
+                    <Text style={styles.foodStateText}>Discovering food from all hotels...</Text>
+                  </View>
+                ) : foodError ? (
+                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                    <Ionicons name="alert-circle-outline" size={28} color="#D9531E" />
+                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      Could not load food menu
+                    </Text>
+                    <Text style={styles.foodStateText}>{foodError}</Text>
+                    <TouchableOpacity style={styles.retryButton} onPress={() => fetchFoodItems()}>
+                      <Text style={styles.retryButtonText}>Retry</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : foodItems.length === 0 ? (
+                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                    <Ionicons name="restaurant-outline" size={28} color="#64748B" />
+                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      No food items available
+                    </Text>
+                    <Text style={styles.foodStateText}>
+                      Partner hotel kitchens will appear here once dishes are published.
+                    </Text>
+                    <TouchableOpacity style={styles.retryButton} onPress={() => fetchFoodItems()}>
+                      <Text style={styles.retryButtonText}>Refresh</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : displayedFoodItems.length === 0 ? (
+                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                    <Ionicons name="search-outline" size={28} color="#64748B" />
+                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      No dishes match your search
+                    </Text>
+                    <Text style={styles.foodStateText}>
+                      Try a different dish, hotel name, or category.
+                    </Text>
+                    <TouchableOpacity style={styles.retryButton} onPress={handleViewAllFood}>
+                      <Text style={styles.retryButtonText}>Clear filters</Text>
+                    </TouchableOpacity>
+                  </View>
+                ) : (
+                  <FlatList
+                    data={displayedFoodItems}
+                    keyExtractor={item => String(item._id || item.id || Math.random())}
+                    scrollEnabled={false}
+                    renderItem={({ item }) => (
+                      <FoodCard
+                        item={item}
+                        fullWidth
+                        onPress={handleFoodPress}
+                        onAddToCart={addToCart}
+                        onUpdateQuantity={updateCartQuantity}
+                        cartQuantity={getCartQuantity(item)}
+                      />
+                    )}
+                  />
+                )}
+              </View>
+            </>
+          )}
         </ScrollView>
       </SafeAreaView>
 
@@ -557,7 +798,105 @@ export default function HomeScreen({ navigation }) {
         visible={isFoodModalVisible}
         onClose={() => setFoodModalVisible(false)}
         food={selectedFood}
+        onAddToCart={addToCart}
+        onUpdateQuantity={updateCartQuantity}
+        cartQuantity={selectedFood ? getCartQuantity(selectedFood) : 0}
       />
+
+      {/* Food Cart Modal */}
+      <Modal
+        visible={isCartVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setCartVisible(false)}
+      >
+        <SafeAreaView style={[styles.cartModalContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+          <View style={[styles.cartModalHeader, { borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <Text style={[styles.cartModalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              Your Food Cart ({cartCount})
+            </Text>
+            <TouchableOpacity onPress={() => setCartVisible(false)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+              <Ionicons name="close" size={24} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            </TouchableOpacity>
+          </View>
+
+          {cart.length === 0 ? (
+            <View style={styles.cartEmptyContainer}>
+              <Ionicons name="cart-outline" size={48} color="#94A3B8" />
+              <Text style={[styles.cartEmptyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                Your cart is empty
+              </Text>
+              <Text style={styles.cartEmptySub}>
+                Add dishes from any hotel in the Food tab to get started.
+              </Text>
+            </View>
+          ) : (
+            <>
+              <ScrollView contentContainerStyle={styles.cartListContent}>
+                {cart.map(({ item, quantity }) => {
+                  const id = getFoodId(item);
+                  const hotelName = item.hotel?.name || item.hotelName || 'Partner Hotel';
+                  return (
+                    <View
+                      key={id}
+                      style={[
+                        styles.cartItemCard,
+                        {
+                          backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
+                          borderColor: isDark ? '#334155' : '#EDF2F7',
+                        },
+                      ]}
+                    >
+                      <View style={styles.cartItemInfo}>
+                        <Text style={[styles.cartItemName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                          {item.name}
+                        </Text>
+                        <Text style={styles.cartItemHotel} numberOfLines={1}>{hotelName}</Text>
+                        <Text style={styles.cartItemPrice}>₹{(Number(item.price) || 0) * quantity}</Text>
+                      </View>
+                      <View style={styles.cartStepper}>
+                        <TouchableOpacity
+                          style={styles.cartStepperBtn}
+                          onPress={() => updateCartQuantity(item, -1)}
+                        >
+                          <Ionicons name="remove" size={15} color="#FFFFFF" />
+                        </TouchableOpacity>
+                        <Text style={styles.cartStepperQty}>{quantity}</Text>
+                        <TouchableOpacity
+                          style={styles.cartStepperBtn}
+                          onPress={() => addToCart(item)}
+                        >
+                          <Ionicons name="add" size={15} color="#FFFFFF" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+
+              <View style={[styles.cartModalFooter, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
+                <View style={styles.cartTotalRow}>
+                  <Text style={[styles.cartTotalLabel, { color: isDark ? '#CBD5E1' : '#475569' }]}>
+                    Total ({cartCount} {cartCount === 1 ? 'item' : 'items'})
+                  </Text>
+                  <Text style={styles.cartTotalValue}>₹{cartTotal}</Text>
+                </View>
+                <View style={styles.cartFooterButtons}>
+                  <TouchableOpacity style={styles.clearCartButton} onPress={clearCart}>
+                    <Text style={styles.clearCartButtonText}>Clear</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.continueCartButton}
+                    onPress={() => setCartVisible(false)}
+                  >
+                    <Text style={styles.continueCartButtonText}>Done</Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </>
+          )}
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
@@ -784,5 +1123,261 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1,
     borderColor: '#EDF2F7',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  cartHeaderButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  cartBadge: {
+    position: 'absolute',
+    top: 4,
+    right: 3,
+    minWidth: 17,
+    height: 17,
+    borderRadius: 9,
+    backgroundColor: '#D9531E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 4,
+  },
+  cartBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: '800',
+  },
+  foodSearchInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: Platform.OS === 'ios' ? 12 : 8,
+    marginTop: 4,
+  },
+  foodSearchInput: {
+    flex: 1,
+    fontSize: 14,
+    fontWeight: '500',
+    paddingVertical: 0,
+  },
+  inlineCartBar: {
+    marginTop: 12,
+    backgroundColor: '#007A8C',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  inlineCartLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  inlineCartText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  inlineCartAction: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  foodCategoriesRow: {
+    paddingBottom: 16,
+    gap: 8,
+  },
+  foodCategoryChip: {
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  foodCategoryChipActive: {
+    backgroundColor: '#007A8C',
+    borderColor: '#007A8C',
+  },
+  foodCategoryChipInactive: {
+    borderWidth: 1,
+  },
+  foodCategoryChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  foodStateBox: {
+    padding: 24,
+    alignItems: 'center',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#EDF2F7',
+    backgroundColor: '#FFFFFF',
+  },
+  foodStateTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  foodStateText: {
+    fontSize: 13,
+    color: '#64748B',
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  retryButton: {
+    marginTop: 14,
+    backgroundColor: '#007A8C',
+    paddingHorizontal: 18,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  cartModalContainer: {
+    flex: 1,
+  },
+  cartModalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+  },
+  cartModalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    fontFamily: 'serif',
+  },
+  cartEmptyContainer: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+  },
+  cartEmptyTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  cartEmptySub: {
+    fontSize: 14,
+    color: '#64748B',
+    textAlign: 'center',
+  },
+  cartListContent: {
+    padding: 16,
+    gap: 12,
+  },
+  cartItemCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  cartItemInfo: {
+    flex: 1,
+    marginRight: 12,
+  },
+  cartItemName: {
+    fontSize: 15,
+    fontWeight: '700',
+    marginBottom: 2,
+  },
+  cartItemHotel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#007A8C',
+    marginBottom: 4,
+  },
+  cartItemPrice: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#007A8C',
+  },
+  cartStepper: {
+    backgroundColor: '#007A8C',
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    gap: 10,
+  },
+  cartStepperBtn: {
+    padding: 2,
+  },
+  cartStepperQty: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '700',
+    minWidth: 16,
+    textAlign: 'center',
+  },
+  cartModalFooter: {
+    padding: 16,
+    borderTopWidth: 1,
+  },
+  cartTotalRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  cartTotalLabel: {
+    fontSize: 15,
+    fontWeight: '600',
+  },
+  cartTotalValue: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: '#007A8C',
+  },
+  cartFooterButtons: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  clearCartButton: {
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clearCartButtonText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#64748B',
+  },
+  continueCartButton: {
+    flex: 1,
+    backgroundColor: '#007A8C',
+    paddingVertical: 14,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  continueCartButtonText: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

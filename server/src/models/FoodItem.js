@@ -6,6 +6,10 @@ const foodItemSchema = new mongoose.Schema({
     ref: 'Hotel',
     required: true
   },
+  hotel_id: {
+    type: String,
+    index: true
+  },
   name: {
     type: String,
     required: true
@@ -13,7 +17,11 @@ const foodItemSchema = new mongoose.Schema({
   category: {
     type: String,
     required: true,
-    enum: ['Breakfast', 'Lunch', 'Dinner', 'Snacks', 'Indian', 'Bengali', 'Chinese', 'Continental', 'Other']
+    enum: ['All', 'Biryani', 'Indian', 'Chinese', 'Continental', 'Snacks', 'Beverages', 'Breakfast', 'Lunch', 'Dinner', 'Bengali', 'Other']
+  },
+  cuisine: {
+    type: String,
+    default: 'Indian'
   },
   description: {
     type: String,
@@ -42,6 +50,10 @@ const foodItemSchema = new mongoose.Schema({
   rating: {
     type: Number,
     default: 4.5
+  },
+  reviewsCount: {
+    type: Number,
+    default: 0
   }
 }, { timestamps: true });
 

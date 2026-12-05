@@ -330,8 +330,30 @@ class MobileApiService {
   }
 
   // --- FOOD & BANNERS ---
-  async getFoodItems(options = {}) {
-    return this.request('/food', options);
+  async getFoodItems(params = {}, options = {}) {
+    if (params && (params.signal || params.timeout || params.headers) && Object.keys(options).length === 0) {
+      return this.request('/food', params);
+    }
+    const cleanParams = Object.fromEntries(
+      Object.entries(params || {}).filter(([, v]) => v !== undefined && v !== null && v !== '')
+    );
+    const query = new URLSearchParams(cleanParams).toString();
+    const endpoint = query ? `/food?${query}` : '/food';
+    return this.request(endpoint, options);
+  }
+
+  async getHotelFoodItems(hotelId, params = {}, options = {}) {
+    if (!hotelId || hotelId === 'undefined' || hotelId === 'null') {
+      throw new Error(`getHotelFoodItems requires a valid hotel ID, received: ${hotelId}`);
+    }
+    const cleanParams = Object.fromEntries(
+      Object.entries({ includeUnavailable: 'true', ...(params || {}) }).filter(
+        ([, v]) => v !== undefined && v !== null && v !== ''
+      )
+    );
+    const query = new URLSearchParams(cleanParams).toString();
+    const endpoint = query ? `/food/hotel/${hotelId}?${query}` : `/food/hotel/${hotelId}`;
+    return this.request(endpoint, options);
   }
 
   // getBanners() supports optional filter parameters e.g. { hotel_id }

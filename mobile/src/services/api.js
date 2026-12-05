@@ -93,6 +93,18 @@ class MobileApiService {
     try {
       const url = `${BASE_URL}${endpoint}`;
       const isFoodBannerRequest = endpoint.startsWith('/food/banners');
+      const isFoodCheckoutRequest = [
+        '/food/orders/razorpay/create',
+        '/food/orders/razorpay/verify',
+        '/food/orders/room-bill',
+      ].includes(endpoint);
+      if (__DEV__ && isFoodCheckoutRequest) {
+        console.log('[FoodCheckout] API request started:', {
+          url,
+          method: String(fetchOptions.method || 'GET').toUpperCase(),
+          authenticated: Boolean(auth && this.token),
+        });
+      }
       if (__DEV__ && isFoodBannerRequest) {
         console.log('[FoodBannerCarousel] Requesting banner API:', url);
       }
@@ -118,6 +130,16 @@ class MobileApiService {
       if (__DEV__ && isFoodBannerRequest) {
         const bannerCount = Array.isArray(data?.banners) ? data.banners.length : 'unavailable';
         console.log(`[FoodBannerCarousel] Banner API HTTP ${res.status}; response count: ${bannerCount}`);
+      }
+      if (__DEV__ && isFoodCheckoutRequest) {
+        console.log('[FoodCheckout] API response:', {
+          url,
+          status: res.status,
+          ok: res.ok,
+          success: data?.success,
+          message: data?.message || null,
+          orderId: data?.foodOrderId || data?.order?.orderId || null,
+        });
       }
 
       if (!res.ok) {

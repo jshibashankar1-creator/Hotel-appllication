@@ -37,13 +37,27 @@ export default function FoodCheckoutScreen({ navigation }) {
   const [activeStay, setActiveStay] = useState(null);
 
   const [submitting, setSubmitting] = useState(false);
+  const [paymentInProgress, setPaymentInProgress] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 
   // Stable idempotency key per checkout session to prevent duplicate orders on double-tap/retry
   const idempotencyKeyRef = useRef(`FD-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+  const submissionLockRef = useRef(false);
+  const paymentInProgressRef = useRef(false);
 
   const hotelId = cart.length > 0 ? getFoodHotelId(cart[0].item) : null;
   const hotelName = cartHotelName || 'Partner Hotel';
+  const isBusy = submitting || paymentInProgress;
+
+  const updatePaymentInProgress = (inProgress) => {
+    paymentInProgressRef.current = inProgress;
+    setPaymentInProgress(inProgress);
+  };
+
+  const showCheckoutError = (title, message) => {
+    setErrorMsg(message);
+    Alert.alert(title, message);
+  };
 
   const checkPaymentOptions = useCallback(async () => {
     if (!hotelId || !mobileApi.token) {
@@ -89,6 +103,15 @@ export default function FoodCheckoutScreen({ navigation }) {
       throw new Error('Razorpay payment gateway is not configured on the server.');
     }
 
+    if (__DEV__) {
+      console.log('[FoodCheckout] Initializing Razorpay payment', {
+        platform: Platform.OS,
+        hasKeyId: Boolean(orderRes.key_id),
+        hasOrderId: Boolean(orderRes.order_id),
+        amountPaise: orderRes.amount_paise || Math.round(cartTotal * 100),
+      });
+    }
+
     const rzpOptions = {
       description: `Food Order at ${hotelName}`,
       currency: orderRes.currency || 'INR',
@@ -106,7 +129,13 @@ export default function FoodCheckoutScreen({ navigation }) {
 
     const verifyAndComplete = async (rzpResponse) => {
       try {
-        setSubmitting(true);
+        if (__DEV__) {
+          console.log('[FoodCheckout] Razorpay payment received; starting server verification.', {
+            hasOrderId: Boolean(rzpResponse?.razorpay_order_id),
+            hasPaymentId: Boolean(rzpResponse?.razorpay_payment_id),
+            hasSignature: Boolean(rzpResponse?.razorpay_signature),
+          });
+        }
         const verifyRes = await mobileApi.verifyFoodRazorpayPayment({
           razorpay_order_id: rzpResponse.razorpay_order_id,
           razorpay_payment_id: rzpResponse.razorpay_payment_id,
@@ -114,6 +143,12 @@ export default function FoodCheckoutScreen({ navigation }) {
           foodOrderId: orderRes.foodOrderId,
         });
         if (verifyRes && verifyRes.success && verifyRes.order) {
+          if (__DEV__) {
+            console.log('[FoodCheckout] Payment verified successfully; order can be completed.', {
+              orderId: verifyRes.order.orderId || orderRes.foodOrderId,
+              paymentStatus: verifyRes.order.paymentStatus,
+            });
+          }
           clearCart();
           navigation.replace('FoodOrderSuccess', { order: verifyRes.order });
         } else {
@@ -121,8 +156,16 @@ export default function FoodCheckoutScreen({ navigation }) {
         }
       } catch (verErr) {
         const msg = verErr.status ? `HTTP ${verErr.status}: ${verErr.message}` : verErr.message;
-        setErrorMsg(msg || 'Payment verification failed.');
+        if (__DEV__) {
+          console.error('[FoodCheckout] Payment verification error caught:', {
+            status: verErr.status || null,
+            message: verErr.message,
+            response: verErr.data || null,
+          });
+        }
+        showCheckoutError('Payment verification failed', msg || 'Payment verification failed.');
       } finally {
+        updatePaymentInProgress(false);
         setSubmitting(false);
       }
     };
@@ -142,17 +185,23 @@ export default function FoodCheckoutScreen({ navigation }) {
         handler: verifyAndComplete,
         modal: {
           ondismiss: () => {
-            setErrorMsg('Payment was cancelled. You can retry whenever ready.');
-            setSubmitting(false);
+            showCheckoutError('Payment cancelled', 'Payment was cancelled. You can retry whenever ready.');
+            updatePaymentInProgress(false);
           },
         },
       });
       rzp.on('payment.failed', (resp) => {
-        setErrorMsg(resp.error?.description || 'Razorpay payment failed. Please try again.');
-        setSubmitting(false);
+        const message = resp.error?.description || 'Razorpay payment failed. Please try again.';
+        if (__DEV__) {
+          console.error('[FoodCheckout] Razorpay payment failed:', resp.error || resp);
+        }
+        showCheckoutError('Payment failed', message);
+        updatePaymentInProgress(false);
       });
+      if (__DEV__) console.log('[FoodCheckout] Opening web Razorpay checkout.');
+      updatePaymentInProgress(true);
       rzp.open();
-      return;
+      return true;
     }
 
     let RazorpayCheckout;
@@ -166,72 +215,117 @@ export default function FoodCheckoutScreen({ navigation }) {
       throw new Error('Razorpay checkout is not available on this device.');
     }
 
+    if (__DEV__) console.log('[FoodCheckout] Opening native Razorpay checkout.');
+    updatePaymentInProgress(true);
     try {
       const rzpResponse = await RazorpayCheckout.open(rzpOptions);
       await verifyAndComplete(rzpResponse);
     } catch (rzpErr) {
       const cancelled = rzpErr?.code === 0 || String(rzpErr?.description || rzpErr?.message || '').toLowerCase().includes('cancel');
-      setErrorMsg(
+      throw new Error(
         cancelled
           ? 'Payment was cancelled. Your order was not charged.'
           : (rzpErr?.description || rzpErr?.message || 'Razorpay payment failed. Please retry.')
       );
-      setSubmitting(false);
     }
+    return false;
   };
 
   const handlePlaceOrder = async () => {
-    if (submitting) return;
+    if (__DEV__) {
+      console.log('[FoodCheckout] Pay & Place Order pressed.', {
+        cartCount,
+        paymentMethod: selectedPaymentMethod,
+        submitting,
+        paymentInProgress,
+      });
+    }
 
-    if (cart.length === 0) {
-      setErrorMsg('Your food cart is empty.');
+    if (submissionLockRef.current || paymentInProgressRef.current) {
+      if (__DEV__) console.info('[FoodCheckout] Ignoring duplicate checkout submission.');
       return;
     }
 
-    if (!mobileApi.token) {
-      Alert.alert(
-        'Sign In Required',
-        'Please sign in to place your food order.',
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Sign In', onPress: () => navigation.navigate('Login') },
-        ]
-      );
-      return;
-    }
-
-    const trimmedName = customerName.trim();
-    const trimmedPhone = customerPhone.trim();
-    if (!trimmedName) {
-      setErrorMsg('Please enter your full name.');
-      return;
-    }
-    if (!trimmedPhone || trimmedPhone.replace(/\D/g, '').length < 10) {
-      setErrorMsg('Please enter a valid 10-digit mobile number.');
-      return;
-    }
-
-    const basePayload = {
-      hotelId,
-      customerName: trimmedName,
-      customerPhone: trimmedPhone,
-      orderType,
-      deliveryDetails: {
-        roomNumber: orderType === 'room_delivery' ? roomNumber.trim() : '',
-        notes: notes.trim(),
-      },
-      items: cart.map(({ item, quantity }) => ({
-        foodId: getFoodId(item),
-        quantity,
-      })),
-      idempotencyKey: idempotencyKeyRef.current,
-    };
+    submissionLockRef.current = true;
+    setErrorMsg(null);
+    let keepPaymentInProgress = false;
 
     try {
+      let validationError = null;
+      if (cart.length === 0) {
+        validationError = 'Your food cart is empty.';
+      } else if (!mobileApi.token) {
+        if (__DEV__) console.warn('[FoodCheckout] Validation failed: customer is not signed in.');
+        Alert.alert(
+          'Sign In Required',
+          'Please sign in to place your food order.',
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Sign In', onPress: () => navigation.navigate('Login') },
+          ]
+        );
+        return;
+      } else if (!hotelId) {
+        validationError = 'The selected food items are missing a hotel. Return to the menu and add the items again.';
+      } else if (cart.some(({ item, quantity }) => (
+        !getFoodId(item) || !Number.isInteger(Number(quantity)) || Number(quantity) < 1
+      ))) {
+        validationError = 'A cart item is missing a valid food item or quantity. Please update your cart and try again.';
+      }
+
+      const trimmedName = customerName.trim();
+      const trimmedPhone = customerPhone.trim();
+      const phoneDigits = trimmedPhone.replace(/\D/g, '');
+      if (!validationError && !trimmedName) {
+        validationError = 'Please enter your full name.';
+      } else if (!validationError && phoneDigits.length < 10) {
+        validationError = 'Please enter a valid mobile number with at least 10 digits.';
+      } else if (!validationError && selectedPaymentMethod === 'ROOM_BILL' && !roomBillEligible) {
+        validationError = 'Room Bill is no longer available for this stay. Select Pay Online or refresh payment options.';
+      } else if (!validationError && !['RAZORPAY', 'ROOM_BILL'].includes(selectedPaymentMethod)) {
+        validationError = 'Please select a valid payment method.';
+      }
+
+      if (validationError) {
+        if (__DEV__) console.warn('[FoodCheckout] Validation failed:', validationError);
+        showCheckoutError('Check your checkout details', validationError);
+        return;
+      }
+
+      const basePayload = {
+        hotelId,
+        customerName: trimmedName,
+        customerPhone: trimmedPhone,
+        orderType,
+        deliveryDetails: {
+          roomNumber: orderType === 'room_delivery' ? roomNumber.trim() : '',
+          notes: notes.trim(),
+        },
+        items: cart.map(({ item, quantity }) => ({
+          foodId: getFoodId(item),
+          quantity,
+        })),
+        idempotencyKey: idempotencyKeyRef.current,
+      };
+
+      if (__DEV__) {
+        console.log('[FoodCheckout] Validation passed; checkout payload ready.', {
+          hotelId: basePayload.hotelId,
+          customerNameProvided: Boolean(basePayload.customerName),
+          customerPhoneDigitCount: phoneDigits.length,
+          orderType: basePayload.orderType,
+          paymentMethod: selectedPaymentMethod,
+          items: basePayload.items,
+          roomNumberProvided: Boolean(basePayload.deliveryDetails.roomNumber),
+          notesProvided: Boolean(basePayload.deliveryDetails.notes),
+          authenticated: Boolean(mobileApi.token),
+        });
+      }
+
       setSubmitting(true);
-      setErrorMsg(null);
 
       if (selectedPaymentMethod === 'ROOM_BILL') {
+        if (__DEV__) console.log('[FoodCheckout] Starting room-bill order request.');
         const res = await mobileApi.placeFoodRoomBillOrder(basePayload);
         if (res && res.success && res.order) {
           clearCart();
@@ -240,13 +334,30 @@ export default function FoodCheckoutScreen({ navigation }) {
             roomBill: res.roomBill,
           });
         } else {
+          if (__DEV__) {
+            console.error('[FoodCheckout] Room-bill order response was unsuccessful:', {
+              success: res?.success,
+              message: res?.message || null,
+              orderId: res?.order?.orderId || null,
+            });
+          }
           throw new Error(res?.message || 'Unable to add food order to room bill.');
         }
         return;
       }
 
       // RAZORPAY flow
+      if (__DEV__) console.log('[FoodCheckout] Starting Razorpay order-creation request.');
       const orderRes = await mobileApi.createFoodRazorpayOrder(basePayload);
+      if (__DEV__) {
+        console.log('[FoodCheckout] Razorpay order-creation result:', {
+          success: Boolean(orderRes?.success),
+          alreadyPaid: Boolean(orderRes?.alreadyPaid),
+          hasOrderId: Boolean(orderRes?.order_id),
+          foodOrderId: orderRes?.foodOrderId || null,
+          amountPaise: orderRes?.amount_paise || null,
+        });
+      }
       if (orderRes && orderRes.alreadyPaid && orderRes.order) {
         clearCart();
         navigation.replace('FoodOrderSuccess', { order: orderRes.order });
@@ -256,11 +367,24 @@ export default function FoodCheckoutScreen({ navigation }) {
         throw new Error(orderRes?.message || 'Failed to initialize Razorpay order.');
       }
 
-      await openRazorpayCheckout(orderRes, trimmedName, trimmedPhone);
+      keepPaymentInProgress = await openRazorpayCheckout(orderRes, trimmedName, trimmedPhone);
     } catch (err) {
-      const msg = err.status ? `HTTP ${err.status}: ${err.message}` : (err.message || 'Network error while placing order.');
-      setErrorMsg(msg);
+      const msg = err.status
+        ? `HTTP ${err.status}: ${err.message}`
+        : (err.message || 'Network error while placing order.');
+      if (__DEV__) {
+        console.error('[FoodCheckout] Error caught while placing order or initiating payment:', {
+          status: err.status || null,
+          message: err.message,
+          response: err.data || null,
+        });
+      }
+      showCheckoutError('Unable to place order', msg);
+      updatePaymentInProgress(false);
+    } finally {
       setSubmitting(false);
+      submissionLockRef.current = false;
+      if (!keepPaymentInProgress) updatePaymentInProgress(false);
     }
   };
 
@@ -511,7 +635,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                 <View style={styles.errorBox}>
                   <Ionicons name="alert-circle-outline" size={18} color="#B91C1C" style={{ marginRight: 8 }} />
                   <Text style={styles.errorText}>{errorMsg}</Text>
-                  <TouchableOpacity onPress={handlePlaceOrder} disabled={submitting}>
+                  <TouchableOpacity onPress={handlePlaceOrder} disabled={isBusy}>
                     <Text style={styles.retryLink}>Retry</Text>
                   </TouchableOpacity>
                 </View>
@@ -529,12 +653,12 @@ export default function FoodCheckoutScreen({ navigation }) {
               <Text style={styles.footerAmount}>₹{cartTotal}</Text>
             </View>
             <TouchableOpacity
-              style={[styles.placeOrderBtn, submitting && { opacity: 0.7 }]}
+              style={[styles.placeOrderBtn, isBusy && { opacity: 0.7 }]}
               onPress={handlePlaceOrder}
-              disabled={submitting}
+              disabled={isBusy}
               activeOpacity={0.9}
             >
-              {submitting ? (
+              {isBusy ? (
                 <ActivityIndicator color="#FFFFFF" size="small" />
               ) : (
                 <>

@@ -8,7 +8,11 @@ export function getFoodId(item) {
 }
 
 export function getFoodHotelId(item) {
-  return String(item?.hotel_id || item?.hotel?.id || item?.hotel?._id || item?.hotel || '');
+  const hotel = item?.hotel;
+  const hotelReference = hotel && typeof hotel === 'object'
+    ? hotel.id || hotel._id || hotel.hotelId || hotel.hotel_id
+    : hotel;
+  return String(item?.hotelId || item?.hotel_id || hotelReference || '');
 }
 
 export function getFoodHotelName(item) {

@@ -703,7 +703,7 @@ export default function HomeScreen({ navigation }) {
                 banners={globalFoodBanners}
                 isActive={activeCategory === 'food' && isFocused}
                 containerWidth={width - 32}
-                containerHeight={Math.min(Math.round((width - 32) * 0.42), 160)}
+                containerHeight={170}
                 loop
                 keepFailedBanners
                 autoplayInterval={4500}

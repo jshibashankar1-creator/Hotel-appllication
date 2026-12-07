@@ -318,6 +318,69 @@ class MobileApiService {
     return res;
   }
 
+  async uploadProfilePhoto(asset, onProgress) {
+    if (!this.token) {
+      const authErr = new Error('Please sign in to upload a profile photo.');
+      authErr.status = 401;
+      throw authErr;
+    }
+
+    const uri = asset?.uri;
+    if (!uri) {
+      throw new Error('No image URI selected.');
+    }
+
+    const filename = asset.fileName || uri.split('/').pop() || `profile_${Date.now()}.jpg`;
+    const extMatch = /\.(\w+)$/.exec(filename);
+    const ext = extMatch ? extMatch[1].toLowerCase() : 'jpg';
+    const mimeType = asset.mimeType || (ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg'));
+
+    const formData = new FormData();
+    if (Platform.OS === 'web' && asset.file) {
+      formData.append('image', asset.file);
+    } else {
+      formData.append('image', {
+        uri,
+        name: filename,
+        type: mimeType,
+      });
+    }
+
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${BASE_URL}/uploads/profile-photo`);
+      xhr.setRequestHeader('Authorization', `Bearer ${this.token}`);
+      xhr.timeout = DEFAULT_TIMEOUT_MS;
+
+      if (xhr.upload && typeof onProgress === 'function') {
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable && event.total > 0) {
+            onProgress(Math.round((event.loaded / event.total) * 100));
+          }
+        };
+      }
+
+      xhr.onload = () => {
+        let data = {};
+        try {
+          data = JSON.parse(xhr.responseText || '{}');
+        } catch (_) {}
+
+        if (xhr.status >= 200 && xhr.status < 300 && data?.success) {
+          resolve(data);
+        } else {
+          const err = new Error(data?.message || `Upload failed (HTTP ${xhr.status})`);
+          err.status = xhr.status;
+          reject(err);
+        }
+      };
+
+      xhr.onerror = () => reject(new Error('Network error while uploading profile photo. Please check your connection.'));
+      xhr.ontimeout = () => reject(new Error('Profile photo upload timed out. Please retry.'));
+      xhr.send(formData);
+    });
+  }
+
   async getSettings(options = {}) {
     return this.request('/auth/settings', options);
   }

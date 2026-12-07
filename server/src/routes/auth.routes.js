@@ -435,6 +435,7 @@ const handleUnifiedLogin = async (req, res, loginScope = null) => {
         role: user.role,
         status: user.status || 'active',
         phone: user.phone || '',
+        avatar: user.avatar || '',
         hotel_id: hotel ? hotel.id : (user.hotel_id || null),
         permissions: user.permissions || DEFAULT_ROLE_PERMISSIONS[user.role] || [],
         lastLoginAt: user.lastLoginAt,
@@ -591,6 +592,7 @@ router.get('/me', authenticate, (req, res) => {
       status: user.status || 'active',
       permissions: user.permissions || DEFAULT_ROLE_PERMISSIONS[user.role] || [],
       phone: user.phone,
+      avatar: user.avatar || '',
       lastLoginAt: user.lastLoginAt,
       ownerProfile
     }
@@ -645,7 +647,19 @@ router.put('/profile', authenticate, (req, res) => {
     return data.users[idx];
   });
 
-  return res.json({ success: true, message: 'Profile updated successfully.', user: updatedUser });
+  const safeUser = updatedUser
+    ? {
+        id: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        phone: updatedUser.phone || '',
+        avatar: updatedUser.avatar || '',
+        address: updatedUser.address || '',
+        role: updatedUser.role,
+      }
+    : null;
+
+  return res.json({ success: true, message: 'Profile updated successfully.', user: safeUser });
 });
 
 // GET /api/auth/settings

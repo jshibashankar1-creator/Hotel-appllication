@@ -15,6 +15,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
 
@@ -45,6 +46,11 @@ export default function ProfileScreen({ navigation }) {
   const [profileModalVisible, setProfileModalVisible] = useState(false);
   const [settingsModalVisible, setSettingsModalVisible] = useState(false);
   const [editProfileForm, setEditProfileForm] = useState({ name: '', phone: '' });
+  const [photoModalVisible, setPhotoModalVisible] = useState(false);
+  const [pendingPhotoAsset, setPendingPhotoAsset] = useState(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [photoError, setPhotoError] = useState(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -164,6 +170,121 @@ export default function ProfileScreen({ navigation }) {
   };
 
   const hasCustomAvatar = profile.avatar && !profile.avatar.includes('ui-avatars.com') && !avatarError;
+
+  const openPhotoModal = () => {
+    if (!mobileApi.token) {
+      Alert.alert(
+        'Sign In Required',
+        'Please sign in to upload or update your profile photo.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign In', onPress: () => navigation.navigate('Login') },
+        ]
+      );
+      return;
+    }
+    setPendingPhotoAsset(null);
+    setPhotoError(null);
+    setUploadProgress(0);
+    setPhotoModalVisible(true);
+  };
+
+  const handlePickFromGallery = async () => {
+    try {
+      setPhotoError(null);
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        setPhotoError('Gallery permission is required to choose a profile photo.');
+        return;
+      }
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.85,
+      });
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setPendingPhotoAsset(result.assets[0]);
+      }
+    } catch (err) {
+      setPhotoError(err.message || 'Unable to open gallery.');
+    }
+  };
+
+  const handleTakePhoto = async () => {
+    try {
+      setPhotoError(null);
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        setPhotoError('Camera permission is required to take a profile photo.');
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.85,
+      });
+      if (!result.canceled && result.assets && result.assets.length > 0) {
+        setPendingPhotoAsset(result.assets[0]);
+      }
+    } catch (err) {
+      setPhotoError(err.message || 'Camera is not available on this device.');
+    }
+  };
+
+  const handleSaveProfilePhoto = async () => {
+    if (!pendingPhotoAsset || photoUploading) return;
+    try {
+      setPhotoUploading(true);
+      setPhotoError(null);
+      setUploadProgress(10);
+
+      const uploadRes = await mobileApi.uploadProfilePhoto(pendingPhotoAsset, (pct) => {
+        setUploadProgress(pct);
+      });
+
+      const uploadedUrl = uploadRes?.secure_url || uploadRes?.url;
+      if (!uploadedUrl) {
+        throw new Error('Upload succeeded but no image URL was returned.');
+      }
+
+      const saveRes = await mobileApi.updateProfile({ avatar: uploadedUrl });
+      if (!saveRes || !saveRes.success) {
+        throw new Error(saveRes?.message || 'Failed to save profile photo.');
+      }
+
+      setAvatarError(false);
+      setProfile((prev) => ({ ...prev, avatar: uploadedUrl }));
+      setPendingPhotoAsset(null);
+      setPhotoModalVisible(false);
+      Alert.alert('Success', 'Your profile photo has been updated.');
+    } catch (err) {
+      setPhotoError(err.message || 'Failed to upload profile photo. Please try again.');
+    } finally {
+      setPhotoUploading(false);
+      setUploadProgress(0);
+    }
+  };
+
+  const handleRemoveProfilePhoto = async () => {
+    if (photoUploading) return;
+    try {
+      setPhotoUploading(true);
+      setPhotoError(null);
+      const res = await mobileApi.updateProfile({ avatar: '' });
+      if (!res || !res.success) {
+        throw new Error(res?.message || 'Failed to remove profile photo.');
+      }
+      setAvatarError(false);
+      setProfile((prev) => ({ ...prev, avatar: '' }));
+      setPendingPhotoAsset(null);
+      setPhotoModalVisible(false);
+    } catch (err) {
+      setPhotoError(err.message || 'Failed to remove profile photo.');
+    } finally {
+      setPhotoUploading(false);
+    }
+  };
 
   // Membership & Rewards calculation based on actual API data
   const rawPoints = profile.rewardPoints;
@@ -302,17 +423,27 @@ export default function ProfileScreen({ navigation }) {
         {/* Profile Card with Avatar, User Info & Tier Pill */}
         <View style={[styles.profileCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
           <View style={styles.profileHeaderRow}>
-            {hasCustomAvatar ? (
-              <Image
-                source={{ uri: profile.avatar }}
-                style={styles.avatarImage}
-                onError={() => setAvatarError(true)}
-              />
-            ) : (
-              <View style={styles.initialsAvatar}>
-                <Text style={styles.initialsText}>{getInitials(profile.name)}</Text>
+            <TouchableOpacity
+              onPress={openPhotoModal}
+              activeOpacity={0.85}
+              style={styles.avatarTouchWrap}
+              accessibilityLabel="Update profile photo"
+            >
+              {hasCustomAvatar ? (
+                <Image
+                  source={{ uri: profile.avatar }}
+                  style={styles.avatarImage}
+                  onError={() => setAvatarError(true)}
+                />
+              ) : (
+                <View style={styles.initialsAvatar}>
+                  <Text style={styles.initialsText}>{getInitials(profile.name)}</Text>
+                </View>
+              )}
+              <View style={styles.cameraBadge}>
+                <Ionicons name="camera" size={12} color="#FFFFFF" />
               </View>
-            )}
+            </TouchableOpacity>
 
             <View style={styles.profileInfoCol}>
               <Text style={[styles.userName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
@@ -488,6 +619,119 @@ export default function ProfileScreen({ navigation }) {
                 )}
               </TouchableOpacity>
             </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Profile Photo Modal (Options + Preview) */}
+      <Modal
+        visible={photoModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => !photoUploading && setPhotoModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalContent, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
+            <View style={styles.modalHeaderRow}>
+              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                {pendingPhotoAsset ? 'Preview Profile Photo' : 'Profile Photo'}
+              </Text>
+              <TouchableOpacity onPress={() => !photoUploading && setPhotoModalVisible(false)}>
+                <Ionicons name="close" size={22} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            {photoError ? (
+              <View style={styles.photoErrorBox}>
+                <Ionicons name="alert-circle-outline" size={16} color="#DC2626" style={{ marginRight: 6 }} />
+                <Text style={styles.photoErrorText}>{photoError}</Text>
+              </View>
+            ) : null}
+
+            {pendingPhotoAsset ? (
+              <View style={styles.photoPreviewContainer}>
+                <Image source={{ uri: pendingPhotoAsset.uri }} style={styles.photoPreviewCircle} />
+
+                {photoUploading ? (
+                  <View style={styles.uploadProgressWrap}>
+                    <ActivityIndicator size="small" color="#007A8C" style={{ marginRight: 8 }} />
+                    <Text style={styles.uploadProgressText}>Uploading... {uploadProgress}%</Text>
+                  </View>
+                ) : null}
+
+                <View style={styles.modalActions}>
+                  <TouchableOpacity
+                    style={styles.modalCancelBtn}
+                    onPress={() => {
+                      if (!photoUploading) {
+                        setPendingPhotoAsset(null);
+                        setPhotoError(null);
+                      }
+                    }}
+                    disabled={photoUploading}
+                  >
+                    <Text style={[styles.modalCancelText, { color: isDark ? '#CBD5E1' : '#64748B' }]}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[styles.modalSaveBtn, photoUploading && { opacity: 0.7 }]}
+                    onPress={handleSaveProfilePhoto}
+                    disabled={photoUploading}
+                  >
+                    {photoUploading ? (
+                      <ActivityIndicator size="small" color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.modalSaveText}>Save Photo</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : (
+              <View style={styles.photoOptionsList}>
+                <TouchableOpacity
+                  style={[styles.photoOptionRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}
+                  onPress={handlePickFromGallery}
+                  disabled={photoUploading}
+                >
+                  <View style={styles.photoOptionIcon}>
+                    <Ionicons name="images-outline" size={20} color="#007A8C" />
+                  </View>
+                  <Text style={[styles.photoOptionText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    Choose from Gallery
+                  </Text>
+                  <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={[styles.photoOptionRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}
+                  onPress={handleTakePhoto}
+                  disabled={photoUploading}
+                >
+                  <View style={styles.photoOptionIcon}>
+                    <Ionicons name="camera-outline" size={20} color="#007A8C" />
+                  </View>
+                  <Text style={[styles.photoOptionText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    Take Photo
+                  </Text>
+                  <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
+                </TouchableOpacity>
+
+                {hasCustomAvatar ? (
+                  <TouchableOpacity
+                    style={[styles.photoOptionRow, { borderBottomWidth: 0 }]}
+                    onPress={handleRemoveProfilePhoto}
+                    disabled={photoUploading}
+                  >
+                    <View style={[styles.photoOptionIcon, { backgroundColor: '#FEF2F2' }]}>
+                      <Ionicons name="trash-outline" size={20} color="#DC2626" />
+                    </View>
+                    <Text style={[styles.photoOptionText, { color: '#DC2626' }]}>
+                      Remove Photo
+                    </Text>
+                    {photoUploading ? <ActivityIndicator size="small" color="#DC2626" /> : null}
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+            )}
           </View>
         </View>
       </Modal>
@@ -949,6 +1193,83 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
+  },
+  avatarTouchWrap: {
+    position: 'relative',
+  },
+  cameraBadge: {
+    position: 'absolute',
+    bottom: -2,
+    right: -2,
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#007A8C',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoErrorBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEF2F2',
+    borderColor: '#FECACA',
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 14,
+  },
+  photoErrorText: {
+    flex: 1,
+    color: '#DC2626',
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  photoPreviewContainer: {
+    alignItems: 'center',
+    paddingTop: 8,
+  },
+  photoPreviewCircle: {
+    width: 128,
+    height: 128,
+    borderRadius: 64,
+    borderWidth: 3,
+    borderColor: '#007A8C',
+    marginBottom: 16,
+  },
+  uploadProgressWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  uploadProgressText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#007A8C',
+  },
+  photoOptionsList: {
+    marginTop: 4,
+  },
+  photoOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 14,
+    borderBottomWidth: 1,
+    gap: 12,
+  },
+  photoOptionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: '#E6F4F6',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoOptionText: {
+    flex: 1,
+    fontSize: 15,
+    fontWeight: '700',
   },
 });
 

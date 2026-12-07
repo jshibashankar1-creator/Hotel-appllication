@@ -554,4 +554,74 @@ router.post(
   }
 );
 
+/**
+ * POST /api/uploads/profile-photo
+ * Authenticated user endpoint to upload their own profile photo to Cloudinary.
+ */
+router.post('/profile-photo', authenticate, (req, res) => {
+  upload.single('image')(req, res, async (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(400).json({
+          success: false,
+          message: 'Profile photo size exceeds maximum limit of 5 MB.',
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        message: err.message || 'File upload validation failed.',
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({
+        success: false,
+        message: 'No image file was provided in the request payload (expected field "image").',
+      });
+    }
+
+    if (!isCloudinaryConfigured()) {
+      return res.status(500).json({
+        success: false,
+        message: 'Cloudinary server credentials are not configured.',
+      });
+    }
+
+    try {
+      const cloudinaryClient = getCloudinaryClient();
+      const uploadResult = await new Promise((resolve, reject) => {
+        const uploadStream = cloudinaryClient.uploader.upload_stream(
+          {
+            folder: 'hotelhub/profiles',
+            public_id: `user_${req.user.id}_${Date.now()}`,
+            resource_type: 'image',
+            transformation: [
+              { width: 400, height: 400, crop: 'fill', gravity: 'face', quality: 'auto', fetch_format: 'auto' },
+            ],
+          },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        uploadStream.end(req.file.buffer);
+      });
+
+      return res.json({
+        success: true,
+        message: 'Profile photo uploaded successfully to Cloudinary.',
+        secure_url: uploadResult.secure_url,
+        url: uploadResult.secure_url,
+        public_id: uploadResult.public_id,
+      });
+    } catch (uploadErr) {
+      console.error('Cloudinary profile photo upload error:', uploadErr?.message || uploadErr);
+      return res.status(502).json({
+        success: false,
+        message: uploadErr?.message || 'Failed to upload profile photo to Cloudinary service.',
+      });
+    }
+  });
+});
+
 export default router;

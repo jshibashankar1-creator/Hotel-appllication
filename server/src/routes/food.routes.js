@@ -126,30 +126,29 @@ router.get('/', async (req, res) => {
 });
 
 // Keep this public customer endpoint above the admin-only middleware below.
+// GET /api/food/banners?hotelId=... or ?scope=global (Public: active food banners)
 router.get('/banners', async (req, res) => {
   try {
+    const scopeParam = req.query.scope ? String(req.query.scope).toLowerCase() : null;
     const hotelId = req.query.hotelId ? String(req.query.hotelId) : null;
-    if (!hotelId) {
-      return res.status(400).json({ success: false, message: 'hotelId query parameter is required.' });
-    }
+    const isGlobal = scopeParam === 'global' || !hotelId;
 
     let banners = db
-      .getFoodBanners(hotelId)
+      .getFoodBanners(isGlobal ? null : hotelId, isGlobal ? 'global' : 'hotel')
       .filter((b) => b.isActive !== false && b.isPublished !== false && Boolean(b.image));
 
     if (banners.length === 0 && isMongoConnected()) {
       try {
-        const docs = await Banner.find({
-          hotel_id: hotelId,
-          banner_type: 'food',
-          is_active: true,
-          is_published: { $ne: false },
-        })
+        const query = isGlobal
+          ? { banner_type: 'food', scope: 'global', is_active: true, is_published: { $ne: false } }
+          : { hotel_id: hotelId, banner_type: 'food', scope: { $ne: 'global' }, is_active: true, is_published: { $ne: false } };
+        const docs = await Banner.find(query)
           .sort({ sort_order: 1, created_at: 1 })
           .lean();
         banners = docs.map((d) => ({
           id: d.id || String(d._id),
-          hotelId: d.hotel_id,
+          scope: d.scope || (d.hotel_id ? 'hotel' : 'global'),
+          hotelId: d.hotel_id || null,
           title: d.title || '',
           subtitle: d.subtitle || '',
           image: d.image_url,
@@ -737,6 +736,132 @@ router.get('/orders/:orderId', protect, async (req, res) => {
     res.status(200).json({ success: true, order });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// Global Food Banner Admin Routes (Super Admin / Admin)
+router.get('/admin/global-banners', protect, restrictTo('super_admin', 'admin'), (req, res) => {
+  try {
+    const banners = db.getFoodBanners(null, 'global');
+    res.status(200).json({ success: true, count: banners.length, banners });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+router.post('/admin/global-banners', protect, restrictTo('super_admin', 'admin'), async (req, res) => {
+  try {
+    const image = String(req.body.image || req.body.image_url || '').trim();
+    if (!image) {
+      return res.status(400).json({ success: false, message: 'Banner image is required.' });
+    }
+
+    const created = db.createFoodBanner({
+      scope: 'global',
+      hotelId: null,
+      title: req.body.title,
+      subtitle: req.body.subtitle,
+      image,
+      imagePublicId: req.body.imagePublicId || req.body.image_public_id || null,
+      offerText: req.body.offerText || req.body.offer_text,
+      ctaLabel: req.body.ctaLabel || req.body.cta_label,
+      displayOrder: req.body.displayOrder ?? req.body.sort_order ?? 0,
+      isActive: req.body.isActive ?? req.body.is_active ?? true,
+    });
+
+    if (isMongoConnected()) {
+      try {
+        await Banner.create({
+          id: created.id,
+          hotel_id: null,
+          banner_type: 'food',
+          scope: 'global',
+          title: created.title,
+          subtitle: created.subtitle,
+          offer_text: created.offerText,
+          cta_label: created.ctaLabel,
+          image_url: created.image,
+          image_public_id: created.imagePublicId,
+          sort_order: created.displayOrder,
+          is_active: created.isActive,
+        });
+      } catch (mongoErr) {
+        console.warn('[Global Food Banners] MongoDB create warning:', mongoErr.message);
+      }
+    }
+
+    res.status(201).json({ success: true, banner: created });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+router.put('/admin/global-banners/:bannerId', protect, restrictTo('super_admin', 'admin'), async (req, res) => {
+  try {
+    const existing = db.getFoodBannerById(req.params.bannerId);
+    if (!existing || existing.scope !== 'global') {
+      return res.status(404).json({ success: false, message: 'Global food banner not found' });
+    }
+
+    const updated = db.updateFoodBanner(req.params.bannerId, {
+      title: req.body.title,
+      subtitle: req.body.subtitle,
+      image: req.body.image ?? req.body.image_url,
+      imagePublicId: req.body.imagePublicId ?? req.body.image_public_id,
+      offerText: req.body.offerText ?? req.body.offer_text,
+      ctaLabel: req.body.ctaLabel ?? req.body.cta_label,
+      displayOrder: req.body.displayOrder ?? req.body.sort_order,
+      isActive: req.body.isActive ?? req.body.is_active,
+    });
+
+    if (isMongoConnected()) {
+      try {
+        await Banner.findOneAndUpdate(
+          { id: existing.id },
+          {
+            $set: {
+              title: updated.title,
+              subtitle: updated.subtitle,
+              offer_text: updated.offerText,
+              cta_label: updated.ctaLabel,
+              image_url: updated.image,
+              image_public_id: updated.imagePublicId,
+              sort_order: updated.displayOrder,
+              is_active: updated.isActive,
+            },
+          }
+        );
+      } catch (mongoErr) {
+        console.warn('[Global Food Banners] MongoDB update warning:', mongoErr.message);
+      }
+    }
+
+    res.status(200).json({ success: true, banner: updated });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+});
+
+router.delete('/admin/global-banners/:bannerId', protect, restrictTo('super_admin', 'admin'), async (req, res) => {
+  try {
+    const existing = db.getFoodBannerById(req.params.bannerId);
+    if (!existing || existing.scope !== 'global') {
+      return res.status(404).json({ success: false, message: 'Global food banner not found' });
+    }
+
+    db.deleteFoodBanner(req.params.bannerId);
+
+    if (isMongoConnected()) {
+      try {
+        await Banner.deleteOne({ id: existing.id });
+      } catch (mongoErr) {
+        console.warn('[Global Food Banners] MongoDB delete warning:', mongoErr.message);
+      }
+    }
+
+    res.status(200).json({ success: true, data: {} });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
   }
 });
 

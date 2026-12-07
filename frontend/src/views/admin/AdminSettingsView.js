@@ -22,6 +22,7 @@ export async function renderAdminSettingsView(container) {
   let heroPublicId = null;
   let stagedImage = null;
   let stagedPublicId = null;
+  let globalFoodBanners = [];
 
   async function loadData() {
     container.innerHTML = `
@@ -45,11 +46,13 @@ export async function renderAdminSettingsView(container) {
     }
 
     try {
-      const [res, heroRes] = await Promise.all([
+      const [res, heroRes, gfbRes] = await Promise.all([
         api.getSettings().catch(() => ({ settings: {} })),
-        api.getHomeHero().catch(() => ({ image_url: null, public_id: null }))
+        api.getHomeHero().catch(() => ({ image_url: null, public_id: null })),
+        api.getGlobalFoodBanners().catch(() => ({ banners: [] })),
       ]);
       settings = res.settings || {};
+      globalFoodBanners = Array.isArray(gfbRes?.banners) ? gfbRes.banners : [];
       heroImage = heroRes?.image_url || heroRes?.hero_image || settings.home_hero_bg_image || null;
       heroPublicId = heroRes?.public_id || settings.home_hero_bg_public_id || null;
       stagedImage = heroImage;
@@ -152,6 +155,47 @@ export async function renderAdminSettingsView(container) {
               </div>
             </div>
           `}
+        </div>
+
+        <!-- Global Food Section Banners -->
+        <div class="panel-card" id="global-food-banners-card" style="margin-bottom: 24px;">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+            <div class="card-title-group">
+              <h2>Global Food Section Banners</h2>
+              <p>Manage promotional banners displayed in the Customer App Home → Food section across all hotels</p>
+            </div>
+            <button type="button" id="btn-add-global-food-banner" class="btn btn-primary" style="display: flex; align-items: center; gap: 6px;">
+              <i data-lucide="plus"></i> Add Food Banner
+            </button>
+          </div>
+          <div id="global-food-banners-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 12px;">
+            ${globalFoodBanners.length === 0 ? `
+              <div style="grid-column: 1 / -1; text-align: center; padding: 28px; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px;">
+                No global food banners yet. Click "Add Food Banner" to publish one.
+              </div>
+            ` : globalFoodBanners.map((b) => `
+              <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
+                <div style="position: relative; height: 120px; background: #f1f5f9;">
+                  <img src="${b.image}" alt="${b.title || 'Global Food Banner'}" style="width: 100%; height: 100%; object-fit: cover;" />
+                  ${b.offerText ? `<span style="position: absolute; top: 8px; left: 8px; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;">${b.offerText}</span>` : ''}
+                  <span style="position: absolute; top: 8px; right: 8px; background: ${b.isActive !== false ? '#dcfce7' : '#fef3c7'}; color: ${b.isActive !== false ? '#166534' : '#92400e'}; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;">
+                    ${b.isActive !== false ? 'Active' : 'Disabled'}
+                  </span>
+                </div>
+                <div style="padding: 10px; display: flex; flex-direction: column; gap: 4px; flex: 1;">
+                  <div style="font-weight: 700; font-size: 14px; color: #0f172a;">${b.title || 'Untitled Banner'}</div>
+                  ${b.subtitle ? `<div style="font-size: 12px; color: #64748b;">${b.subtitle}</div>` : ''}
+                  <div style="font-size: 11px; color: #64748b;">Order: ${b.displayOrder ?? 0}${b.ctaLabel ? ` · CTA: "${b.ctaLabel}"` : ''}</div>
+                  <div style="display: flex; gap: 6px; margin-top: 8px;">
+                    <button type="button" class="btn btn-sm btn-secondary btn-edit-gfb" data-id="${b.id}" style="flex: 1;">Edit</button>
+                    <button type="button" class="btn btn-sm btn-secondary btn-toggle-gfb" data-id="${b.id}">${b.isActive !== false ? 'Disable' : 'Enable'}</button>
+                    <button type="button" class="btn btn-sm btn-danger btn-delete-gfb" data-id="${b.id}">Delete</button>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div id="gfb-modal-root"></div>
         </div>
 
         <!-- Platform & App Configurations Form -->
@@ -469,6 +513,159 @@ export async function renderAdminSettingsView(container) {
   }
 
   function bindEvents() {
+    const gfbModalRoot = container.querySelector('#gfb-modal-root');
+
+    function openGlobalFoodBannerModal(existing = null) {
+      if (!gfbModalRoot) return;
+      const isEdit = Boolean(existing);
+      let imageUrl = existing?.image || '';
+      let publicId = existing?.imagePublicId || null;
+      let uploading = false;
+
+      gfbModalRoot.innerHTML = `
+        <div style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;">
+          <div class="panel-card" style="width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;">
+            <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+              <h3 style="margin: 0;">${isEdit ? 'Edit Global Food Banner' : 'Add Global Food Banner'}</h3>
+              <button type="button" id="close-gfb-modal" class="btn btn-sm btn-secondary">✕</button>
+            </div>
+            <form id="gfb-form" style="display: grid; gap: 12px; margin-top: 12px;">
+              <div>
+                <label class="form-label">Banner Image (Cloudinary Upload or URL) *</label>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <input type="url" name="image" id="gfb-img-input" class="form-input" placeholder="https://..." value="${imageUrl}" style="flex: 1;" />
+                  <label class="btn btn-secondary" style="cursor: pointer; margin: 0;">
+                    Upload
+                    <input type="file" id="gfb-file-input" accept="image/png,image/jpeg,image/webp" style="display: none;" />
+                  </label>
+                </div>
+                <div id="gfb-upload-status" style="font-size: 12px; color: #64748b; margin-top: 4px;"></div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                  <label class="form-label">Title</label>
+                  <input type="text" name="title" class="form-input" value="${existing?.title || ''}" placeholder="Weekend Feast" />
+                </div>
+                <div>
+                  <label class="form-label">Offer Badge</label>
+                  <input type="text" name="offerText" class="form-input" value="${existing?.offerText || ''}" placeholder="20% OFF" />
+                </div>
+              </div>
+              <div>
+                <label class="form-label">Subtitle</label>
+                <input type="text" name="subtitle" class="form-input" value="${existing?.subtitle || ''}" placeholder="Explore dishes across all hotels" />
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div>
+                  <label class="form-label">CTA Label</label>
+                  <input type="text" name="ctaLabel" class="form-input" value="${existing?.ctaLabel || ''}" placeholder="Order Now" />
+                </div>
+                <div>
+                  <label class="form-label">Display Order</label>
+                  <input type="number" name="displayOrder" class="form-input" value="${existing?.displayOrder ?? 0}" />
+                </div>
+              </div>
+              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
+                <input type="checkbox" name="isActive" ${existing?.isActive !== false ? 'checked' : ''} />
+                <span>Active (Published in Customer App)</span>
+              </label>
+              <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
+                <button type="button" id="cancel-gfb-modal" class="btn btn-secondary">Cancel</button>
+                <button type="submit" class="btn btn-primary">${isEdit ? 'Save Banner' : 'Publish Banner'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+
+      const close = () => { gfbModalRoot.innerHTML = ''; };
+      gfbModalRoot.querySelector('#close-gfb-modal').addEventListener('click', close);
+      gfbModalRoot.querySelector('#cancel-gfb-modal').addEventListener('click', close);
+
+      const imgInput = gfbModalRoot.querySelector('#gfb-img-input');
+      const uploadStatus = gfbModalRoot.querySelector('#gfb-upload-status');
+      gfbModalRoot.querySelector('#gfb-file-input').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          uploading = true;
+          uploadStatus.textContent = 'Uploading to Cloudinary...';
+          const res = await api.uploadBannerImage(file, null, (pct) => {
+            uploadStatus.textContent = `Uploading... ${pct}%`;
+          });
+          imageUrl = res.secure_url;
+          publicId = res.public_id || null;
+          imgInput.value = imageUrl;
+          uploadStatus.textContent = 'Uploaded to Cloudinary.';
+        } catch (err) {
+          uploadStatus.textContent = err.message || 'Upload failed.';
+        } finally {
+          uploading = false;
+        }
+      });
+
+      gfbModalRoot.querySelector('#gfb-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (uploading) return;
+        const fd = new FormData(e.target);
+        const finalImage = String(fd.get('image') || '').trim();
+        if (!finalImage) {
+          window.showToast?.('Banner image is required.', 'error');
+          return;
+        }
+        const payload = {
+          title: String(fd.get('title') || '').trim(),
+          subtitle: String(fd.get('subtitle') || '').trim(),
+          offerText: String(fd.get('offerText') || '').trim(),
+          ctaLabel: String(fd.get('ctaLabel') || '').trim(),
+          displayOrder: Number(fd.get('displayOrder')) || 0,
+          isActive: fd.get('isActive') === 'on',
+          image: finalImage,
+          imagePublicId: publicId,
+        };
+        try {
+          if (isEdit) await api.updateGlobalFoodBanner(existing.id, payload);
+          else await api.createGlobalFoodBanner(payload);
+          close();
+          window.showToast?.('Global food banner saved.', 'success');
+          loadData();
+        } catch (err) {
+          window.showToast?.(err.message || 'Failed to save global food banner.', 'error');
+        }
+      });
+    }
+
+    container.querySelector('#btn-add-global-food-banner')?.addEventListener('click', () => openGlobalFoodBannerModal());
+    container.querySelectorAll('.btn-edit-gfb').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = globalFoodBanners.find((b) => b.id === btn.dataset.id);
+        if (target) openGlobalFoodBannerModal(target);
+      });
+    });
+    container.querySelectorAll('.btn-toggle-gfb').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const target = globalFoodBanners.find((b) => b.id === btn.dataset.id);
+        if (!target) return;
+        try {
+          await api.updateGlobalFoodBanner(target.id, { isActive: target.isActive === false });
+          loadData();
+        } catch (err) {
+          window.showToast?.(err.message || 'Failed to toggle banner', 'error');
+        }
+      });
+    });
+    container.querySelectorAll('.btn-delete-gfb').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        if (!confirm('Delete this global food banner?')) return;
+        try {
+          await api.deleteGlobalFoodBanner(btn.dataset.id);
+          loadData();
+        } catch (err) {
+          window.showToast?.(err.message || 'Failed to delete banner', 'error');
+        }
+      });
+    });
+
     container.querySelector('#settings-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const updates = {

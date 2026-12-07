@@ -382,6 +382,13 @@ class MobileApiService {
     });
   }
 
+  async getGlobalFoodBanners(options = {}) {
+    return this.request('/food/banners?scope=global', {
+      ...options,
+      auth: false,
+    });
+  }
+
   async getHotelFoodItems(hotelId, params = {}, options = {}) {
     if (!hotelId || hotelId === 'undefined' || hotelId === 'null') {
       throw new Error(`getHotelFoodItems requires a valid hotel ID, received: ${hotelId}`);

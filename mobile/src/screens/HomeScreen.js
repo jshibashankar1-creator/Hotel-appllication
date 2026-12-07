@@ -16,6 +16,7 @@ import {
   Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { useCart, getFoodId } from '../context/CartContext';
@@ -26,6 +27,7 @@ import DatePickerModal from '../components/DatePickerModal';
 import FoodCard from '../components/FoodCard';
 import FoodDetailsModal from '../components/FoodDetailsModal';
 import FoodCartModal from '../components/FoodCartModal';
+import FoodBannerCarousel from '../components/FoodBannerCarousel';
 import { mobileApi } from '../services/api';
 
 const { width } = Dimensions.get('window');
@@ -34,6 +36,7 @@ const DESTINATION_OPTIONS = ['Kolkata, West Bengal', 'New Digha, West Bengal', '
 const FOOD_CATEGORIES = ['All', 'Biryani', 'Indian', 'Chinese', 'Continental', 'Snacks', 'Beverages'];
 
 export default function HomeScreen({ navigation }) {
+  const isFocused = useIsFocused();
   const { theme, isDark } = useTheme();
   const [hotels, setHotels] = useState([]);
   const [banners, setBanners] = useState([]);
@@ -43,7 +46,7 @@ export default function HomeScreen({ navigation }) {
   const [favorites, setFavorites] = useState([]);
 
   // Sequence ref to prevent outdated responses from overwriting newer state
-  const requestSeqRef = useRef({ hotels: 0, banners: 0, food: 0 });
+  const requestSeqRef = useRef({ hotels: 0, banners: 0, food: 0, foodBanners: 0 });
 
   // Active Category: 'hotels' | 'food' (Matching Screenshot 1 segmented control)
   const [activeCategory, setActiveCategory] = useState('hotels');
@@ -57,6 +60,7 @@ export default function HomeScreen({ navigation }) {
   const [selectedArea, setSelectedArea] = useState('All local areas');
 
   const [foodItems, setFoodItems] = useState([]);
+  const [globalFoodBanners, setGlobalFoodBanners] = useState([]);
   const [foodLoading, setFoodLoading] = useState(false);
   const [foodError, setFoodError] = useState(null);
   const [selectedFood, setSelectedFood] = useState(null);
@@ -115,6 +119,7 @@ export default function HomeScreen({ navigation }) {
     fetchLiveHotels(controller.signal);
     fetchBanners(controller.signal);
     fetchFoodItems(controller.signal);
+    fetchGlobalFoodBanners(controller.signal);
 
     return () => {
       controller.abort();
@@ -128,9 +133,24 @@ export default function HomeScreen({ navigation }) {
       fetchLiveHotels(),
       fetchBanners(),
       fetchFoodItems(),
+      fetchGlobalFoodBanners(),
     ]);
     setRefreshing(false);
   };
+
+  async function fetchGlobalFoodBanners(signal) {
+    const seq = ++requestSeqRef.current.foodBanners;
+    try {
+      const res = await mobileApi.getGlobalFoodBanners({ signal });
+      if (signal?.aborted || seq !== requestSeqRef.current.foodBanners) return;
+      if (res && res.success && Array.isArray(res.banners)) {
+        setGlobalFoodBanners(res.banners);
+      }
+    } catch (err) {
+      if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) return;
+      console.warn('[HOME] Error fetching global food banners:', err.message);
+    }
+  }
 
   async function fetchFoodItems(signal) {
     const seq = ++requestSeqRef.current.food;
@@ -668,6 +688,14 @@ export default function HomeScreen({ navigation }) {
                   ) : null}
                 </View>
               </View>
+
+              {/* Global Food Promotional Banner Carousel */}
+              <FoodBannerCarousel
+                banners={globalFoodBanners}
+                isActive={activeCategory === 'food' && isFocused}
+                containerWidth={width - 32}
+                containerHeight={Math.min(Math.round((width - 32) * 0.42), 160)}
+              />
 
               {/* Food Categories */}
               <ScrollView

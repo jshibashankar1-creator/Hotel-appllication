@@ -56,6 +56,10 @@ export default function FoodBannerCarousel({
   const indexRef = useRef(0);
 
   const activeBanners = useMemo(() => getActiveFoodBanners(banners), [banners]);
+  const visibleBanners = useMemo(
+    () => activeBanners.filter((b, idx) => !failedIds[String(b.id || b._id || idx)]),
+    [activeBanners, failedIds]
+  );
 
   useEffect(() => {
     if (__DEV__) {
@@ -82,7 +86,7 @@ export default function FoodBannerCarousel({
     indexRef.current = 0;
     setCurrentIndex(0);
     flatListRef.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [activeBanners]);
+  }, [visibleBanners.length]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
@@ -100,24 +104,24 @@ export default function FoodBannerCarousel({
     };
 
     stopTimer();
-    if (!isActive || !appStateVisible || activeBanners.length <= 1) {
+    if (!isActive || !appStateVisible || visibleBanners.length <= 1) {
       return stopTimer;
     }
 
     timerRef.current = setInterval(() => {
       if (isDraggingRef.current) return;
-      const nextIdx = (indexRef.current + 1) % activeBanners.length;
+      const nextIdx = (indexRef.current + 1) % visibleBanners.length;
       indexRef.current = nextIdx;
       setCurrentIndex(nextIdx);
       if (flatListRef.current) {
         flatListRef.current.scrollToIndex({ index: nextIdx, animated: true });
       }
-    }, 4000);
+    }, 3500);
 
     return stopTimer;
-  }, [isActive, appStateVisible, activeBanners.length]);
+  }, [isActive, appStateVisible, visibleBanners.length]);
 
-  if (activeBanners.length === 0) {
+  if (visibleBanners.length === 0) {
     return null;
   }
 
@@ -125,7 +129,7 @@ export default function FoodBannerCarousel({
     isDraggingRef.current = false;
     const offsetX = e.nativeEvent.contentOffset.x;
     const idx = Math.round(offsetX / containerWidth);
-    if (idx >= 0 && idx < activeBanners.length) {
+    if (idx >= 0 && idx < visibleBanners.length) {
       indexRef.current = idx;
       setCurrentIndex(idx);
     }
@@ -204,7 +208,7 @@ export default function FoodBannerCarousel({
     >
       <FlatList
         ref={flatListRef}
-        data={activeBanners}
+        data={visibleBanners}
         keyExtractor={(item, idx) => String(item.id || item._id || idx)}
         renderItem={renderItem}
         style={{ height: containerHeight, width: '100%' }}
@@ -215,6 +219,7 @@ export default function FoodBannerCarousel({
         showsHorizontalScrollIndicator={false}
         onScrollBeginDrag={() => { isDraggingRef.current = true; }}
         onMomentumScrollEnd={handleMomentumEnd}
+        onScrollToIndexFailed={() => {}}
         getItemLayout={(_, index) => ({
           length: containerWidth,
           offset: containerWidth * index,
@@ -222,9 +227,9 @@ export default function FoodBannerCarousel({
         })}
       />
 
-      {activeBanners.length > 1 ? (
+      {visibleBanners.length > 1 ? (
         <View style={[styles.dotsRow, hero && styles.heroDotsRow]}>
-          {activeBanners.map((_, idx) => (
+          {visibleBanners.map((_, idx) => (
             <View
               key={idx}
               style={[

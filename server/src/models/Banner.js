@@ -2,8 +2,9 @@ import mongoose from 'mongoose';
 
 const BannerSchema = new mongoose.Schema({
   id: { type: String, unique: true, sparse: true, index: true },
-  hotel_id: { type: String, required: true, index: true },
+  hotel_id: { type: String, required: false, default: null, index: true },
   banner_type: { type: String, enum: ['hotel', 'food'], default: 'hotel', index: true },
+  scope: { type: String, enum: ['hotel', 'global'], default: 'hotel', index: true },
   title: { type: String, default: '', trim: true },
   subtitle: { type: String, default: '', trim: true },
   offer_text: { type: String, default: '', trim: true },

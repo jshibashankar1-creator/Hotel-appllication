@@ -20,6 +20,7 @@ let server;
 let baseUrl;
 let owner1Token;
 let owner2Token;
+let superAdminToken;
 let customerToken;
 let otherCustomerToken;
 const createdTestIds = [];
@@ -40,6 +41,7 @@ before(async () => {
 
   owner1Token = jwt.sign({ userId: 'USR-OWNER-1' }, JWT_SECRET, { expiresIn: '1h' });
   owner2Token = jwt.sign({ userId: 'USR-OWNER-2' }, JWT_SECRET, { expiresIn: '1h' });
+  superAdminToken = jwt.sign({ userId: 'USR-SUPER-ADMIN' }, JWT_SECRET, { expiresIn: '1h' });
   const cust = db.getUsers().find((u) => u.role === 'customer') || { id: 'USR-CUST-1' };
   customerToken = jwt.sign({ userId: cust.id }, JWT_SECRET, { expiresIn: '1h' });
 
@@ -770,5 +772,72 @@ describe('Hotel Admin Food Banner Suite', () => {
       headers: { Authorization: `Bearer ${owner2Token}` },
     });
     assert.strictEqual(deleteOtherHotelBanner.status, 200);
+  });
+
+  test('Global Food Section Banners: Super Admin CRUD, hotel-admin 403, and separation from hotel banners', async () => {
+    const forbidden = await fetch(`${baseUrl}/food/admin/global-banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({
+        title: 'Unauthorized Global',
+        image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
+      }),
+    });
+    assert.strictEqual(forbidden.status, 403);
+
+    const g1Res = await fetch(`${baseUrl}/food/admin/global-banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${superAdminToken}` },
+      body: JSON.stringify({
+        title: 'All Hotels Food Fest',
+        subtitle: 'Fresh coastal dishes across Digha',
+        offerText: '20% OFF',
+        ctaLabel: 'Order Now',
+        displayOrder: 2,
+        isActive: true,
+        image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
+      }),
+    });
+    assert.strictEqual(g1Res.status, 201);
+    const g1 = (await g1Res.json()).banner;
+    createdFoodBannerIds.push(g1.id);
+    assert.strictEqual(g1.scope, 'global');
+    assert.strictEqual(g1.hotelId, null);
+
+    const g2Res = await fetch(`${baseUrl}/food/admin/global-banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${superAdminToken}` },
+      body: JSON.stringify({
+        title: 'Weekend Biryani Bonanza',
+        subtitle: 'Top rated across partner kitchens',
+        displayOrder: 1,
+        isActive: true,
+        image: 'https://images.unsplash.com/photo-1633945274405-b6c8069047b0?auto=format&fit=crop&w=800&q=80',
+      }),
+    });
+    assert.strictEqual(g2Res.status, 201);
+    const g2 = (await g2Res.json()).banner;
+    createdFoodBannerIds.push(g2.id);
+
+    const pubGlobal = await (await fetch(`${baseUrl}/food/banners?scope=global`)).json();
+    assert.strictEqual(pubGlobal.success, true);
+    const gIds = pubGlobal.banners.map((b) => b.id);
+    assert.ok(gIds.indexOf(g2.id) !== -1 && gIds.indexOf(g1.id) !== -1);
+    assert.ok(gIds.indexOf(g2.id) < gIds.indexOf(g1.id));
+
+    const pubHtl1 = await (await fetch(`${baseUrl}/food/banners?hotelId=HTL-001`)).json();
+    assert.ok(!pubHtl1.banners.some((b) => b.id === g1.id || b.id === g2.id));
+
+    const disRes = await fetch(`${baseUrl}/food/admin/global-banners/${g1.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${superAdminToken}` },
+      body: JSON.stringify({ isActive: false }),
+    });
+    assert.strictEqual(disRes.status, 200);
+    const pubAfterDis = await (await fetch(`${baseUrl}/food/banners?scope=global`)).json();
+    assert.ok(!pubAfterDis.banners.some((b) => b.id === g1.id));
+
+    assert.strictEqual((await fetch(`${baseUrl}/food/admin/global-banners/${g1.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superAdminToken}` } })).status, 200);
+    assert.strictEqual((await fetch(`${baseUrl}/food/admin/global-banners/${g2.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superAdminToken}` } })).status, 200);
   });
 });

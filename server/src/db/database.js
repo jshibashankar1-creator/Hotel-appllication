@@ -540,10 +540,15 @@ class RelationalDatabase {
     });
   }
 
-  getFoodBanners(hotelId = null) {
+  getFoodBanners(hotelId = null, scope = null) {
     this.load();
     const list = this.data.food_banners || [];
-    const filtered = hotelId ? list.filter((b) => String(b.hotelId) === String(hotelId)) : list;
+    let filtered = list;
+    if (scope === 'global') {
+      filtered = list.filter((b) => b.scope === 'global' || !b.hotelId);
+    } else if (hotelId) {
+      filtered = list.filter((b) => b.scope !== 'global' && String(b.hotelId) === String(hotelId));
+    }
     return [...filtered].sort((a, b) => {
       const diff = (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0);
       if (diff !== 0) return diff;
@@ -562,9 +567,11 @@ class RelationalDatabase {
     return this.transaction((data) => {
       if (!Array.isArray(data.food_banners)) data.food_banners = [];
       const now = new Date().toISOString();
+      const resolvedScope = banner.scope || (banner.hotelId ? 'hotel' : 'global');
       const newBanner = {
         id: banner.id || `FBNR-${Date.now()}-${Math.floor(100 + Math.random() * 900)}`,
-        hotelId: String(banner.hotelId),
+        scope: resolvedScope,
+        hotelId: resolvedScope === 'global' ? null : (banner.hotelId ? String(banner.hotelId) : null),
         title: String(banner.title || '').trim(),
         subtitle: String(banner.subtitle || '').trim(),
         image: String(banner.image || '').trim(),

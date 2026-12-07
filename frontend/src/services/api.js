@@ -1235,6 +1235,30 @@ class ApiService {
       method: 'DELETE'
     });
   }
+
+  async getGlobalFoodBanners() {
+    return this.request('/food/admin/global-banners');
+  }
+
+  async createGlobalFoodBanner(payload) {
+    return this.request('/food/admin/global-banners', {
+      method: 'POST',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async updateGlobalFoodBanner(bannerId, payload) {
+    return this.request(`/food/admin/global-banners/${bannerId}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async deleteGlobalFoodBanner(bannerId) {
+    return this.request(`/food/admin/global-banners/${bannerId}`, {
+      method: 'DELETE'
+    });
+  }
 }
 
 export const api = new ApiService();

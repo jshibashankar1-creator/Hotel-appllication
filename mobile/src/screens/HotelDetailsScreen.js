@@ -242,27 +242,6 @@ export default function HotelDetailsScreen({ route, navigation }) {
     }
   }, [fullHotel]);
 
-  // Resolve display banners
-  const displayBanners = useMemo(() => {
-    if (hotelBanners && hotelBanners.length > 0) {
-      return hotelBanners;
-    }
-    const cover = fullHotel?.coverImage || fullHotel?.cover_image || (fullHotel?.images && fullHotel?.images[0]);
-    if (cover) {
-      return [{
-        id: `cover-${hotelId}`,
-        hotel_id: hotelId,
-        title: fullHotel?.name || 'Exclusive Stay',
-        image_url: cover,
-        cover_image: cover,
-        sort_order: 0,
-        is_active: true,
-        fallback: true
-      }];
-    }
-    return [];
-  }, [hotelBanners, fullHotel, hotelId]);
-
   if (!hotelId) {
     return (
       <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
@@ -422,7 +401,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
       >
         {/* Dynamic Promotional Banner Carousel */}
         <HotelBannerCarousel
-          banners={displayBanners}
+          banners={hotelBanners}
           onBannerPress={handleBannerPress}
         />
 

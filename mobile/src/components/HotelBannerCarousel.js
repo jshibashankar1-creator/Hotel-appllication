@@ -1,87 +1,117 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   FlatList,
-  Dimensions,
+  useWindowDimensions,
   Image,
   TouchableOpacity,
   Platform,
+  AppState,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
+import carouselLogic from './hotelBannerCarouselLogic';
 
-const { width } = Dimensions.get('window');
-// Top hero banner sizing: responsive on mobile, max 540 on tablet/web
-const CAROUSEL_WIDTH = Math.min(width - 32, 540);
-const CAROUSEL_HEIGHT = Math.min(Math.round(CAROUSEL_WIDTH * 0.52), 210);
+const { buildLoopingSlides, getSlideState, shouldAutoPlay } = carouselLogic;
+const AUTOPLAY_INTERVAL = 4500;
 
 export default function HotelBannerCarousel({ banners, onBannerPress }) {
+  const { width: screenWidth } = useWindowDimensions();
+  const carouselWidth = Math.min(Math.max(screenWidth - 32, 1), 540);
+  const carouselHeight = Math.min(Math.round(carouselWidth * 0.52), 210);
+  const isFocused = useIsFocused();
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
   const [failedImages, setFailedImages] = useState({});
   const flatListRef = useRef(null);
   const timerRef = useRef(null);
+  const physicalIndexRef = useRef(0);
+  const isDraggingRef = useRef(false);
 
-  // Filter only active banners and sort by sort_order (tie-broken by creation order)
-  const validBanners = Array.isArray(banners)
-    ? banners
+  const validBanners = useMemo(() => (
+    Array.isArray(banners)
+      ? banners
         .filter(b => b && b.is_active !== false)
         .sort((a, b) => {
           const orderDiff = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
           if (orderDiff !== 0) return orderDiff;
           return new Date(a.created_at || 0) - new Date(b.created_at || 0);
         })
-    : [];
+      : []
+  ), [banners]);
+  const slides = useMemo(() => buildLoopingSlides(validBanners), [validBanners]);
 
   useEffect(() => {
-    startAutoSlide();
-    return () => stopAutoSlide();
-  }, [currentIndex, validBanners.length]);
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      setIsAppActive(nextState === 'active');
+    });
+    return () => subscription.remove();
+  }, []);
 
-  const startAutoSlide = () => {
-    stopAutoSlide();
-    if (validBanners.length <= 1) return;
+  useEffect(() => {
+    const initialPhysicalIndex = validBanners.length > 1 ? 1 : 0;
+    physicalIndexRef.current = initialPhysicalIndex;
+    isDraggingRef.current = false;
+    setCurrentIndex(0);
+    flatListRef.current?.scrollToOffset({
+      offset: initialPhysicalIndex * carouselWidth,
+      animated: false,
+    });
+  }, [validBanners, carouselWidth]);
+
+  useEffect(() => {
+    if (!shouldAutoPlay(validBanners.length, isFocused, isAppActive)) {
+      return undefined;
+    }
 
     timerRef.current = setInterval(() => {
-      let nextIndex = currentIndex + 1;
-      if (nextIndex >= validBanners.length) {
-        nextIndex = 0;
-      }
-      if (flatListRef.current) {
-        flatListRef.current.scrollToIndex({ index: nextIndex, animated: true });
-        setCurrentIndex(nextIndex);
-      }
-    }, 4500);
-  };
+      if (isDraggingRef.current || !flatListRef.current) return;
+      const nextPhysicalIndex = physicalIndexRef.current + 1;
+      flatListRef.current.scrollToOffset({
+        offset: nextPhysicalIndex * carouselWidth,
+        animated: true,
+      });
+    }, AUTOPLAY_INTERVAL);
 
-  const stopAutoSlide = () => {
-    if (timerRef.current) {
-      clearInterval(timerRef.current);
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [validBanners.length, isFocused, isAppActive, carouselWidth]);
+
+  const updateIndexFromOffset = (offsetX, resetClone) => {
+    if (validBanners.length === 0 || carouselWidth <= 0) return;
+    const physicalIndex = Math.round(offsetX / carouselWidth);
+    const slideState = getSlideState(physicalIndex, validBanners.length);
+    setCurrentIndex(slideState.logicalIndex);
+
+    if (resetClone) {
+      physicalIndexRef.current = slideState.physicalIndex;
+      if (slideState.shouldReset) {
+        flatListRef.current?.scrollToOffset({
+          offset: slideState.physicalIndex * carouselWidth,
+          animated: false,
+        });
+      }
     }
   };
 
-  const handleScroll = (event) => {
-    const scrollPosition = event.nativeEvent.contentOffset.x;
-    const index = Math.round(scrollPosition / CAROUSEL_WIDTH);
-    if (index !== currentIndex && index >= 0 && index < validBanners.length) {
-      setCurrentIndex(index);
-    }
+  const handleMomentumScrollEnd = (event) => {
+    updateIndexFromOffset(event.nativeEvent.contentOffset.x, true);
+    isDraggingRef.current = false;
   };
 
   if (validBanners.length === 0) {
-    return (
-      <View style={styles.container}>
-        <View style={[styles.card, styles.emptyHeroCard]}>
-          <Ionicons name="business-outline" size={32} color="#007A8C" style={{ marginBottom: 8 }} />
-          <Text style={styles.emptyTitle}>Welcome to our property</Text>
-          <Text style={styles.emptySubtitle}>Explore rooms and amenities below</Text>
-        </View>
-      </View>
-    );
+    return null;
   }
 
   const renderItem = ({ item, index }) => {
-    const bannerKey = item.id || `promo-banner-${index}`;
+    const logicalSlide = getSlideState(index, validBanners.length).logicalIndex;
+    const bannerKey = item.id || `promo-banner-${logicalSlide}`;
     const rawImageUrl = item.image_url || item.cover_image;
     const isImageFailed = failedImages[bannerKey];
     const bannerTitle = item.title && item.title.trim() ? item.title.trim() : null;
@@ -90,7 +120,7 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
       <TouchableOpacity
         activeOpacity={0.9}
         onPress={() => onBannerPress && onBannerPress(item)}
-        style={styles.card}
+        style={[styles.card, { width: carouselWidth, height: carouselHeight }]}
       >
         {rawImageUrl && !isImageFailed ? (
           <Image
@@ -120,7 +150,7 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
           {validBanners.length > 1 && (
             <View style={styles.counterBadge}>
               <Text style={styles.counterBadgeText}>
-                {index + 1}/{validBanners.length}
+                {logicalSlide + 1}/{validBanners.length}
               </Text>
             </View>
           )}
@@ -151,20 +181,32 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
     <View style={styles.container}>
       <FlatList
         ref={flatListRef}
-        data={validBanners}
+        data={slides}
         renderItem={renderItem}
-        keyExtractor={(item, index) => item.id || `promo-${index}`}
+        keyExtractor={(item, index) => `${item.id || `promo-${index}`}-slide-${index}`}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onScroll={handleScroll}
+        initialScrollIndex={validBanners.length > 1 ? 1 : 0}
+        onScroll={(event) => updateIndexFromOffset(event.nativeEvent.contentOffset.x, false)}
         scrollEventThrottle={16}
-        onScrollBeginDrag={stopAutoSlide}
-        onScrollEndDrag={startAutoSlide}
-        snapToInterval={CAROUSEL_WIDTH}
+        onScrollBeginDrag={() => { isDraggingRef.current = true; }}
+        onScrollEndDrag={(event) => {
+          if (!event.nativeEvent.velocity?.x) {
+            handleMomentumScrollEnd(event);
+          }
+        }}
+        onMomentumScrollEnd={handleMomentumScrollEnd}
+        snapToInterval={carouselWidth}
         snapToAlignment="center"
         decelerationRate="fast"
         contentContainerStyle={{ alignItems: 'center' }}
+        style={{ width: carouselWidth, height: carouselHeight }}
+        getItemLayout={(_, index) => ({
+          length: carouselWidth,
+          offset: carouselWidth * index,
+          index,
+        })}
       />
 
       {/* Pagination Dots */}
@@ -193,8 +235,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   card: {
-    width: CAROUSEL_WIDTH,
-    height: CAROUSEL_HEIGHT,
+    width: '100%',
+    height: '100%',
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#0F172A',
@@ -249,23 +291,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 0.6,
-  },
-  emptyHeroCard: {
-    backgroundColor: '#1E293B',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-  },
-  emptyTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: '#F8FAFC',
-    marginBottom: 4,
-  },
-  emptySubtitle: {
-    fontSize: 12,
-    color: '#94A3B8',
-    fontWeight: '500',
   },
   counterBadge: {
     backgroundColor: 'rgba(0,0,0,0.5)',

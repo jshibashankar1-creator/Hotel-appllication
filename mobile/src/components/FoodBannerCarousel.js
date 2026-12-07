@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   AppState,
 } from 'react-native';
+import carouselLogic from './foodBannerCarouselLogic';
 
 const { width } = Dimensions.get('window');
 const FOOD_ORANGE = '#FF6A00';
@@ -16,28 +17,18 @@ export const FOOD_HERO_VERTICAL_INSET = 14;
 export const FOOD_HERO_HORIZONTAL_INSET = 16;
 const BANNER_WIDTH = Math.min(width - 40, 520);
 const BANNER_HEIGHT = Math.min(Math.round(BANNER_WIDTH * 0.4), 148);
+const DEFAULT_AUTOPLAY_INTERVAL = 3500;
 
-function getBannerImage(banner) {
-  const image = banner?.image || banner?.image_url || banner?.imageUrl;
-  return typeof image === 'string' ? image.trim() : '';
-}
+const {
+  buildLoopingSlides,
+  getActiveFoodBanners,
+  getBannerImage,
+  getNextPhysicalIndex,
+  getSlideState,
+} = carouselLogic;
 
-export function getActiveFoodBanners(banners) {
-  if (!Array.isArray(banners)) return [];
-  return banners
-    .filter((banner) => (
-      banner &&
-      banner.isActive !== false &&
-      banner.is_active !== false &&
-      banner.isPublished !== false &&
-      banner.is_published !== false &&
-      getBannerImage(banner)
-    ))
-    .sort((a, b) => (
-      (Number(a.displayOrder ?? a.display_order ?? a.sort_order) || 0) -
-      (Number(b.displayOrder ?? b.display_order ?? b.sort_order) || 0)
-    ));
-}
+export { getActiveFoodBanners };
+export const getActiveGlobalFoodBanners = carouselLogic.getActiveGlobalFoodBanners;
 
 export default function FoodBannerCarousel({
   banners = [],
@@ -46,6 +37,9 @@ export default function FoodBannerCarousel({
   containerWidth = BANNER_WIDTH,
   containerHeight = BANNER_HEIGHT,
   hero = false,
+  loop = false,
+  keepFailedBanners = false,
+  autoplayInterval = DEFAULT_AUTOPLAY_INTERVAL,
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [appStateVisible, setAppStateVisible] = useState(AppState.currentState === 'active');
@@ -57,8 +51,16 @@ export default function FoodBannerCarousel({
 
   const activeBanners = useMemo(() => getActiveFoodBanners(banners), [banners]);
   const visibleBanners = useMemo(
-    () => activeBanners.filter((b, idx) => !failedIds[String(b.id || b._id || idx)]),
-    [activeBanners, failedIds]
+    () => keepFailedBanners
+      ? activeBanners
+      : activeBanners.filter((banner, idx) => (
+        !failedIds[`${String(banner.id || banner._id || idx)}:${getBannerImage(banner)}`]
+      )),
+    [activeBanners, failedIds, keepFailedBanners]
+  );
+  const slides = useMemo(
+    () => buildLoopingSlides(visibleBanners, loop),
+    [visibleBanners, loop]
   );
 
   useEffect(() => {
@@ -96,6 +98,17 @@ export default function FoodBannerCarousel({
   }, []);
 
   useEffect(() => {
+    const initialPhysicalIndex = loop && visibleBanners.length > 1 ? 1 : 0;
+    indexRef.current = initialPhysicalIndex;
+    isDraggingRef.current = false;
+    setCurrentIndex(0);
+    flatListRef.current?.scrollToOffset({
+      offset: initialPhysicalIndex * containerWidth,
+      animated: false,
+    });
+  }, [visibleBanners, loop, containerWidth]);
+
+  useEffect(() => {
     const stopTimer = () => {
       if (timerRef.current) {
         clearInterval(timerRef.current);
@@ -110,35 +123,52 @@ export default function FoodBannerCarousel({
 
     timerRef.current = setInterval(() => {
       if (isDraggingRef.current) return;
-      const nextIdx = (indexRef.current + 1) % visibleBanners.length;
-      indexRef.current = nextIdx;
-      setCurrentIndex(nextIdx);
-      if (flatListRef.current) {
-        flatListRef.current.scrollToIndex({ index: nextIdx, animated: true });
+      const nextPhysicalIndex = getNextPhysicalIndex(
+        indexRef.current,
+        visibleBanners.length,
+        loop
+      );
+      if (!loop) {
+        indexRef.current = nextPhysicalIndex;
+        setCurrentIndex(nextPhysicalIndex);
+      } else {
+        setCurrentIndex(getSlideState(nextPhysicalIndex, visibleBanners.length, true).logicalIndex);
       }
-    }, 3500);
+      flatListRef.current?.scrollToOffset({
+        offset: nextPhysicalIndex * containerWidth,
+        animated: true,
+      });
+    }, autoplayInterval);
 
     return stopTimer;
-  }, [isActive, appStateVisible, visibleBanners.length]);
+  }, [isActive, appStateVisible, visibleBanners.length, loop, containerWidth, autoplayInterval]);
 
   if (visibleBanners.length === 0) {
     return null;
   }
 
   const handleMomentumEnd = (e) => {
-    isDraggingRef.current = false;
     const offsetX = e.nativeEvent.contentOffset.x;
-    const idx = Math.round(offsetX / containerWidth);
-    if (idx >= 0 && idx < visibleBanners.length) {
-      indexRef.current = idx;
-      setCurrentIndex(idx);
+    const physicalIndex = Math.round(offsetX / containerWidth);
+    const slideState = getSlideState(physicalIndex, visibleBanners.length, loop);
+    indexRef.current = slideState.physicalIndex;
+    setCurrentIndex(slideState.logicalIndex);
+    if (slideState.shouldReset) {
+      flatListRef.current?.scrollToOffset({
+        offset: slideState.physicalIndex * containerWidth,
+        animated: false,
+      });
     }
+    isDraggingRef.current = false;
   };
 
   const renderItem = ({ item, index }) => {
-    const key = String(item.id || item._id || index);
+    const slideState = getSlideState(index, visibleBanners.length, loop);
+    const key = String(item.id || item._id || slideState.logicalIndex);
     const uri = getBannerImage(item);
-    if (!uri || failedIds[key]) return null;
+    const imageKey = `${key}:${uri}`;
+    const imageFailed = failedIds[imageKey];
+    if ((!uri || imageFailed) && !keepFailedBanners) return null;
     const cardWidth = hero
       ? Math.max(1, containerWidth - FOOD_HERO_HORIZONTAL_INSET * 2)
       : containerWidth;
@@ -158,12 +188,16 @@ export default function FoodBannerCarousel({
             { width: cardWidth, height: cardHeight },
           ]}
         >
-          <Image
-            source={{ uri }}
-            style={styles.bannerImage}
-            resizeMode="cover"
-            onError={() => setFailedIds((prev) => ({ ...prev, [key]: true }))}
-          />
+          {uri && !imageFailed ? (
+            <Image
+              source={{ uri }}
+              style={styles.bannerImage}
+              resizeMode="cover"
+              onError={() => setFailedIds((prev) => ({ ...prev, [imageKey]: true }))}
+            />
+          ) : (
+            <View style={styles.failedImageBackground} />
+          )}
           <View style={styles.overlay}>
             <View style={styles.topRow}>
               {item.offerText ? (
@@ -208,18 +242,22 @@ export default function FoodBannerCarousel({
     >
       <FlatList
         ref={flatListRef}
-        data={visibleBanners}
-        keyExtractor={(item, idx) => String(item.id || item._id || idx)}
+        data={slides}
+        keyExtractor={(item, idx) => `${String(item.id || item._id || idx)}-slide-${idx}`}
         renderItem={renderItem}
         style={{ height: containerHeight, width: '100%' }}
         horizontal
         pagingEnabled
+        initialScrollIndex={loop && visibleBanners.length > 1 ? 1 : 0}
         snapToInterval={containerWidth}
+        snapToAlignment="start"
         decelerationRate="fast"
         showsHorizontalScrollIndicator={false}
         onScrollBeginDrag={() => { isDraggingRef.current = true; }}
+        onScrollEndDrag={(event) => {
+          if (!event.nativeEvent.velocity?.x) handleMomentumEnd(event);
+        }}
         onMomentumScrollEnd={handleMomentumEnd}
-        onScrollToIndexFailed={() => {}}
         getItemLayout={(_, index) => ({
           length: containerWidth,
           offset: containerWidth * index,

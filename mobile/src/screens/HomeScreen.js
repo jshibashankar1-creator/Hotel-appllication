@@ -27,7 +27,7 @@ import DatePickerModal from '../components/DatePickerModal';
 import FoodCard from '../components/FoodCard';
 import FoodDetailsModal from '../components/FoodDetailsModal';
 import FoodCartModal from '../components/FoodCartModal';
-import FoodBannerCarousel from '../components/FoodBannerCarousel';
+import FoodBannerCarousel, { getActiveGlobalFoodBanners } from '../components/FoodBannerCarousel';
 import { mobileApi } from '../services/api';
 
 const { width } = Dimensions.get('window');
@@ -126,6 +126,13 @@ export default function HomeScreen({ navigation }) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!isFocused || activeCategory !== 'food') return undefined;
+    const controller = new AbortController();
+    fetchGlobalFoodBanners(controller.signal);
+    return () => controller.abort();
+  }, [isFocused, activeCategory]);
+
   const onRefresh = async () => {
     setRefreshing(true);
     // Use Promise.allSettled so an aborted or failed endpoint never blocks the others
@@ -143,8 +150,10 @@ export default function HomeScreen({ navigation }) {
     try {
       const res = await mobileApi.getGlobalFoodBanners({ signal });
       if (signal?.aborted || seq !== requestSeqRef.current.foodBanners) return;
-      if (res && res.success && Array.isArray(res.banners)) {
-        setGlobalFoodBanners(res.banners);
+      const activeGlobalBanners = getActiveGlobalFoodBanners(res);
+      setGlobalFoodBanners(activeGlobalBanners);
+      if (__DEV__) {
+        console.log(`[HOME] Global food banner API returned ${res.banners.length} banners; ${activeGlobalBanners.length} active global banners displayed.`);
       }
     } catch (err) {
       if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) return;
@@ -695,6 +704,9 @@ export default function HomeScreen({ navigation }) {
                 isActive={activeCategory === 'food' && isFocused}
                 containerWidth={width - 32}
                 containerHeight={Math.min(Math.round((width - 32) * 0.42), 160)}
+                loop
+                keepFailedBanners
+                autoplayInterval={4500}
               />
 
               {/* Food Categories */}

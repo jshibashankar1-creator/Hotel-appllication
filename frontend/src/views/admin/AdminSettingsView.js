@@ -23,6 +23,7 @@ export async function renderAdminSettingsView(container) {
   let stagedImage = null;
   let stagedPublicId = null;
   let globalFoodBanners = [];
+  let gfbError = null;
 
   async function loadData() {
     container.innerHTML = `
@@ -49,10 +50,18 @@ export async function renderAdminSettingsView(container) {
       const [res, heroRes, gfbRes] = await Promise.all([
         api.getSettings().catch(() => ({ settings: {} })),
         api.getHomeHero().catch(() => ({ image_url: null, public_id: null })),
-        api.getGlobalFoodBanners().catch(() => ({ banners: [] })),
+        api.getGlobalFoodBanners().catch((err) => {
+          gfbError = err.message || 'Failed to load global food banners.';
+          return { banners: [] };
+        }),
       ]);
       settings = res.settings || {};
-      globalFoodBanners = Array.isArray(gfbRes?.banners) ? gfbRes.banners : [];
+      if (gfbRes && gfbRes.success !== false && Array.isArray(gfbRes.banners)) {
+        gfbError = null;
+        globalFoodBanners = gfbRes.banners;
+      } else {
+        globalFoodBanners = Array.isArray(gfbRes?.banners) ? gfbRes.banners : [];
+      }
       heroImage = heroRes?.image_url || heroRes?.hero_image || settings.home_hero_bg_image || null;
       heroPublicId = heroRes?.public_id || settings.home_hero_bg_public_id || null;
       stagedImage = heroImage;
@@ -169,7 +178,12 @@ export async function renderAdminSettingsView(container) {
             </button>
           </div>
           <div id="global-food-banners-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 12px;">
-            ${globalFoodBanners.length === 0 ? `
+            ${gfbError ? `
+              <div style="grid-column: 1 / -1; padding: 16px; border-radius: 10px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #dc2626; display: flex; justify-content: space-between; align-items: center; gap: 12px;">
+                <span>${gfbError}</span>
+                <button type="button" id="btn-retry-gfb" class="btn btn-sm btn-secondary">Retry</button>
+              </div>
+            ` : globalFoodBanners.length === 0 ? `
               <div style="grid-column: 1 / -1; text-align: center; padding: 28px; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px;">
                 No global food banners yet. Click "Add Food Banner" to publish one.
               </div>
@@ -534,31 +548,56 @@ export async function renderAdminSettingsView(container) {
                 <label class="form-label">Banner Image (Cloudinary Upload or URL) *</label>
                 <div style="display: flex; gap: 8px; align-items: center;">
                   <input type="url" name="image" id="gfb-img-input" class="form-input" placeholder="https://..." value="${imageUrl}" style="flex: 1;" />
-                  <label class="btn btn-secondary" style="cursor: pointer; margin: 0;">
-                    Upload
+                  <label class="btn btn-secondary" style="cursor: pointer; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
+                    <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload
                     <input type="file" id="gfb-file-input" accept="image/png,image/jpeg,image/webp" style="display: none;" />
                   </label>
                 </div>
+                <div id="gfb-progress-box" style="display: none; margin-top: 8px;">
+                  <div style="display: flex; justify-content: space-between; font-size: 12px; color: #475569; margin-bottom: 4px;">
+                    <span>Uploading to Cloudinary...</span>
+                    <span id="gfb-progress-percent">0%</span>
+                  </div>
+                  <div style="height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
+                    <div id="gfb-progress-fill" style="width: 0%; height: 100%; background: #FF6A00; transition: width 0.2s;"></div>
+                  </div>
+                </div>
                 <div id="gfb-upload-status" style="font-size: 12px; color: #64748b; margin-top: 4px;"></div>
+              </div>
+              <div>
+                <label class="form-label">Live Banner Preview</label>
+                <div id="gfb-preview-card" style="position: relative; height: 128px; border-radius: 12px; overflow: hidden; background: #0f172a; border: 1px solid #e2e8f0;">
+                  <img id="gfb-preview-img" src="${imageUrl}" alt="Banner Preview" style="width: 100%; height: 100%; object-fit: cover; display: ${imageUrl ? 'block' : 'none'};" />
+                  <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,23,42,0.75) 0%, rgba(15,23,42,0.2) 100%); padding: 12px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <span id="gfb-preview-offer" style="align-self: flex-start; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: ${existing?.offerText ? 'inline-block' : 'none'};">${existing?.offerText || ''}</span>
+                    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;">
+                      <div>
+                        <div id="gfb-preview-title" style="color: #fff; font-weight: 800; font-size: 15px;">${existing?.title || 'Banner Title'}</div>
+                        <div id="gfb-preview-sub" style="color: #e2e8f0; font-size: 12px;">${existing?.subtitle || ''}</div>
+                      </div>
+                      <span id="gfb-preview-cta" style="background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px; display: ${existing?.ctaLabel ? 'inline-block' : 'none'};">${existing?.ctaLabel || ''}</span>
+                    </div>
+                  </div>
+                </div>
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div>
                   <label class="form-label">Title</label>
-                  <input type="text" name="title" class="form-input" value="${existing?.title || ''}" placeholder="Weekend Feast" />
+                  <input type="text" name="title" id="gfb-title-input" class="form-input" value="${existing?.title || ''}" placeholder="Weekend Feast" />
                 </div>
                 <div>
                   <label class="form-label">Offer Badge</label>
-                  <input type="text" name="offerText" class="form-input" value="${existing?.offerText || ''}" placeholder="20% OFF" />
+                  <input type="text" name="offerText" id="gfb-offer-input" class="form-input" value="${existing?.offerText || ''}" placeholder="20% OFF" />
                 </div>
               </div>
               <div>
                 <label class="form-label">Subtitle</label>
-                <input type="text" name="subtitle" class="form-input" value="${existing?.subtitle || ''}" placeholder="Explore dishes across all hotels" />
+                <input type="text" name="subtitle" id="gfb-sub-input" class="form-input" value="${existing?.subtitle || ''}" placeholder="Explore dishes across all hotels" />
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div>
                   <label class="form-label">CTA Label</label>
-                  <input type="text" name="ctaLabel" class="form-input" value="${existing?.ctaLabel || ''}" placeholder="Order Now" />
+                  <input type="text" name="ctaLabel" id="gfb-cta-input" class="form-input" value="${existing?.ctaLabel || ''}" placeholder="Order Now" />
                 </div>
                 <div>
                   <label class="form-label">Display Order</label>
@@ -571,36 +610,86 @@ export async function renderAdminSettingsView(container) {
               </label>
               <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
                 <button type="button" id="cancel-gfb-modal" class="btn btn-secondary">Cancel</button>
-                <button type="submit" class="btn btn-primary">${isEdit ? 'Save Banner' : 'Publish Banner'}</button>
+                <button type="submit" id="gfb-submit-btn" class="btn btn-primary">${isEdit ? 'Save Banner' : 'Publish Banner'}</button>
               </div>
             </form>
           </div>
         </div>
       `;
 
+      if (window.lucide) window.lucide.createIcons();
+
       const close = () => { gfbModalRoot.innerHTML = ''; };
       gfbModalRoot.querySelector('#close-gfb-modal').addEventListener('click', close);
       gfbModalRoot.querySelector('#cancel-gfb-modal').addEventListener('click', close);
 
       const imgInput = gfbModalRoot.querySelector('#gfb-img-input');
+      const previewImg = gfbModalRoot.querySelector('#gfb-preview-img');
+      const titleInput = gfbModalRoot.querySelector('#gfb-title-input');
+      const subInput = gfbModalRoot.querySelector('#gfb-sub-input');
+      const offerInput = gfbModalRoot.querySelector('#gfb-offer-input');
+      const ctaInput = gfbModalRoot.querySelector('#gfb-cta-input');
+      const progressBox = gfbModalRoot.querySelector('#gfb-progress-box');
+      const progressFill = gfbModalRoot.querySelector('#gfb-progress-fill');
+      const progressPct = gfbModalRoot.querySelector('#gfb-progress-percent');
       const uploadStatus = gfbModalRoot.querySelector('#gfb-upload-status');
+      const submitBtn = gfbModalRoot.querySelector('#gfb-submit-btn');
+
+      const syncPreview = () => {
+        const u = imgInput.value.trim();
+        previewImg.src = u;
+        previewImg.style.display = u ? 'block' : 'none';
+        gfbModalRoot.querySelector('#gfb-preview-title').textContent = titleInput.value.trim() || 'Banner Title';
+        gfbModalRoot.querySelector('#gfb-preview-sub').textContent = subInput.value.trim();
+        const offerEl = gfbModalRoot.querySelector('#gfb-preview-offer');
+        offerEl.textContent = offerInput.value.trim();
+        offerEl.style.display = offerInput.value.trim() ? 'inline-block' : 'none';
+        const ctaEl = gfbModalRoot.querySelector('#gfb-preview-cta');
+        ctaEl.textContent = ctaInput.value.trim();
+        ctaEl.style.display = ctaInput.value.trim() ? 'inline-block' : 'none';
+      };
+
+      [imgInput, titleInput, subInput, offerInput, ctaInput].forEach((el) => el.addEventListener('input', syncPreview));
+
       gfbModalRoot.querySelector('#gfb-file-input').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+        if (!allowed.includes(file.type.toLowerCase())) {
+          uploadStatus.style.color = '#dc2626';
+          uploadStatus.textContent = 'Invalid file type. Please choose JPG, PNG, or WEBP.';
+          return;
+        }
+        if (file.size > 5 * 1024 * 1024) {
+          uploadStatus.style.color = '#dc2626';
+          uploadStatus.textContent = 'Image must be 5 MB or smaller.';
+          return;
+        }
         try {
           uploading = true;
+          submitBtn.disabled = true;
+          progressBox.style.display = 'block';
+          progressFill.style.width = '10%';
+          progressPct.textContent = '10%';
+          uploadStatus.style.color = '#64748b';
           uploadStatus.textContent = 'Uploading to Cloudinary...';
           const res = await api.uploadBannerImage(file, null, (pct) => {
-            uploadStatus.textContent = `Uploading... ${pct}%`;
+            progressFill.style.width = `${pct}%`;
+            progressPct.textContent = `${pct}%`;
           });
-          imageUrl = res.secure_url;
+          imageUrl = res.secure_url || res.url;
           publicId = res.public_id || null;
           imgInput.value = imageUrl;
-          uploadStatus.textContent = 'Uploaded to Cloudinary.';
+          syncPreview();
+          uploadStatus.style.color = '#16a34a';
+          uploadStatus.textContent = 'Image uploaded to Cloudinary!';
         } catch (err) {
+          uploadStatus.style.color = '#dc2626';
           uploadStatus.textContent = err.message || 'Upload failed.';
         } finally {
           uploading = false;
+          submitBtn.disabled = false;
+          progressBox.style.display = 'none';
         }
       });
 
@@ -624,6 +713,8 @@ export async function renderAdminSettingsView(container) {
           imagePublicId: publicId,
         };
         try {
+          submitBtn.disabled = true;
+          submitBtn.textContent = isEdit ? 'Saving...' : 'Publishing...';
           if (isEdit) await api.updateGlobalFoodBanner(existing.id, payload);
           else await api.createGlobalFoodBanner(payload);
           close();
@@ -631,9 +722,13 @@ export async function renderAdminSettingsView(container) {
           loadData();
         } catch (err) {
           window.showToast?.(err.message || 'Failed to save global food banner.', 'error');
+          submitBtn.disabled = false;
+          submitBtn.textContent = isEdit ? 'Save Banner' : 'Publish Banner';
         }
       });
     }
+
+    container.querySelector('#btn-retry-gfb')?.addEventListener('click', () => loadData());
 
     container.querySelector('#btn-add-global-food-banner')?.addEventListener('click', () => openGlobalFoodBannerModal());
     container.querySelectorAll('.btn-edit-gfb').forEach((btn) => {

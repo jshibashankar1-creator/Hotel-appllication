@@ -1346,9 +1346,15 @@
           "amount": 360,
           "itemsSummary": "1x Kolkata Mutton Dum Biryani",
           "addedAt": "2026-12-07T04:15:19.707Z"
+        },
+        {
+          "orderId": "FD-191119-768",
+          "amount": 360,
+          "itemsSummary": "1x Kolkata Mutton Dum Biryani",
+          "addedAt": "2026-12-07T04:36:31.119Z"
         }
       ],
-      "room_bill_total": 2160
+      "room_bill_total": 2520
     },
     {
       "id": "BKG-002",

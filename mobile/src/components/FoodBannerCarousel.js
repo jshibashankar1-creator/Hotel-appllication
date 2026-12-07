@@ -40,6 +40,8 @@ export default function FoodBannerCarousel({
   loop = false,
   keepFailedBanners = false,
   autoplayInterval = DEFAULT_AUTOPLAY_INTERVAL,
+  imageResizeMode = 'cover',
+  cardBackgroundColor = '#1E293B',
 }) {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [appStateVisible, setAppStateVisible] = useState(AppState.currentState === 'active');
@@ -185,14 +187,14 @@ export default function FoodBannerCarousel({
         <View
           style={[
             styles.bannerCard,
-            { width: cardWidth, height: cardHeight },
+            { width: cardWidth, height: cardHeight, backgroundColor: cardBackgroundColor },
           ]}
         >
           {uri && !imageFailed ? (
             <Image
               source={{ uri }}
               style={styles.bannerImage}
-              resizeMode="cover"
+              resizeMode={imageResizeMode}
               onError={() => setFailedIds((prev) => ({ ...prev, [imageKey]: true }))}
             />
           ) : (

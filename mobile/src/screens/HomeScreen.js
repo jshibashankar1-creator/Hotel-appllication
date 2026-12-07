@@ -704,6 +704,8 @@ export default function HomeScreen({ navigation }) {
                 isActive={activeCategory === 'food' && isFocused}
                 containerWidth={width - 32}
                 containerHeight={170}
+                imageResizeMode="contain"
+                cardBackgroundColor="#0F172A"
                 loop
                 keepFailedBanners
                 autoplayInterval={4500}

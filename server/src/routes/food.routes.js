@@ -10,6 +10,8 @@ import { isMongoConnected } from '../db/mongo.js';
 import { protect, restrictTo } from '../middleware/auth.js';
 
 const router = express.Router();
+const globalFoodBannerRouter = express.Router();
+globalFoodBannerRouter.use(protect, restrictTo('super_admin', 'admin'));
 
 function enrichRelationalFoodItem(item) {
   const hotelId = item.hotel_id || (typeof item.hotel === 'string' ? item.hotel : item.hotel?.id);
@@ -740,7 +742,7 @@ router.get('/orders/:orderId', protect, async (req, res) => {
 });
 
 // Global Food Banner Admin Routes (Super Admin / Admin)
-router.get('/admin/global-banners', protect, restrictTo('super_admin', 'admin'), (req, res) => {
+globalFoodBannerRouter.get('/', (req, res) => {
   try {
     const banners = db.getFoodBanners(null, 'global');
     res.status(200).json({ success: true, count: banners.length, banners });
@@ -749,7 +751,7 @@ router.get('/admin/global-banners', protect, restrictTo('super_admin', 'admin'),
   }
 });
 
-router.post('/admin/global-banners', protect, restrictTo('super_admin', 'admin'), async (req, res) => {
+globalFoodBannerRouter.post('/', async (req, res) => {
   try {
     const image = String(req.body.image || req.body.image_url || '').trim();
     if (!image) {
@@ -796,7 +798,7 @@ router.post('/admin/global-banners', protect, restrictTo('super_admin', 'admin')
   }
 });
 
-router.put('/admin/global-banners/:bannerId', protect, restrictTo('super_admin', 'admin'), async (req, res) => {
+globalFoodBannerRouter.put('/:bannerId', async (req, res) => {
   try {
     const existing = db.getFoodBannerById(req.params.bannerId);
     if (!existing || existing.scope !== 'global') {
@@ -842,7 +844,7 @@ router.put('/admin/global-banners/:bannerId', protect, restrictTo('super_admin',
   }
 });
 
-router.delete('/admin/global-banners/:bannerId', protect, restrictTo('super_admin', 'admin'), async (req, res) => {
+globalFoodBannerRouter.delete('/:bannerId', async (req, res) => {
   try {
     const existing = db.getFoodBannerById(req.params.bannerId);
     if (!existing || existing.scope !== 'global') {
@@ -864,6 +866,8 @@ router.delete('/admin/global-banners/:bannerId', protect, restrictTo('super_admi
     res.status(400).json({ success: false, message: error.message });
   }
 });
+
+router.use('/admin/global-banners', globalFoodBannerRouter);
 
 // Admin Routes for their own hotel
 router.use(protect);

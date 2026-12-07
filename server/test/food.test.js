@@ -21,6 +21,7 @@ let baseUrl;
 let owner1Token;
 let owner2Token;
 let superAdminToken;
+let hotelAdminToken;
 let customerToken;
 let otherCustomerToken;
 const createdTestIds = [];
@@ -42,6 +43,9 @@ before(async () => {
   owner1Token = jwt.sign({ userId: 'USR-OWNER-1' }, JWT_SECRET, { expiresIn: '1h' });
   owner2Token = jwt.sign({ userId: 'USR-OWNER-2' }, JWT_SECRET, { expiresIn: '1h' });
   superAdminToken = jwt.sign({ userId: 'USR-SUPER-ADMIN' }, JWT_SECRET, { expiresIn: '1h' });
+  const hotelAdmin = db.getUsers().find((user) => user.role === 'hotel_admin');
+  assert.ok(hotelAdmin, 'A seeded hotel_admin user is required for authorization tests');
+  hotelAdminToken = jwt.sign({ userId: hotelAdmin.id }, JWT_SECRET, { expiresIn: '1h' });
   const cust = db.getUsers().find((u) => u.role === 'customer') || { id: 'USR-CUST-1' };
   customerToken = jwt.sign({ userId: cust.id }, JWT_SECRET, { expiresIn: '1h' });
 
@@ -775,16 +779,6 @@ describe('Hotel Admin Food Banner Suite', () => {
   });
 
   test('Global Food Section Banners: Super Admin CRUD, hotel-admin 403, and separation from hotel banners', async () => {
-    const forbidden = await fetch(`${baseUrl}/food/admin/global-banners`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
-      body: JSON.stringify({
-        title: 'Unauthorized Global',
-        image: 'https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80',
-      }),
-    });
-    assert.strictEqual(forbidden.status, 403);
-
     const g1Res = await fetch(`${baseUrl}/food/admin/global-banners`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${superAdminToken}` },
@@ -804,6 +798,12 @@ describe('Hotel Admin Food Banner Suite', () => {
     assert.strictEqual(g1.scope, 'global');
     assert.strictEqual(g1.hotelId, null);
 
+    const globalListRes = await fetch(`${baseUrl}/food/admin/global-banners`, {
+      headers: { Authorization: `Bearer ${superAdminToken}` },
+    });
+    assert.strictEqual(globalListRes.status, 200);
+    assert.ok((await globalListRes.json()).banners.some((banner) => banner.id === g1.id));
+
     const g2Res = await fetch(`${baseUrl}/food/admin/global-banners`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${superAdminToken}` },
@@ -818,6 +818,33 @@ describe('Hotel Admin Food Banner Suite', () => {
     assert.strictEqual(g2Res.status, 201);
     const g2 = (await g2Res.json()).banner;
     createdFoodBannerIds.push(g2.id);
+
+    for (const token of [hotelAdminToken, owner1Token]) {
+      for (const { method, bannerId } of [
+        { method: 'GET' },
+        { method: 'POST' },
+        { method: 'PUT', bannerId: g1.id },
+        { method: 'DELETE', bannerId: g2.id },
+      ]) {
+        const path = bannerId
+          ? `/food/admin/global-banners/${bannerId}`
+          : '/food/admin/global-banners';
+        const response = await fetch(`${baseUrl}${path}`, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          ...(method === 'POST' ? {
+            body: JSON.stringify({
+              title: 'Unauthorized Global',
+              image: 'https://example.com/unauthorized-global.jpg',
+            }),
+          } : {}),
+        });
+        assert.strictEqual(response.status, 403, `${method} ${path} must reject hotel roles`);
+      }
+    }
 
     const pubGlobal = await (await fetch(`${baseUrl}/food/banners?scope=global`)).json();
     assert.strictEqual(pubGlobal.success, true);
@@ -836,6 +863,47 @@ describe('Hotel Admin Food Banner Suite', () => {
     assert.strictEqual(disRes.status, 200);
     const pubAfterDis = await (await fetch(`${baseUrl}/food/banners?scope=global`)).json();
     assert.ok(!pubAfterDis.banners.some((b) => b.id === g1.id));
+
+    const hotelBannerRes = await fetch(`${baseUrl}/food/admin/banners`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${owner1Token}` },
+      body: JSON.stringify({
+        hotelId: 'HTL-001',
+        title: 'Hotel-only food banner',
+        image: 'https://example.com/hotel-food-banner.jpg',
+      }),
+    });
+    assert.strictEqual(hotelBannerRes.status, 201);
+    const hotelBanner = (await hotelBannerRes.json()).banner;
+    createdFoodBannerIds.push(hotelBanner.id);
+
+    const superAdminHotelBannerRequests = [
+      { method: 'GET', path: '/food/admin/banners' },
+      {
+        method: 'POST',
+        path: '/food/admin/banners',
+        body: { hotelId: 'HTL-001', image: 'https://example.com/unauthorized-hotel-banner.jpg' },
+      },
+      { method: 'PUT', path: `/food/admin/banners/${hotelBanner.id}`, body: { title: 'Unauthorized edit' } },
+      { method: 'DELETE', path: `/food/admin/banners/${hotelBanner.id}` },
+    ];
+    for (const { method, path, body } of superAdminHotelBannerRequests) {
+      const response = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${superAdminToken}`,
+        },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      assert.strictEqual(response.status, 403, `Super Admin must not access ${method} ${path}`);
+    }
+    const hotelBannerCleanup = await fetch(`${baseUrl}/food/admin/banners/${hotelBanner.id}`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${owner1Token}` },
+    });
+    assert.strictEqual(hotelBannerCleanup.status, 200);
+    createdFoodBannerIds.pop();
 
     assert.strictEqual((await fetch(`${baseUrl}/food/admin/global-banners/${g1.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superAdminToken}` } })).status, 200);
     assert.strictEqual((await fetch(`${baseUrl}/food/admin/global-banners/${g2.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${superAdminToken}` } })).status, 200);

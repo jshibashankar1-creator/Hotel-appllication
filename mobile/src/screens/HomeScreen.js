@@ -703,8 +703,8 @@ export default function HomeScreen({ navigation }) {
                 banners={globalFoodBanners}
                 isActive={activeCategory === 'food' && isFocused}
                 containerWidth={width - 32}
-                containerHeight={170}
-                imageResizeMode="contain"
+                containerHeight={220}
+                imageResizeMode="cover"
                 cardBackgroundColor="#0F172A"
                 loop
                 keepFailedBanners

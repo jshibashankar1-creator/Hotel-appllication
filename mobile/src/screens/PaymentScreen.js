@@ -169,7 +169,7 @@ export default function PaymentScreen({ route, navigation }) {
             contact: bookingData.customer_phone || '',
           },
           theme: {
-            color: '#007A8C',
+            color: '#FF6A00',
           },
           modal: {
             ondismiss: function () {
@@ -210,7 +210,7 @@ export default function PaymentScreen({ route, navigation }) {
             contact: bookingData.customer_phone || '',
             name: bookingData.customer_name || 'Guest Patron',
           },
-          theme: { color: '#007A8C' },
+          theme: { color: '#FF6A00' },
         };
 
         RazorpayCheckout.open(options)
@@ -264,14 +264,14 @@ export default function PaymentScreen({ route, navigation }) {
   // Recoverable Error State: missing or incomplete booking details
   if (!isBookingValid) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
         <StatusBar
           barStyle={isDark ? 'light-content' : 'dark-content'}
           backgroundColor={isDark ? '#1E293B' : '#FFFFFF'}
         />
 
         <View style={styles.responsiveWrapper}>
-          <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+          <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
             <TouchableOpacity
               style={styles.backButton}
               onPress={() => {
@@ -284,11 +284,11 @@ export default function PaymentScreen({ route, navigation }) {
               activeOpacity={0.7}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="arrow-back" size={22} color={isDark ? '#F8FAFC' : '#0C2340'} />
+              <Ionicons name="arrow-back" size={22} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
             </TouchableOpacity>
 
             <View style={styles.headerTitleContainer}>
-              <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Payment
               </Text>
             </View>
@@ -296,12 +296,12 @@ export default function PaymentScreen({ route, navigation }) {
           </View>
 
           <View style={styles.recoverableContent}>
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7', alignItems: 'center', paddingVertical: 32 }]}>
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6', alignItems: 'center', paddingVertical: 32 }]}>
               <View style={styles.recoverableIconBox}>
                 <Ionicons name="receipt-outline" size={44} color="#007A8C" />
               </View>
 
-              <Text style={[styles.recoverableTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.recoverableTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Booking Details Missing
               </Text>
 
@@ -332,7 +332,7 @@ export default function PaymentScreen({ route, navigation }) {
 
   // Normal Valid Payment Screen
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={isDark ? '#1E293B' : '#FFFFFF'}
@@ -340,18 +340,18 @@ export default function PaymentScreen({ route, navigation }) {
 
       <View style={styles.responsiveWrapper}>
         {/* Top Header Bar */}
-        <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Ionicons name="arrow-back" size={22} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            <Ionicons name="arrow-back" size={22} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
           </TouchableOpacity>
 
           <View style={styles.headerTitleContainer}>
-            <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               Secure Checkout
             </Text>
             <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -367,7 +367,7 @@ export default function PaymentScreen({ route, navigation }) {
           contentContainerStyle={styles.scrollContent}
         >
           {/* Total Amount Due Banner Card */}
-          <View style={[styles.payableCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+          <View style={[styles.payableCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
             <Text style={styles.payableLabel}>TOTAL AMOUNT DUE</Text>
             <Text style={styles.payableAmount}>₹{totalAmount.toLocaleString('en-IN')}</Text>
             <Text style={[styles.payableSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -382,7 +382,7 @@ export default function PaymentScreen({ route, navigation }) {
             </View>
           ) : null}
 
-          <Text style={[styles.sectionHeading, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+          <Text style={[styles.sectionHeading, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
             Select Payment Method
           </Text>
 
@@ -398,28 +398,28 @@ export default function PaymentScreen({ route, navigation }) {
                     styles.methodCard,
                     {
                       backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-                      borderColor: isSelected ? '#007A8C' : (isDark ? '#334155' : '#EDF2F7'),
+                      borderColor: isSelected ? '#FF6A00' : (isDark ? '#334155' : '#FFE8D6'),
                     },
                     isSelected && styles.methodCardActive,
                   ]}
                   onPress={() => setSelectedMethod(option.name)}
                 >
-                  <View style={[styles.methodIconBox, { backgroundColor: isSelected ? '#E6F4F6' : (isDark ? '#0F172A' : '#F8FAFC') }]}>
+                  <View style={[styles.methodIconBox, { backgroundColor: isSelected ? '#FFF3EB' : (isDark ? '#0F172A' : '#F8FAFC') }]}>
                     <Ionicons
                       name={option.iconName}
                       size={20}
-                      color={isSelected ? '#007A8C' : '#64748B'}
+                      color={isSelected ? '#FF6A00' : '#64748B'}
                     />
                   </View>
                   <View style={styles.methodInfo}>
-                    <Text style={[styles.methodName, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    <Text style={[styles.methodName, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       {option.name}
                     </Text>
                     <Text style={[styles.methodDesc, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                       {option.desc}
                     </Text>
                   </View>
-                  <View style={[styles.radioCircle, { borderColor: isSelected ? '#007A8C' : '#CBD5E1' }]}>
+                  <View style={[styles.radioCircle, { borderColor: isSelected ? '#FF6A00' : '#CBD5E1' }]}>
                     {isSelected && <View style={styles.radioInner} />}
                   </View>
                 </TouchableOpacity>
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 6,
@@ -532,7 +532,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.06,
         shadowRadius: 8,
@@ -548,13 +548,13 @@ const styles = StyleSheet.create({
   payableLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
     letterSpacing: 1.2,
   },
   payableAmount: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
     marginTop: 4,
   },
   payableSub: {
@@ -598,7 +598,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.03,
         shadowRadius: 4,
@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
   },
   methodCardActive: {
     borderWidth: 2,
-    borderColor: '#007A8C',
+    borderColor: '#FF6A00',
   },
   methodIconBox: {
     width: 42,
@@ -644,7 +644,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
   },
   securityBadge: {
     flexDirection: 'row',
@@ -658,14 +658,14 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   payButton: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingVertical: 15,
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
       ios: {
-        shadowColor: '#007A8C',
+        shadowColor: '#FF6A00',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.25,
         shadowRadius: 6,
@@ -695,7 +695,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 18,
@@ -717,7 +717,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingHorizontal: 22,
     paddingVertical: 14,
     borderRadius: 14,

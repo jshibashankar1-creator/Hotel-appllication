@@ -392,13 +392,13 @@ export default function ProfileScreen({ navigation }) {
   ];
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
       {/* Screen Header */}
-      <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+      <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
         <View style={styles.headerTitleRow}>
-          <Text style={[styles.topHeaderTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+          <Text style={[styles.topHeaderTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
             My Profile
           </Text>
           <TouchableOpacity
@@ -421,7 +421,7 @@ export default function ProfileScreen({ navigation }) {
         contentContainerStyle={styles.scrollContent}
       >
         {/* Profile Card with Avatar, User Info & Tier Pill */}
-        <View style={[styles.profileCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={[styles.profileCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
           <View style={styles.profileHeaderRow}>
             <TouchableOpacity
               onPress={openPhotoModal}
@@ -446,7 +446,7 @@ export default function ProfileScreen({ navigation }) {
             </TouchableOpacity>
 
             <View style={styles.profileInfoCol}>
-              <Text style={[styles.userName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+              <Text style={[styles.userName, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                 {profile.name === 'N/A' ? 'Guest Patron' : profile.name}
               </Text>
               <Text style={[styles.userEmail, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
@@ -465,7 +465,7 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         {/* Premium Membership & Rewards Card */}
-        <View style={[styles.rewardsCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={[styles.rewardsCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
           <View style={styles.rewardsHeaderRow}>
             <View style={styles.rewardsBadgeRow}>
               <View style={styles.rewardsBadgeIcon}>
@@ -481,7 +481,7 @@ export default function ProfileScreen({ navigation }) {
           <View style={styles.pointsRow}>
             <View>
               <Text style={[styles.pointsLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>LOYALTY BALANCE</Text>
-              <Text style={[styles.pointsValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.pointsValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {numericPoints.toLocaleString()}{' '}
                 <Text style={styles.pointsSuffix}>Points</Text>
               </Text>
@@ -493,7 +493,7 @@ export default function ProfileScreen({ navigation }) {
           </View>
 
           {/* Progress Bar */}
-          <View style={[styles.progressTrack, { backgroundColor: isDark ? '#334155' : '#EDF2F7' }]}>
+          <View style={[styles.progressTrack, { backgroundColor: isDark ? '#334155' : '#FFE8D6' }]}>
             <View style={[styles.progressFill, { width: `${progressRatio * 100}%` }]} />
           </View>
 
@@ -519,7 +519,7 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         {/* Account Menu Card */}
-        <View style={[styles.menuContainer, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={[styles.menuContainer, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
           {menuOptions.map((item, index) => (
             <TouchableOpacity
               key={item.id}
@@ -536,7 +536,7 @@ export default function ProfileScreen({ navigation }) {
               </View>
 
               <View style={styles.menuContentCol}>
-                <Text style={[styles.menuTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.menuTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   {item.title}
                 </Text>
                 <Text style={[styles.menuSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -573,7 +573,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Personal Information
               </Text>
               <TouchableOpacity onPress={() => setProfileModalVisible(false)}>
@@ -583,7 +583,7 @@ export default function ProfileScreen({ navigation }) {
 
             <Text style={styles.modalLabel}>FULL NAME</Text>
             <TextInput
-              style={[styles.modalInput, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', color: isDark ? '#F8FAFC' : '#0C2340', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
+              style={[styles.modalInput, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', color: isDark ? '#F8FAFC' : '#1A1A2E', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
               value={editProfileForm.name}
               placeholder="Your full name"
               placeholderTextColor="#94A3B8"
@@ -592,7 +592,7 @@ export default function ProfileScreen({ navigation }) {
 
             <Text style={styles.modalLabel}>PHONE NUMBER</Text>
             <TextInput
-              style={[styles.modalInput, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', color: isDark ? '#F8FAFC' : '#0C2340', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
+              style={[styles.modalInput, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', color: isDark ? '#F8FAFC' : '#1A1A2E', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
               value={editProfileForm.phone}
               keyboardType="phone-pad"
               placeholder="+91..."
@@ -633,7 +633,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {pendingPhotoAsset ? 'Preview Profile Photo' : 'Profile Photo'}
               </Text>
               <TouchableOpacity onPress={() => !photoUploading && setPhotoModalVisible(false)}>
@@ -695,7 +695,7 @@ export default function ProfileScreen({ navigation }) {
                   <View style={styles.photoOptionIcon}>
                     <Ionicons name="images-outline" size={20} color="#007A8C" />
                   </View>
-                  <Text style={[styles.photoOptionText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Text style={[styles.photoOptionText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     Choose from Gallery
                   </Text>
                   <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -709,7 +709,7 @@ export default function ProfileScreen({ navigation }) {
                   <View style={styles.photoOptionIcon}>
                     <Ionicons name="camera-outline" size={20} color="#007A8C" />
                   </View>
-                  <Text style={[styles.photoOptionText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Text style={[styles.photoOptionText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     Take Photo
                   </Text>
                   <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
@@ -746,7 +746,7 @@ export default function ProfileScreen({ navigation }) {
         <View style={styles.modalOverlay}>
           <View style={[styles.modalContent, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF' }]}>
             <View style={styles.modalHeaderRow}>
-              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.modalTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Settings & Preferences
               </Text>
               <TouchableOpacity onPress={() => setSettingsModalVisible(false)}>
@@ -759,7 +759,7 @@ export default function ProfileScreen({ navigation }) {
               onPress={() => toggleSetting('notifications_enabled')}
             >
               <View>
-                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>Push Notifications</Text>
+                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Push Notifications</Text>
                 <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Booking updates & stay alerts</Text>
               </View>
               <View style={[styles.settingTogglePill, settings.notifications_enabled ? styles.togglePillActive : styles.togglePillInactive]}>
@@ -774,7 +774,7 @@ export default function ProfileScreen({ navigation }) {
               onPress={() => toggleSetting('promotional_emails')}
             >
               <View>
-                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>Promotional Offers</Text>
+                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Promotional Offers</Text>
                 <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Seasonal discounts & VIP perks</Text>
               </View>
               <View style={[styles.settingTogglePill, settings.promotional_emails ? styles.togglePillActive : styles.togglePillInactive]}>
@@ -826,12 +826,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     borderWidth: 1,
-    borderColor: '#CCEBEF',
+    borderColor: '#FFD6BA',
   },
   headerEditText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -853,7 +853,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
@@ -869,22 +869,22 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 32,
     borderWidth: 2,
-    borderColor: '#007A8C',
+    borderColor: '#FF6A00',
   },
   initialsAvatar: {
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     borderWidth: 1.5,
-    borderColor: '#CCEBEF',
+    borderColor: '#FFD6BA',
     alignItems: 'center',
     justifyContent: 'center',
   },
   initialsText: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
     letterSpacing: 0.5,
   },
   profileInfoCol: {
@@ -904,16 +904,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     paddingVertical: 4,
     paddingHorizontal: 10,
     borderRadius: 14,
     marginTop: 8,
     borderWidth: 1,
-    borderColor: '#CCEBEF',
+    borderColor: '#FFD6BA',
   },
   tierPillText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 0.5,
@@ -923,7 +923,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.06,
     shadowRadius: 12,
@@ -944,7 +944,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 6,
@@ -952,11 +952,11 @@ const styles = StyleSheet.create({
   rewardsBadgeLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
     letterSpacing: 0.8,
   },
   tierBadge: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -964,7 +964,7 @@ const styles = StyleSheet.create({
   tierBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   pointsRow: {
     flexDirection: 'row',
@@ -985,7 +985,7 @@ const styles = StyleSheet.create({
   pointsSuffix: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   nextTierCol: {
     alignItems: 'flex-end',
@@ -998,7 +998,7 @@ const styles = StyleSheet.create({
   nextTierValue: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#007A8C',
+    color: '#FF6A00',
     marginTop: 2,
   },
   progressTrack: {
@@ -1009,7 +1009,7 @@ const styles = StyleSheet.create({
   },
   progressFill: {
     height: '100%',
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     borderRadius: 3,
   },
   rewardsFooterRow: {
@@ -1041,7 +1041,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 16,
     borderWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
@@ -1058,11 +1058,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: '#CCEBEF',
+    borderColor: '#FFD6BA',
   },
   menuContentCol: {
     flex: 1,
@@ -1107,7 +1107,7 @@ const styles = StyleSheet.create({
     maxWidth: 400,
     borderRadius: 22,
     padding: 22,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.12,
     shadowRadius: 20,
@@ -1159,7 +1159,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
     borderRadius: 12,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
   },
   modalSaveText: {
     color: '#FFFFFF',
@@ -1184,7 +1184,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   togglePillActive: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
   },
   togglePillInactive: {
     backgroundColor: '#E2E8F0',
@@ -1204,7 +1204,7 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     borderWidth: 2,
     borderColor: '#FFFFFF',
     alignItems: 'center',
@@ -1235,7 +1235,7 @@ const styles = StyleSheet.create({
     height: 128,
     borderRadius: 64,
     borderWidth: 3,
-    borderColor: '#007A8C',
+    borderColor: '#FF6A00',
     marginBottom: 16,
   },
   uploadProgressWrap: {
@@ -1246,7 +1246,7 @@ const styles = StyleSheet.create({
   uploadProgressText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   photoOptionsList: {
     marginTop: 4,
@@ -1262,7 +1262,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
   },

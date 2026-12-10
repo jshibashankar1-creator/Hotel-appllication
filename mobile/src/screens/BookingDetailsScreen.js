@@ -145,7 +145,7 @@ export default function BookingDetailsScreen({ route, navigation }) {
                 <Text style={styles.sectionTitle}>🚗 PICKUP SERVICE</Text>
                 <Text style={styles.pickupSubHeader}>Hotel-Provided Station Transfer</Text>
               </View>
-              <View style={[styles.pickupStatusPill, { backgroundColor: '#5B1230' }]}>
+              <View style={[styles.pickupStatusPill, { backgroundColor: '#FF6A00' }]}>
                 <Text style={styles.pickupStatusPillText}>FREE</Text>
               </View>
             </View>

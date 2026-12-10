@@ -45,12 +45,12 @@ function MainTabNavigator() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: '#087F8C',
-        tabBarInactiveTintColor: '#64748B',
+        tabBarActiveTintColor: '#FF6A00',
+        tabBarInactiveTintColor: '#6B7280',
         tabBarStyle: {
           backgroundColor: '#FFFFFF',
           borderTopWidth: 1,
-          borderTopColor: '#EDF2F7',
+          borderTopColor: '#FFE8D6',
           height: Platform.OS === 'ios' ? 84 : 64,
           paddingBottom: Platform.OS === 'ios' ? 24 : 8,
           paddingTop: 8,
@@ -140,7 +140,7 @@ function AppContent() {
           headerStyle: {
             backgroundColor: isDark ? (theme?.primaryDark || '#0F1115') : '#FFFFFF',
           },
-          headerTintColor: isDark ? (theme?.textPrimary || '#FFFFFF') : '#0C2340',
+          headerTintColor: isDark ? (theme?.textPrimary || '#FFFFFF') : '#1A1A2E',
           headerTitleStyle: {
             fontWeight: '700',
             fontSize: 16,

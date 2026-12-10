@@ -12,7 +12,7 @@ import {
 import { BlurView } from 'expo-blur';
 
 const BANNER_HEIGHT = 220;
-const AUTOPLAY_INTERVAL = 4500; // 4.5 seconds auto-slide
+const AUTOPLAY_INTERVAL = 3000; // 3 seconds auto-slide
 const RESUME_DELAY = 2000; // 2 seconds resume delay after manual interaction
 
 export default function HeroSlider({ data, navigation, loading }) {
@@ -27,7 +27,7 @@ export default function HeroSlider({ data, navigation, loading }) {
     return data
       .filter(item => item && item.is_active !== false)
       .sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
-  }, []);
+  }, [data]);
 
   const [items, setItems] = useState(initialItems);
 
@@ -44,7 +44,7 @@ export default function HeroSlider({ data, navigation, loading }) {
   currentIndexRef.current = currentIndex;
 
   // Responsive slide width: exactly matches the carousel viewport width
-  const containerWidth = measuredWidth > 0 ? measuredWidth : Math.max(Math.round(windowWidth - 40), 260);
+  const containerWidth = measuredWidth > 0 ? measuredWidth : Math.max(Math.round(windowWidth - 32), 260);
   containerWidthRef.current = containerWidth;
 
   // Programmatic scroll to specific slide
@@ -154,7 +154,7 @@ export default function HeroSlider({ data, navigation, loading }) {
   // Dynamic layout measurement to ensure 100% viewport match across screen sizes
   const handleLayout = (event) => {
     const layoutWidth = Math.round(event.nativeEvent.layout.width);
-    if (layoutWidth > 0 && Math.abs(layoutWidth - measuredWidth) > 1) {
+    if (layoutWidth > 100 && Math.abs(layoutWidth - measuredWidth) > 1) {
       setMeasuredWidth(layoutWidth);
     }
   };
@@ -273,10 +273,9 @@ export default function HeroSlider({ data, navigation, loading }) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={handleLayout}>
       <View
         style={[styles.carouselViewport, { width: containerWidth }]}
-        onLayout={handleLayout}
       >
         <FlatList
           ref={flatListRef}
@@ -288,6 +287,8 @@ export default function HeroSlider({ data, navigation, loading }) {
           showsHorizontalScrollIndicator={false}
           onScroll={handleScroll}
           scrollEventThrottle={16}
+          onTouchStart={handleInteractionStart}
+          onTouchEnd={handleInteractionEnd}
           onScrollBeginDrag={handleInteractionStart}
           onScrollEndDrag={handleInteractionEnd}
           onMomentumScrollEnd={handleMomentumScrollEnd}
@@ -335,9 +336,9 @@ export default function HeroSlider({ data, navigation, loading }) {
 
 const styles = StyleSheet.create({
   container: {
-    marginTop: 20,
-    marginBottom: 10,
-    paddingHorizontal: 20,
+    marginTop: 4,
+    marginBottom: 4,
+    paddingHorizontal: 0,
     width: '100%',
     alignItems: 'center',
   },
@@ -361,7 +362,7 @@ const styles = StyleSheet.create({
     height: BANNER_HEIGHT,
     borderRadius: 22,
     overflow: 'hidden',
-    backgroundColor: '#0B1733',
+    backgroundColor: '#1A1A2E',
     elevation: 8,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 6 },
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
   ratingText: {
     fontSize: 12,
     fontWeight: '800',
-    color: '#0B1733',
+    color: '#1A1A2E',
   },
   reviewCount: {
     fontSize: 10,
@@ -448,7 +449,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#D9531E', // Warm terracotta / orange
+    backgroundColor: '#FF6A00', // Warm terracotta / orange
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 20,
@@ -492,7 +493,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 3.5,
   },
   activeDot: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#FF6A00',
   },
   inactiveDot: {
     backgroundColor: 'rgba(255, 255, 255, 0.45)',

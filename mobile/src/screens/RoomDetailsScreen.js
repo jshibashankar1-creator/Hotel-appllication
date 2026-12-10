@@ -180,13 +180,13 @@ const styles = StyleSheet.create({
     color: COLORS.textMuted,
   },
   bookBtn: {
-    backgroundColor: COLORS.gold,
+    backgroundColor: COLORS.primary,
     paddingVertical: 12,
     paddingHorizontal: 22,
     borderRadius: 14,
   },
   bookBtnText: {
-    color: COLORS.primaryDark,
+    color: COLORS.white,
     fontSize: 14,
     fontWeight: '800',
   },

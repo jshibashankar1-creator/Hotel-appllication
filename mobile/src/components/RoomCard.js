@@ -48,14 +48,14 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   cardSelected: {
-    backgroundColor: '#FAF7EE',
-    borderColor: COLORS.burgundyPill || '#7D143D',
+    backgroundColor: '#FFF3EB',
+    borderColor: COLORS.primary || '#FF6A00',
   },
   iconContainer: {
     width: 38,
     height: 38,
     borderRadius: 10,
-    backgroundColor: '#F0F0F0',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -67,12 +67,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   roomName: {
-    color: '#160824',
+    color: '#1A1A2E',
     fontSize: 14,
     fontWeight: '800',
   },
   roomDesc: {
-    color: '#666666',
+    color: '#6B7280',
     fontSize: 11,
     marginTop: 2,
   },
@@ -81,17 +81,17 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: 'rgba(0, 0, 0, 0.2)',
+    borderColor: '#FFD6BA',
     alignItems: 'center',
     justifyContent: 'center',
   },
   radioCircleSelected: {
-    borderColor: COLORS.burgundyPill || '#7D143D',
+    borderColor: COLORS.primary || '#FF6A00',
   },
   radioInner: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: COLORS.burgundyPill || '#7D143D',
+    backgroundColor: COLORS.primary || '#FF6A00',
   },
 });

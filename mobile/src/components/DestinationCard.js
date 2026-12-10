@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   title: {
-    color: '#0B1733',
+    color: '#1A1A2E',
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.2,

@@ -208,7 +208,7 @@ function generateQRCodeMatrix(text) {
   return matrix;
 }
 
-function QRCodeSvg({ value, size = 88, color = '#0C2340', backgroundColor = '#FFFFFF' }) {
+function QRCodeSvg({ value, size = 88, color = '#1A1A2E', backgroundColor = '#FFFFFF' }) {
   const matrix = useMemo(() => generateQRCodeMatrix(value), [value]);
   if (!matrix) return null;
 
@@ -374,7 +374,7 @@ Scan QR code at front desk for priority check-in.
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={isDark ? '#1E293B' : '#FFFFFF'}
@@ -382,18 +382,18 @@ Scan QR code at front desk for priority check-in.
 
       <View style={styles.responsiveWrapper}>
         {/* Top Header */}
-        <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
           <TouchableOpacity
             style={styles.headerButton}
             onPress={() => navigation.navigate('MainTabs')}
             activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Ionicons name="home-outline" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            <Ionicons name="home-outline" size={20} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
           </TouchableOpacity>
 
           <View style={styles.headerTitleContainer}>
-            <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               Booking Confirmation
             </Text>
           </View>
@@ -412,7 +412,7 @@ Scan QR code at front desk for priority check-in.
                 <Ionicons name="checkmark" size={36} color="#FFFFFF" />
               </View>
             </View>
-            <Text style={[styles.confirmedTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.confirmedTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               Booking Confirmed!
             </Text>
             <Text style={[styles.confirmedSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -421,12 +421,12 @@ Scan QR code at front desk for priority check-in.
           </View>
 
           {/* Digital Booking Pass Card */}
-          <View style={[styles.passCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+          <View style={[styles.passCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
             {/* Pass Header */}
             <View style={styles.passHeaderRow}>
               <View>
                 <Text style={styles.passBrandTag}>DIGITAL BOOKING PASS</Text>
-                <Text style={[styles.passPropertyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                <Text style={[styles.passPropertyTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                   {hotelName}
                 </Text>
               </View>
@@ -479,7 +479,7 @@ Scan QR code at front desk for priority check-in.
             <View style={styles.detailsGrid}>
               <View style={styles.detailRow}>
                 <Text style={[styles.detailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Booking ID</Text>
-                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   #{bookingCode || 'CONFIRMED'}
                 </Text>
               </View>
@@ -487,7 +487,7 @@ Scan QR code at front desk for priority check-in.
               {roomName ? (
                 <View style={styles.detailRow}>
                   <Text style={[styles.detailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Room Type</Text>
-                  <Text style={[styles.detailValue, { color: '#007A8C' }]}>
+                  <Text style={[styles.detailValue, { color: '#FF6A00' }]}>
                     {roomName}
                   </Text>
                 </View>
@@ -495,21 +495,21 @@ Scan QR code at front desk for priority check-in.
 
               <View style={styles.detailRow}>
                 <Text style={[styles.detailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Check-in</Text>
-                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   {displayCheckIn} (2:00 PM)
                 </Text>
               </View>
 
               <View style={styles.detailRow}>
                 <Text style={[styles.detailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Check-out</Text>
-                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   {displayCheckOut} (11:00 AM)
                 </Text>
               </View>
 
               <View style={styles.detailRow}>
                 <Text style={[styles.detailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Guests & Rooms</Text>
-                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   {guestsCount} Guest{guestsCount > 1 ? 's' : ''} · {roomsCount} Room{roomsCount > 1 ? 's' : ''}
                 </Text>
               </View>
@@ -517,7 +517,7 @@ Scan QR code at front desk for priority check-in.
               {totalAmount ? (
                 <View style={[styles.detailRow, { marginBottom: 0 }]}>
                   <Text style={[styles.detailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Total Paid</Text>
-                  <Text style={[styles.detailValue, { color: '#007A8C', fontWeight: '800' }]}>
+                  <Text style={[styles.detailValue, { color: '#FF6A00', fontWeight: '800' }]}>
                     ₹{Number(totalAmount).toLocaleString('en-IN')}
                   </Text>
                 </View>
@@ -527,7 +527,7 @@ Scan QR code at front desk for priority check-in.
             {/* Real Hotel Amenities with Professional Icons */}
             {displayAmenities.length > 0 ? (
               <>
-                <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#EDF2F7' }]} />
+                <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#FFE8D6' }]} />
                 <View style={styles.amenitiesContainer}>
                   <Text style={[styles.amenitiesHeading, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                     INCLUDED AMENITIES
@@ -540,7 +540,7 @@ Scan QR code at front desk for priority check-in.
                           <View style={styles.amenityIconCircle}>
                             <Ionicons name={iconName} size={15} color="#007A8C" />
                           </View>
-                          <Text style={[styles.amenityText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                          <Text style={[styles.amenityText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                             {amenity}
                           </Text>
                         </View>
@@ -639,7 +639,7 @@ const styles = StyleSheet.create({
     width: 82,
     height: 82,
     borderRadius: 41,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
@@ -648,12 +648,12 @@ const styles = StyleSheet.create({
     width: 62,
     height: 62,
     borderRadius: 31,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     alignItems: 'center',
     justifyContent: 'center',
     ...Platform.select({
       ios: {
-        shadowColor: '#007A8C',
+        shadowColor: '#FF6A00',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.25,
         shadowRadius: 6,
@@ -685,7 +685,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -707,7 +707,7 @@ const styles = StyleSheet.create({
   passBrandTag: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
     letterSpacing: 1,
     marginBottom: 2,
   },
@@ -834,7 +834,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
     marginBottom: 6,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
+    borderColor: '#FFE8D6',
   },
   amenityIconCircle: {
     marginRight: 5,
@@ -866,13 +866,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     borderRadius: 14,
     height: 50,
     marginBottom: 12,
     ...Platform.select({
       ios: {
-        shadowColor: '#007A8C',
+        shadowColor: '#FF6A00',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.25,
         shadowRadius: 6,
@@ -897,7 +897,7 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   secondaryButtonText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: 0.2,

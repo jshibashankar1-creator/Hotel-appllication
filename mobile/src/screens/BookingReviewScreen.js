@@ -67,6 +67,9 @@ export default function BookingReviewScreen({ route, navigation }) {
   const [guestName, setGuestName] = useState(currentUser.name || '');
   const [guestEmail, setGuestEmail] = useState(currentUser.email || '');
   const [guestPhone, setGuestPhone] = useState(currentUser.phone || '');
+  const [pickupRequired, setPickupRequired] = useState(false);
+  const [pickupLocation, setPickupLocation] = useState('');
+  const [pickupTime, setPickupTime] = useState('');
   const [errorMessage, setErrorMessage] = useState(null);
 
   // Existing Price Calculations
@@ -98,6 +101,15 @@ export default function BookingReviewScreen({ route, navigation }) {
 
     setErrorMessage(null);
 
+    const pickupPayload = pickupRequired
+      ? {
+          required: true,
+          location_name: pickupLocation.trim() || 'Station to Hotel',
+          pickup_date: isoCheckIn,
+          pickup_time: pickupTime.trim() || '10:30 AM',
+        }
+      : { required: false };
+
     const paymentState = {
       hotel,
       room,
@@ -117,6 +129,7 @@ export default function BookingReviewScreen({ route, navigation }) {
         base_amount: baseAmount,
         tax_amount: taxesAndFees,
         total_amount: totalAmount,
+        pickup: pickupPayload,
       },
     };
 
@@ -137,7 +150,7 @@ export default function BookingReviewScreen({ route, navigation }) {
     null;
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={isDark ? '#1E293B' : '#FFFFFF'}
@@ -145,18 +158,18 @@ export default function BookingReviewScreen({ route, navigation }) {
 
       <View style={styles.responsiveWrapper}>
         {/* 1. Header Bar */}
-        <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
           <TouchableOpacity
             style={styles.backButton}
             onPress={() => navigation.goBack()}
             activeOpacity={0.7}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Ionicons name="arrow-back" size={22} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            <Ionicons name="arrow-back" size={22} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
           </TouchableOpacity>
 
           <View style={styles.headerTitleContainer}>
-            <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               Review Reservation
             </Text>
             <Text style={[styles.headerSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -178,18 +191,18 @@ export default function BookingReviewScreen({ route, navigation }) {
             keyboardShouldPersistTaps="handled"
           >
             {/* 2. Hotel & Room Summary Card */}
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
               <View style={styles.hotelCardRow}>
                 {hotelCoverImage ? (
                   <Image source={{ uri: hotelCoverImage }} style={styles.hotelCoverImage} resizeMode="cover" />
                 ) : (
-                  <View style={[styles.hotelPlaceholderImage, { backgroundColor: isDark ? '#334155' : '#E6F4F6' }]}>
+                  <View style={[styles.hotelPlaceholderImage, { backgroundColor: isDark ? '#334155' : '#FFF3EB' }]}>
                     <Ionicons name="business" size={30} color="#007A8C" />
                   </View>
                 )}
 
                 <View style={styles.hotelInfoCol}>
-                  <Text style={[styles.hotelNameText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={2}>
+                  <Text style={[styles.hotelNameText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={2}>
                     {hotel?.name || 'Selected Property'}
                   </Text>
 
@@ -211,10 +224,10 @@ export default function BookingReviewScreen({ route, navigation }) {
             </View>
 
             {/* 3. Reservation Schedule Card */}
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
               <View style={styles.cardHeaderRow}>
                 <Ionicons name="calendar-outline" size={18} color="#007A8C" style={{ marginRight: 8 }} />
-                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Reservation Schedule
                 </Text>
               </View>
@@ -223,7 +236,7 @@ export default function BookingReviewScreen({ route, navigation }) {
                 {/* Check-In */}
                 <View style={styles.scheduleCol}>
                   <Text style={[styles.scheduleLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>CHECK-IN</Text>
-                  <Text style={[styles.scheduleDate, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Text style={[styles.scheduleDate, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     {displayCheckIn}
                   </Text>
                   <View style={styles.timeTag}>
@@ -240,7 +253,7 @@ export default function BookingReviewScreen({ route, navigation }) {
                 {/* Check-Out */}
                 <View style={styles.scheduleCol}>
                   <Text style={[styles.scheduleLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>CHECK-OUT</Text>
-                  <Text style={[styles.scheduleDate, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Text style={[styles.scheduleDate, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     {displayCheckOut}
                   </Text>
                   <View style={styles.timeTag}>
@@ -250,34 +263,137 @@ export default function BookingReviewScreen({ route, navigation }) {
                 </View>
               </View>
 
-              <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#EDF2F7' }]} />
+              <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#FFE8D6' }]} />
 
               <View style={styles.scheduleDetailRow}>
                 <View style={styles.scheduleDetailItem}>
                   <Ionicons name="moon-outline" size={15} color="#007A8C" style={{ marginRight: 6 }} />
                   <Text style={[styles.scheduleDetailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Total Duration</Text>
                 </View>
-                <Text style={[styles.scheduleDetailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.scheduleDetailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   {nights} Night{nights > 1 ? 's' : ''}
                 </Text>
               </View>
 
               <View style={styles.scheduleDetailRow}>
                 <View style={styles.scheduleDetailItem}>
-                  <Ionicons name="people-outline" size={15} color="#007A8C" style={{ marginRight: 6 }} />
+                  <Ionicons name="people-outline" size={15} color="#FF6A00" style={{ marginRight: 6 }} />
                   <Text style={[styles.scheduleDetailLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Guests & Rooms</Text>
                 </View>
-                <Text style={[styles.scheduleDetailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.scheduleDetailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   {guestsCount} Guest{guestsCount > 1 ? 's' : ''}, {roomsCount} Room{roomsCount > 1 ? 's' : ''}
                 </Text>
               </View>
             </View>
 
+            {/* 3B. Optional Complimentary Hotel Pickup Card */}
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+              <View style={styles.pickupHeaderRow}>
+                <View style={styles.pickupTitleGroup}>
+                  <Ionicons name="car-outline" size={18} color="#FF6A00" style={{ marginRight: 8 }} />
+                  <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
+                    Complimentary Hotel Pickup
+                  </Text>
+                </View>
+                <View style={styles.freeBadge}>
+                  <Text style={styles.freeBadgeText}>FREE</Text>
+                </View>
+              </View>
+
+              <Text style={[styles.pickupSubtitle, { color: isDark ? '#94A3B8' : '#6B7280' }]}>
+                Optional station, bus stand, or airport transfer at ₹0 extra charge.
+              </Text>
+
+              <View style={styles.pickupPillRow}>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={[
+                    styles.pickupOptionPill,
+                    !pickupRequired
+                      ? styles.pickupOptionPillActive
+                      : { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#FFD6BA' },
+                  ]}
+                  onPress={() => setPickupRequired(false)}
+                >
+                  <Text
+                    style={[
+                      styles.pickupOptionText,
+                      !pickupRequired ? styles.pickupOptionTextActive : { color: isDark ? '#CBD5E1' : '#6B7280' },
+                    ]}
+                  >
+                    No, thanks
+                  </Text>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  style={[
+                    styles.pickupOptionPill,
+                    pickupRequired
+                      ? styles.pickupOptionPillActive
+                      : { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#FFD6BA' },
+                  ]}
+                  onPress={() => setPickupRequired(true)}
+                >
+                  <Ionicons
+                    name={pickupRequired ? 'checkmark-circle' : 'car-sport-outline'}
+                    size={15}
+                    color={pickupRequired ? '#FFFFFF' : '#FF6A00'}
+                    style={{ marginRight: 5 }}
+                  />
+                  <Text
+                    style={[
+                      styles.pickupOptionText,
+                      pickupRequired ? styles.pickupOptionTextActive : { color: '#FF6A00' },
+                    ]}
+                  >
+                    Yes, Add Free Pickup
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              {pickupRequired && (
+                <View style={styles.pickupDetailsBox}>
+                  <View style={styles.formGroup}>
+                    <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#6B7280' }]}>
+                      PICKUP POINT / STATION / AIRPORT
+                    </Text>
+                    <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#FFD6BA' }]}>
+                      <Ionicons name="location-outline" size={17} color="#FF6A00" style={styles.inputIcon} />
+                      <TextInput
+                        style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
+                        value={pickupLocation}
+                        onChangeText={setPickupLocation}
+                        placeholder="e.g. Digha Railway Station / Bus Stand"
+                        placeholderTextColor="#94A3B8"
+                      />
+                    </View>
+                  </View>
+
+                  <View style={[styles.formGroup, { marginBottom: 0 }]}>
+                    <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#6B7280' }]}>
+                      PREFERRED ARRIVAL / PICKUP TIME (OPTIONAL)
+                    </Text>
+                    <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#FFD6BA' }]}>
+                      <Ionicons name="time-outline" size={17} color="#FF6A00" style={styles.inputIcon} />
+                      <TextInput
+                        style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
+                        value={pickupTime}
+                        onChangeText={setPickupTime}
+                        placeholder="e.g. 10:30 AM"
+                        placeholderTextColor="#94A3B8"
+                      />
+                    </View>
+                  </View>
+                </View>
+              )}
+            </View>
+
             {/* 4. Primary Guest Information Card */}
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
               <View style={styles.cardHeaderRow}>
                 <Ionicons name="person-outline" size={18} color="#007A8C" style={{ marginRight: 8 }} />
-                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Primary Guest Information
                 </Text>
               </View>
@@ -292,12 +408,12 @@ export default function BookingReviewScreen({ route, navigation }) {
               {/* Full Name */}
               <View style={styles.formGroup}>
                 <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  FULL NAME <Text style={{ color: '#007A8C' }}>*</Text>
+                  FULL NAME <Text style={{ color: '#FF6A00' }}>*</Text>
                 </Text>
-                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                   <Ionicons name="person-outline" size={17} color="#64748B" style={styles.inputIcon} />
                   <TextInput
-                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                     value={guestName}
                     onChangeText={text => {
                       setGuestName(text);
@@ -313,12 +429,12 @@ export default function BookingReviewScreen({ route, navigation }) {
               {/* Email Address */}
               <View style={styles.formGroup}>
                 <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  EMAIL ADDRESS <Text style={{ color: '#007A8C' }}>*</Text>
+                  EMAIL ADDRESS <Text style={{ color: '#FF6A00' }}>*</Text>
                 </Text>
-                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                   <Ionicons name="mail-outline" size={17} color="#64748B" style={styles.inputIcon} />
                   <TextInput
-                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                     value={guestEmail}
                     onChangeText={text => {
                       setGuestEmail(text);
@@ -335,12 +451,12 @@ export default function BookingReviewScreen({ route, navigation }) {
               {/* Contact Phone */}
               <View style={[styles.formGroup, { marginBottom: 4 }]}>
                 <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  CONTACT PHONE <Text style={{ color: '#007A8C' }}>*</Text>
+                  CONTACT PHONE <Text style={{ color: '#FF6A00' }}>*</Text>
                 </Text>
-                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                <View style={[styles.inputContainer, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                   <Ionicons name="call-outline" size={17} color="#64748B" style={styles.inputIcon} />
                   <TextInput
-                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                     value={guestPhone}
                     onChangeText={text => {
                       setGuestPhone(text);
@@ -355,10 +471,10 @@ export default function BookingReviewScreen({ route, navigation }) {
             </View>
 
             {/* 5. Price Breakdown Card */}
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
               <View style={styles.cardHeaderRow}>
                 <Ionicons name="receipt-outline" size={18} color="#007A8C" style={{ marginRight: 8 }} />
-                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.cardSectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Price Summary
                 </Text>
               </View>
@@ -367,7 +483,7 @@ export default function BookingReviewScreen({ route, navigation }) {
                 <Text style={[styles.priceRowLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                   ₹{roomRate.toLocaleString('en-IN')} × {nights} night{nights > 1 ? 's' : ''}
                 </Text>
-                <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   ₹{baseAmount.toLocaleString('en-IN')}
                 </Text>
               </View>
@@ -378,16 +494,25 @@ export default function BookingReviewScreen({ route, navigation }) {
                     Taxes & GST (12%)
                   </Text>
                 </View>
-                <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   ₹{taxesAndFees.toLocaleString('en-IN')}
                 </Text>
               </View>
 
-              <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#EDF2F7' }]} />
+              {pickupRequired && (
+                <View style={styles.priceRow}>
+                  <Text style={[styles.priceRowLabel, { color: isDark ? '#94A3B8' : '#6B7280' }]}>
+                    Complimentary Pickup
+                  </Text>
+                  <Text style={styles.freePriceValue}>FREE (₹0)</Text>
+                </View>
+              )}
+
+              <View style={[styles.divider, { backgroundColor: isDark ? '#334155' : '#FFE8D6' }]} />
 
               <View style={styles.totalPriceRow}>
                 <View>
-                  <Text style={[styles.totalPriceLabel, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Text style={[styles.totalPriceLabel, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     Total Payable
                   </Text>
                   <Text style={[styles.totalSubtext, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -410,7 +535,7 @@ export default function BookingReviewScreen({ route, navigation }) {
           </ScrollView>
 
           {/* 6. Fixed Bottom Payment Action Area */}
-          <View style={[styles.bottomActionBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
+          <View style={[styles.bottomActionBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#FFE8D6' }]}>
             <View style={styles.bottomPriceCol}>
               <Text style={[styles.bottomPriceLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                 FINAL PAYABLE
@@ -496,7 +621,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.05,
         shadowRadius: 6,
@@ -560,7 +685,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 6,
@@ -569,7 +694,7 @@ const styles = StyleSheet.create({
   roomBadgeText: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   /* Schedule Card */
   scheduleGrid: {
@@ -602,7 +727,7 @@ const styles = StyleSheet.create({
   },
   timeTagText: {
     fontSize: 11,
-    color: '#007A8C',
+    color: '#FF6A00',
     fontWeight: '500',
   },
   divider: {
@@ -707,7 +832,7 @@ const styles = StyleSheet.create({
   totalPriceValue: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   /* Assurance */
   assuranceBox: {
@@ -731,7 +856,7 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: -2 },
         shadowOpacity: 0.06,
         shadowRadius: 6,
@@ -755,14 +880,14 @@ const styles = StyleSheet.create({
   bottomPriceValue: {
     fontSize: 19,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
     marginTop: 1,
   },
   proceedButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingHorizontal: 22,
     paddingVertical: 13,
     borderRadius: 12,
@@ -777,5 +902,72 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     letterSpacing: 0.2,
+  },
+  /* Complimentary Pickup */
+  pickupHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 6,
+  },
+  pickupTitleGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+  },
+  freeBadge: {
+    backgroundColor: '#FFF3EB',
+    borderWidth: 1,
+    borderColor: '#FFD6BA',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  freeBadgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FF6A00',
+    letterSpacing: 0.4,
+  },
+  pickupSubtitle: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginBottom: 12,
+  },
+  pickupPillRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  pickupOptionPill: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    borderWidth: 1,
+  },
+  pickupOptionPillActive: {
+    backgroundColor: '#FF6A00',
+    borderColor: '#FF6A00',
+  },
+  pickupOptionText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  pickupOptionTextActive: {
+    color: '#FFFFFF',
+  },
+  pickupDetailsBox: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: '#FFE8D6',
+  },
+  freePriceValue: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#16A34A',
   },
 });

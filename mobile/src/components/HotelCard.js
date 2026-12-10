@@ -109,13 +109,13 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 20,
     overflow: 'hidden',
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 14,
     elevation: 4,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
+    borderColor: '#FFE8D6',
   },
   imageContainer: {
     width: '100%',
@@ -154,7 +154,7 @@ const styles = StyleSheet.create({
   hotelName: {
     fontSize: 17,
     fontWeight: '700',
-    color: '#0C2340',
+    color: '#1A1A2E',
     marginBottom: 6,
     letterSpacing: -0.2,
   },
@@ -175,7 +175,7 @@ const styles = StyleSheet.create({
   ratingText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#0C2340',
+    color: '#1A1A2E',
   },
   reviewsText: {
     fontSize: 12,
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   priceAmount: {
     fontSize: 19,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   priceUnit: {
     fontSize: 12,

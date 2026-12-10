@@ -159,7 +159,7 @@ export default function MyBookingsScreen({ navigation }) {
         <View style={styles.cardBody}>
           <View style={styles.titleRow}>
             <View style={{ flex: 1, paddingRight: 8 }}>
-              <Text style={[styles.hotelTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+              <Text style={[styles.hotelTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                 {item.hotel_name || 'Bengal Heritage Stay'}
               </Text>
               <View style={styles.locationRow}>
@@ -180,21 +180,21 @@ export default function MyBookingsScreen({ navigation }) {
           <View style={styles.infoGrid}>
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>CHECK-IN</Text>
-              <Text style={[styles.infoVal, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.infoVal, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {formatDate(item.check_in_date)}
               </Text>
             </View>
 
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>CHECK-OUT</Text>
-              <Text style={[styles.infoVal, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.infoVal, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {formatDate(item.check_out_date)}
               </Text>
             </View>
 
             <View style={styles.infoCol}>
               <Text style={styles.infoLabel}>GUESTS</Text>
-              <Text style={[styles.infoVal, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.infoVal, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {item.guests_count || 2} Adults · {item.rooms_count || 1} Room
               </Text>
             </View>
@@ -204,7 +204,7 @@ export default function MyBookingsScreen({ navigation }) {
           <View style={styles.cardFooter}>
             <View style={styles.referenceContainer}>
               <Text style={styles.referenceLabel}>Booking Ref</Text>
-              <Text style={[styles.referenceCode, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.referenceCode, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {item.booking_code || item.id}
               </Text>
             </View>
@@ -258,7 +258,7 @@ export default function MyBookingsScreen({ navigation }) {
         <View style={styles.emptyIconCircle}>
           <Ionicons name={iconName} size={36} color="#087F8C" />
         </View>
-        <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+        <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
           {title}
         </Text>
         <Text style={styles.emptySubtitle}>{subtitle}</Text>
@@ -277,16 +277,16 @@ export default function MyBookingsScreen({ navigation }) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
       {/* Decorative Corner Flourish */}
-      <BengalCornerFlourish size={130} color={isDark ? '#38BDF8' : '#087F8C'} opacity={0.12} />
+      <BengalCornerFlourish size={130} color={isDark ? '#FF8533' : '#FF6A00'} opacity={0.12} />
 
       <SafeAreaView style={styles.safeArea}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+          <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
             My Bookings
           </Text>
           <Text style={styles.headerSubtitle}>
@@ -401,8 +401,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   segmentButtonActive: {
-    backgroundColor: '#087F8C',
-    shadowColor: '#087F8C',
+    backgroundColor: '#FF6A00',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -428,8 +428,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginBottom: 18,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
-    shadowColor: '#0C2340',
+    borderColor: '#FFE8D6',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
     shadowRadius: 12,
@@ -458,10 +458,10 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   badgeUpcoming: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
   },
   badgeTextUpcoming: {
-    color: '#087F8C',
+    color: '#FF6A00',
   },
   badgeCompleted: {
     backgroundColor: '#ECFDF5',
@@ -515,12 +515,12 @@ const styles = StyleSheet.create({
   priceValue: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#087F8C',
+    color: '#FF6A00',
     marginTop: 2,
   },
   divider: {
     height: 1,
-    backgroundColor: '#EDF2F7',
+    backgroundColor: '#FFE8D6',
     marginVertical: 12,
   },
   infoGrid: {
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#EDF2F7',
+    borderTopColor: '#FFE8D6',
   },
   referenceContainer: {
     flex: 1,
@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
   },
   viewDetailsButtonText: {
     fontSize: 12,
-    color: '#087F8C',
+    color: '#FF6A00',
     fontWeight: '700',
     marginRight: 2,
   },
@@ -600,7 +600,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
@@ -620,13 +620,13 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   exploreButton: {
-    backgroundColor: '#087F8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 12,
     paddingHorizontal: 22,
     borderRadius: 14,
-    shadowColor: '#087F8C',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -659,7 +659,7 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   retryButton: {
-    backgroundColor: '#087F8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 10,

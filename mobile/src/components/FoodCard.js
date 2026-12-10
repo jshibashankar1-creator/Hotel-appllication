@@ -35,7 +35,7 @@ export default function FoodCard({
         fullWidth && styles.cardFullWidth,
         {
           backgroundColor: isDark ? '#1E293B' : '#FFFFFF',
-          borderColor: isDark ? '#334155' : '#EDF2F7',
+          borderColor: isDark ? '#334155' : '#FFE8D6',
         },
       ]}
       onPress={() => onPress && onPress(item)}
@@ -73,7 +73,7 @@ export default function FoodCard({
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text
-            style={[styles.title, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+            style={[styles.title, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
             numberOfLines={1}
           >
             {item.name}
@@ -160,14 +160,14 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     marginRight: 16,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08,
     shadowRadius: 10,
     elevation: 3,
     marginBottom: 8,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
+    borderColor: '#FFE8D6',
     overflow: 'hidden',
   },
   cardFullWidth: {
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
   ratingText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#0C2340',
+    color: '#1A1A2E',
   },
   content: {
     padding: 12,
@@ -225,7 +225,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#0C2340',
+    color: '#1A1A2E',
     flex: 1,
     letterSpacing: -0.2,
   },

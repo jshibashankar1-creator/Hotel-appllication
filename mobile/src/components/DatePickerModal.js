@@ -269,7 +269,7 @@ export default function DatePickerModal({
               <Text style={styles.legendText}>Unavailable</Text>
             </View>
             <View style={styles.legendItem}>
-              <View style={[styles.legendDot, { backgroundColor: '#B2E5EC' }]} />
+              <View style={[styles.legendDot, { backgroundColor: '#FFD6BA' }]} />
               <Text style={styles.legendText}>Selected stay</Text>
             </View>
           </View>
@@ -364,7 +364,7 @@ export default function DatePickerModal({
 const styles = StyleSheet.create({
   modalScreen: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#FFFBF8',
   },
   safeArea: {
     flex: 1,
@@ -390,7 +390,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     fontFamily: 'serif',
-    color: '#0C2340',
+    color: '#1A1A2E',
   },
   headerSubtitle: {
     fontSize: 12,
@@ -415,8 +415,8 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
-    shadowColor: '#0C2340',
+    borderColor: '#FFE8D6',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.06,
     shadowRadius: 10,
@@ -441,17 +441,17 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     fontFamily: 'serif',
-    color: '#0C2340',
+    color: '#1A1A2E',
   },
   nightsBadge: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 7,
     borderRadius: 12,
   },
   nightsBadgeText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -461,8 +461,8 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 18,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
-    shadowColor: '#0C2340',
+    borderColor: '#FFE8D6',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
     shadowRadius: 10,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '800',
     fontFamily: 'serif',
-    color: '#0C2340',
+    color: '#1A1A2E',
   },
   weekdaysRow: {
     flexDirection: 'row',
@@ -515,32 +515,32 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   dayCircleSelected: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
   },
   dayNumber: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#0C2340',
+    color: '#1A1A2E',
   },
   daySelectedText: {
     color: '#FFFFFF',
     fontWeight: '800',
   },
   dayInRange: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
   },
   dayStartRangeWrap: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     borderTopLeftRadius: 18,
     borderBottomLeftRadius: 18,
   },
   dayEndRangeWrap: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     borderTopRightRadius: 18,
     borderBottomRightRadius: 18,
   },
   dayInRangeText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontWeight: '700',
   },
   dayPastText: {
@@ -581,22 +581,22 @@ const styles = StyleSheet.create({
     paddingBottom: Platform.OS === 'ios' ? 24 : 14,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#EDF2F7',
+    borderTopColor: '#FFE8D6',
   },
   bottomDateRangeText: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#0C2340',
+    color: '#1A1A2E',
     marginBottom: 8,
   },
   applyButton: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
     borderRadius: 14,
-    shadowColor: '#007A8C',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

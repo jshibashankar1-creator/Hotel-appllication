@@ -48,6 +48,7 @@ export default function FoodBannerCarousel({
   const [failedIds, setFailedIds] = useState({});
   const flatListRef = useRef(null);
   const timerRef = useRef(null);
+  const cloneResetTimerRef = useRef(null);
   const isDraggingRef = useRef(false);
   const indexRef = useRef(0);
 
@@ -116,6 +117,10 @@ export default function FoodBannerCarousel({
         clearInterval(timerRef.current);
         timerRef.current = null;
       }
+      if (cloneResetTimerRef.current) {
+        clearTimeout(cloneResetTimerRef.current);
+        cloneResetTimerRef.current = null;
+      }
     };
 
     stopTimer();
@@ -134,7 +139,19 @@ export default function FoodBannerCarousel({
         indexRef.current = nextPhysicalIndex;
         setCurrentIndex(nextPhysicalIndex);
       } else {
-        setCurrentIndex(getSlideState(nextPhysicalIndex, visibleBanners.length, true).logicalIndex);
+        const slideState = getSlideState(nextPhysicalIndex, visibleBanners.length, true);
+        indexRef.current = nextPhysicalIndex;
+        setCurrentIndex(slideState.logicalIndex);
+        if (slideState.shouldReset) {
+          if (cloneResetTimerRef.current) clearTimeout(cloneResetTimerRef.current);
+          cloneResetTimerRef.current = setTimeout(() => {
+            indexRef.current = slideState.physicalIndex;
+            flatListRef.current?.scrollToOffset({
+              offset: slideState.physicalIndex * containerWidth,
+              animated: false,
+            });
+          }, 450);
+        }
       }
       flatListRef.current?.scrollToOffset({
         offset: nextPhysicalIndex * containerWidth,

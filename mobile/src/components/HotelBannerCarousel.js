@@ -15,18 +15,26 @@ import { useIsFocused } from '@react-navigation/native';
 import carouselLogic from './hotelBannerCarouselLogic';
 
 const { buildLoopingSlides, getSlideState, shouldAutoPlay } = carouselLogic;
-const AUTOPLAY_INTERVAL = 4500;
+const AUTOPLAY_INTERVAL = 3000;
 
-export default function HotelBannerCarousel({ banners, onBannerPress }) {
+export default function HotelBannerCarousel({
+  banners,
+  onBannerPress,
+  autoplayInterval = AUTOPLAY_INTERVAL,
+}) {
   const { width: screenWidth } = useWindowDimensions();
-  const carouselWidth = Math.min(Math.max(screenWidth - 32, 1), 540);
+  const [measuredWidth, setMeasuredWidth] = useState(0);
+  const fallbackWidth = Math.min(Math.max(screenWidth - 32, 1), 540);
+  const carouselWidth = measuredWidth > 0 ? Math.min(measuredWidth, 540) : fallbackWidth;
   const carouselHeight = Math.min(Math.round(carouselWidth * 0.52), 210);
   const isFocused = useIsFocused();
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [isAppActive, setIsAppActive] = useState(AppState.currentState === 'active');
+  const [isAppActive, setIsAppActive] = useState(AppState.currentState ? AppState.currentState === 'active' : true);
   const [failedImages, setFailedImages] = useState({});
   const flatListRef = useRef(null);
   const timerRef = useRef(null);
+  const cloneResetTimerRef = useRef(null);
+  const resumeTimerRef = useRef(null);
   const physicalIndexRef = useRef(0);
   const isDraggingRef = useRef(false);
 
@@ -55,33 +63,88 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
     physicalIndexRef.current = initialPhysicalIndex;
     isDraggingRef.current = false;
     setCurrentIndex(0);
-    flatListRef.current?.scrollToOffset({
-      offset: initialPhysicalIndex * carouselWidth,
-      animated: false,
-    });
+    setTimeout(() => {
+      flatListRef.current?.scrollToOffset({
+        offset: initialPhysicalIndex * carouselWidth,
+        animated: false,
+      });
+    }, 30);
   }, [validBanners, carouselWidth]);
 
   useEffect(() => {
+    const clearTimers = () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      if (cloneResetTimerRef.current) {
+        clearTimeout(cloneResetTimerRef.current);
+        cloneResetTimerRef.current = null;
+      }
+      if (resumeTimerRef.current) {
+        clearTimeout(resumeTimerRef.current);
+        resumeTimerRef.current = null;
+      }
+    };
+
+    clearTimers();
     if (!shouldAutoPlay(validBanners.length, isFocused, isAppActive)) {
-      return undefined;
+      return clearTimers;
     }
 
     timerRef.current = setInterval(() => {
       if (isDraggingRef.current || !flatListRef.current) return;
       const nextPhysicalIndex = physicalIndexRef.current + 1;
+      const slideState = getSlideState(nextPhysicalIndex, validBanners.length);
+
+      physicalIndexRef.current = nextPhysicalIndex;
+      setCurrentIndex(slideState.logicalIndex);
+
       flatListRef.current.scrollToOffset({
         offset: nextPhysicalIndex * carouselWidth,
         animated: true,
       });
-    }, AUTOPLAY_INTERVAL);
 
-    return () => {
-      if (timerRef.current) {
-        clearInterval(timerRef.current);
-        timerRef.current = null;
+      // On Expo Web, programmatic scrollToOffset does not reliably fire onMomentumScrollEnd,
+      // so schedule the silent clone reset explicitly after the slide transition finishes.
+      if (slideState.shouldReset) {
+        if (cloneResetTimerRef.current) clearTimeout(cloneResetTimerRef.current);
+        cloneResetTimerRef.current = setTimeout(() => {
+          physicalIndexRef.current = slideState.physicalIndex;
+          flatListRef.current?.scrollToOffset({
+            offset: slideState.physicalIndex * carouselWidth,
+            animated: false,
+          });
+        }, 450);
       }
-    };
-  }, [validBanners.length, isFocused, isAppActive, carouselWidth]);
+    }, autoplayInterval);
+
+    return clearTimers;
+  }, [validBanners.length, isFocused, isAppActive, carouselWidth, autoplayInterval]);
+
+  const handleInteractionStart = () => {
+    isDraggingRef.current = true;
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+      resumeTimerRef.current = null;
+    }
+  };
+
+  const handleInteractionEnd = () => {
+    if (resumeTimerRef.current) {
+      clearTimeout(resumeTimerRef.current);
+    }
+    resumeTimerRef.current = setTimeout(() => {
+      isDraggingRef.current = false;
+    }, 1500);
+  };
+
+  const handleContainerLayout = (event) => {
+    const layoutWidth = Math.round(event.nativeEvent.layout.width - 32);
+    if (layoutWidth > 100 && Math.abs(layoutWidth - measuredWidth) > 1) {
+      setMeasuredWidth(layoutWidth);
+    }
+  };
 
   const updateIndexFromOffset = (offsetX, resetClone) => {
     if (validBanners.length === 0 || carouselWidth <= 0) return;
@@ -92,6 +155,10 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
     if (resetClone) {
       physicalIndexRef.current = slideState.physicalIndex;
       if (slideState.shouldReset) {
+        if (cloneResetTimerRef.current) {
+          clearTimeout(cloneResetTimerRef.current);
+          cloneResetTimerRef.current = null;
+        }
         flatListRef.current?.scrollToOffset({
           offset: slideState.physicalIndex * carouselWidth,
           animated: false,
@@ -102,7 +169,7 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
 
   const handleMomentumScrollEnd = (event) => {
     updateIndexFromOffset(event.nativeEvent.contentOffset.x, true);
-    isDraggingRef.current = false;
+    handleInteractionEnd();
   };
 
   if (validBanners.length === 0) {
@@ -178,7 +245,7 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={styles.container} onLayout={handleContainerLayout}>
       <FlatList
         ref={flatListRef}
         data={slides}
@@ -190,10 +257,14 @@ export default function HotelBannerCarousel({ banners, onBannerPress }) {
         initialScrollIndex={validBanners.length > 1 ? 1 : 0}
         onScroll={(event) => updateIndexFromOffset(event.nativeEvent.contentOffset.x, false)}
         scrollEventThrottle={16}
-        onScrollBeginDrag={() => { isDraggingRef.current = true; }}
+        onTouchStart={handleInteractionStart}
+        onTouchEnd={handleInteractionEnd}
+        onScrollBeginDrag={handleInteractionStart}
         onScrollEndDrag={(event) => {
           if (!event.nativeEvent.velocity?.x) {
             handleMomentumScrollEnd(event);
+          } else {
+            handleInteractionEnd();
           }
         }}
         onMomentumScrollEnd={handleMomentumScrollEnd}
@@ -278,13 +349,13 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   badge: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
   },
   fallbackBadge: {
-    backgroundColor: '#0F766E',
+    backgroundColor: '#E65C00',
   },
   badgeText: {
     color: '#FFFFFF',
@@ -338,7 +409,7 @@ const styles = StyleSheet.create({
   },
   activeDot: {
     width: 18,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
   },
   inactiveDot: {
     width: 6,

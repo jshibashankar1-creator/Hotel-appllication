@@ -1,59 +1,59 @@
 export const COLORS = {
-  // Brand: Bengal Stay Teal & Navy
-  primary: '#087F8C',              // Bengal Stay Primary Teal
-  primaryTeal: '#087F8C',
-  primaryDark: '#0C2340',          // Deep Bengal Navy
-  primaryLight: '#E6F4F6',         // Subtle light teal background
-  primaryGradientStart: '#087F8C',
-  primaryGradientEnd: '#005F6D',
-  burgundyCard: '#0C2340',
-  burgundyPill: '#087F8C',         // Mapped to teal
-  burgundyLight: '#087F8C',
+  // Brand: Bengal Stay Warm Orange & White
+  primary: '#FF6A00',              // Primary Orange
+  primaryTeal: '#FF6A00',          // Alias mapped to Primary Orange for compatibility
+  primaryDark: '#1A1A2E',          // Deep Charcoal Heading
+  primaryLight: '#FFF3EB',         // Soft Peach / Light Orange Tint
+  primaryGradientStart: '#FF6A00',
+  primaryGradientEnd: '#E65C00',
+  burgundyCard: '#1A1A2E',
+  burgundyPill: '#FF6A00',
+  burgundyLight: '#FF6A00',
 
-  // Accent: Bengal Warm Terracotta / Orange
-  accent: '#D9531E',
-  accentOrange: '#D9531E',
-  orangePill: '#D9531E',
+  // Accent: Warm Orange / Amber
+  accent: '#FF6A00',
+  accentOrange: '#FF6A00',
+  orangePill: '#FF6A00',
   gold: '#D6A72C',
   goldLight: '#E8C56B',
   goldDark: '#B08422',
   goldBg: 'rgba(214, 167, 44, 0.12)',
 
-  // Teal shades
-  tealBg: '#E6F4F6',
-  tealLight: '#E6F4F6',
-  tealBorder: '#B2DFDB',
-  tealDark: '#005F6D',
+  // Orange tint aliases (preserving existing key names)
+  tealBg: '#FFF3EB',
+  tealLight: '#FFF3EB',
+  tealBorder: '#FFD6BA',
+  tealDark: '#E65C00',
 
   // Glassmorphism & Cards
-  glassBg: 'rgba(255, 255, 255, 0.92)',
-  glassCardDark: 'rgba(12, 35, 64, 0.85)',
-  glassBorder: 'rgba(0, 122, 140, 0.15)',
+  glassBg: 'rgba(255, 255, 255, 0.94)',
+  glassCardDark: 'rgba(26, 26, 46, 0.85)',
+  glassBorder: 'rgba(255, 106, 0, 0.18)',
   glassBorderSubtle: 'rgba(0, 0, 0, 0.06)',
 
   // Neutral Backgrounds
-  background: '#F8FAFC',           // Crisp warm off-white surface
+  background: '#FFFBF8',           // Warm off-white surface
   backgroundLight: '#FFFFFF',      // Pure White surface
   surface: '#FFFFFF',
-  surfaceDark: '#111C2E',
+  surfaceDark: '#111827',
   cardBgLight: '#FFFFFF',
-  cardBgDark: '#162338',
+  cardBgDark: '#1E293B',
 
   // Typography
-  textDark: '#0C2340',             // Deep navy text
-  textNavy: '#0C2340',
+  textDark: '#1A1A2E',             // Deep heading text
+  textNavy: '#1A1A2E',
   textBody: '#4B5563',             // Secondary text
-  textMuted: '#64748B',            // Muted slate text
-  textLight: '#FFFFFF',            // Light text on teal/navy
+  textMuted: '#6B7280',            // Muted text
+  textLight: '#FFFFFF',            // Light text on orange/dark
   textSubtleLight: 'rgba(255, 255, 255, 0.85)',
   textGold: '#D6A72C',
 
   // Borders & Dividers
-  border: '#E2E8F0',
-  borderLight: '#EDF2F7',
+  border: '#F1E6DE',
+  borderLight: '#FFF3EB',
   borderDark: '#2A3A4D',
   borderGold: '#D6A72C',
-  divider: '#E2E8F0',
+  divider: '#F1E6DE',
 
   // Status & Utility
   success: '#10B981',
@@ -62,12 +62,12 @@ export const COLORS = {
   warning: '#F59E0B',
   danger: '#EF4444',
   dangerBg: 'rgba(239, 68, 68, 0.1)',
-  discountBadge: '#D9531E',
+  discountBadge: '#FF6A00',
 
   // Overlays & Shadows
-  overlay: 'rgba(12, 35, 64, 0.45)',
-  overlayDark: 'rgba(12, 35, 64, 0.85)',
-  shadow: '#0C2340',
+  overlay: 'rgba(26, 26, 46, 0.45)',
+  overlayDark: 'rgba(26, 26, 46, 0.85)',
+  shadow: '#1A1A2E',
   white: '#FFFFFF',
   black: '#000000',
   transparent: 'transparent'

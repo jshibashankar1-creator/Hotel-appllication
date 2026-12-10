@@ -74,7 +74,7 @@ export default function RegisterScreen({ route, navigation }) {
   );
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={isDark ? '#0F172A' : '#F8FAFC'}
@@ -90,13 +90,13 @@ export default function RegisterScreen({ route, navigation }) {
               activeOpacity={0.7}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
             >
-              <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+              <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
             </TouchableOpacity>
           ) : (
             <View style={styles.backButtonPlaceholder} />
           )}
           <View style={styles.brandBadge}>
-            <BengalStayLogo size={24} showText={true} textColor={isDark ? '#F8FAFC' : '#0C2340'} iconColor="#007A8C" />
+            <BengalStayLogo size={24} showText={true} textColor={isDark ? '#F8FAFC' : '#1A1A2E'} iconColor="#007A8C" />
           </View>
           <View style={styles.backButtonPlaceholder} />
         </View>
@@ -113,7 +113,7 @@ export default function RegisterScreen({ route, navigation }) {
           >
             {/* Greeting Header */}
             <View style={styles.headerSection}>
-              <Text style={[styles.welcomeTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.welcomeTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Create your account
               </Text>
               <Text style={[styles.welcomeSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -122,7 +122,7 @@ export default function RegisterScreen({ route, navigation }) {
             </View>
 
             {/* Registration Card */}
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
               {errorMessage ? (
                 <View style={styles.errorBanner}>
                   <Ionicons name="alert-circle-outline" size={18} color="#DC2626" style={{ marginRight: 8 }} />
@@ -135,10 +135,10 @@ export default function RegisterScreen({ route, navigation }) {
                 <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                   FULL NAME
                 </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                   <Ionicons name="person-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
                   <TextInput
-                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                     placeholder="Enter your full name"
                     placeholderTextColor="#94A3B8"
                     value={name}
@@ -156,10 +156,10 @@ export default function RegisterScreen({ route, navigation }) {
                 <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                   EMAIL ADDRESS
                 </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                   <Ionicons name="mail-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
                   <TextInput
-                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                     placeholder="you@example.com"
                     placeholderTextColor="#94A3B8"
                     value={email}
@@ -179,10 +179,10 @@ export default function RegisterScreen({ route, navigation }) {
                 <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                   PHONE NUMBER
                 </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                   <Ionicons name="call-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
                   <TextInput
-                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                     placeholder="+91 98000 00000"
                     placeholderTextColor="#94A3B8"
                     value={phone}
@@ -200,10 +200,10 @@ export default function RegisterScreen({ route, navigation }) {
                 <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
                   PASSWORD
                 </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
+                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                   <Ionicons name="lock-closed-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
                   <TextInput
-                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                     placeholder="Minimum 6 characters"
                     placeholderTextColor="#94A3B8"
                     value={password}
@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 1 },
         shadowOpacity: 0.04,
         shadowRadius: 3,
@@ -342,7 +342,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...Platform.select({
       ios: {
-        shadowColor: '#0C2340',
+        shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.06,
         shadowRadius: 10,
@@ -410,13 +410,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     borderRadius: 14,
     height: 50,
     marginTop: 8,
     ...Platform.select({
       ios: {
-        shadowColor: '#007A8C',
+        shadowColor: '#FF6A00',
         shadowOffset: { width: 0, height: 3 },
         shadowOpacity: 0.25,
         shadowRadius: 6,
@@ -448,7 +448,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   loginRedirectLink: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 13,
     fontWeight: '700',
   },

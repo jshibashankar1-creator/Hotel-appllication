@@ -119,8 +119,8 @@ function TabIconSvg({ name, color, size = 26 }) {
 }
 
 export default function CustomBottomTabBar({ state, descriptors, navigation }) {
-  const activeTeal = '#087F8C';
-  const inactiveGray = '#64748B';
+  const activeOrange = '#FF6A00';
+  const inactiveGray = '#6B7280';
 
   return (
     <View style={styles.outerWrapper} pointerEvents="box-none">
@@ -135,8 +135,8 @@ export default function CustomBottomTabBar({ state, descriptors, navigation }) {
               : route.name;
 
           const isFocused = state.index === index;
-          const iconColor = isFocused ? activeTeal : inactiveGray;
-          const textColor = isFocused ? activeTeal : inactiveGray;
+          const iconColor = isFocused ? activeOrange : inactiveGray;
+          const textColor = isFocused ? activeOrange : inactiveGray;
 
           const onPress = () => {
             const event = navigation.emit({

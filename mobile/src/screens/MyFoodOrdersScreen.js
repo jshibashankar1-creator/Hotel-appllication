@@ -111,10 +111,10 @@ export default function MyFoodOrdersScreen({ navigation }) {
     const isRoomBill = item.paymentMethod === 'ROOM_BILL';
 
     return (
-      <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+      <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
         <View style={styles.cardHeader}>
           <View style={{ flex: 1 }}>
-            <Text style={[styles.orderId, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.orderId, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               {item.orderId}
             </Text>
             <Text style={styles.hotelName}>{item.hotelName}</Text>
@@ -137,10 +137,10 @@ export default function MyFoodOrdersScreen({ navigation }) {
             <Ionicons
               name={isRoomBill ? 'receipt-outline' : 'card-outline'}
               size={12}
-              color={isRoomBill ? '#007A8C' : '#15803D'}
+              color={isRoomBill ? '#FF6A00' : '#15803D'}
               style={{ marginRight: 4 }}
             />
-            <Text style={[styles.paymentChipText, { color: isRoomBill ? '#007A8C' : '#15803D' }]}>
+            <Text style={[styles.paymentChipText, { color: isRoomBill ? '#FF6A00' : '#15803D' }]}>
               {isRoomBill ? 'Room Bill' : 'Razorpay'} · {item.paymentStatus || 'Pending'}
             </Text>
           </View>
@@ -161,18 +161,18 @@ export default function MyFoodOrdersScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={[styles.header, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+      <View style={[styles.header, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
         {canGoBack ? (
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
           </TouchableOpacity>
         ) : (
           <View style={{ width: 38 }} />
         )}
-        <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+        <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
           My Food Orders
         </Text>
         <TouchableOpacity
@@ -191,8 +191,8 @@ export default function MyFoodOrdersScreen({ navigation }) {
         </View>
       ) : error ? (
         <View style={styles.centerBox}>
-          <Ionicons name="alert-circle-outline" size={38} color="#D9531E" />
-          <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+          <Ionicons name="alert-circle-outline" size={38} color="#E65C00" />
+          <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
             Could not load orders
           </Text>
           <Text style={styles.mutedText}>{error}</Text>
@@ -221,7 +221,7 @@ export default function MyFoodOrdersScreen({ navigation }) {
           ListEmptyComponent={
             <View style={styles.centerBox}>
               <Ionicons name="restaurant-outline" size={44} color="#94A3B8" />
-              <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 No food orders yet
               </Text>
               <Text style={styles.mutedText}>
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   paymentMetaRow: { flexDirection: 'row', marginBottom: 8 },
   paymentChip: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
   paymentChipText: { fontSize: 11, fontWeight: '700' },
-  roomBillNotice: { fontSize: 12, color: '#007A8C', fontWeight: '600', marginBottom: 10 },
+  roomBillNotice: { fontSize: 12, color: '#FF6A00', fontWeight: '600', marginBottom: 10 },
   cardFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10, borderTopWidth: 1 },
   dateText: { fontSize: 11, color: '#64748B' },
   totalText: { fontSize: 16, fontWeight: '800', color: '#FF6A00' },

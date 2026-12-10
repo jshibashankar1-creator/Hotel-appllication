@@ -235,6 +235,75 @@ export default function HotelDetailsScreen({ route, navigation }) {
     [displayedHotelFood]
   );
 
+  // Build infinite hero carousel slides: promotional banners + hotel gallery + room images
+  const heroSlides = useMemo(() => {
+    const slides = [];
+    const seenUrls = new Set();
+    const hotelName = fullHotel?.name || 'Featured Stay';
+
+    const pushSlide = (url, slideMeta = {}) => {
+      if (!url || typeof url !== 'string') return;
+      const cleanUrl = url.trim();
+      if (!cleanUrl || seenUrls.has(cleanUrl)) return;
+      seenUrls.add(cleanUrl);
+      slides.push({
+        id: slideMeta.id || `hero-slide-${slides.length}`,
+        title: slideMeta.title || hotelName,
+        image_url: cleanUrl,
+        is_active: true,
+        fallback: slideMeta.fallback !== undefined ? slideMeta.fallback : true,
+        ...slideMeta,
+      });
+    };
+
+    // 1. Active hotel promotional banners from backend
+    if (Array.isArray(hotelBanners)) {
+      hotelBanners.forEach((b, idx) => {
+        const bUrl = b?.image_url || b?.cover_image;
+        if (b && b.is_active !== false && bUrl) {
+          pushSlide(bUrl, {
+            ...b,
+            id: b.id || `promo-${idx}`,
+            title: b.title || hotelName,
+            fallback: false,
+          });
+        }
+      });
+    }
+
+    // 2. Hotel cover image and gallery images
+    pushSlide(fullHotel?.cover_image || fullHotel?.coverImage, { title: hotelName, fallback: true });
+    if (Array.isArray(fullHotel?.images)) {
+      fullHotel.images.forEach((imgUrl) => {
+        pushSlide(typeof imgUrl === 'string' ? imgUrl : imgUrl?.url, { title: hotelName, fallback: true });
+      });
+    }
+
+    // 3. Room gallery images
+    if (Array.isArray(fullHotel?.rooms)) {
+      fullHotel.rooms.forEach((room) => {
+        pushSlide(room?.cover_image || room?.image_url, { title: room?.name || hotelName, fallback: true });
+        if (Array.isArray(room?.images)) {
+          room.images.forEach((rImg) => {
+            pushSlide(typeof rImg === 'string' ? rImg : rImg?.url, { title: room?.name || hotelName, fallback: true });
+          });
+        }
+      });
+    }
+
+    // 4. Fallback architectural/resort views if fewer than 2 images exist so infinite slider stays active
+    const fallbackGallery = [
+      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80',
+    ];
+    for (let i = 0; i < fallbackGallery.length && slides.length < 3; i += 1) {
+      pushSlide(fallbackGallery[i], { title: hotelName, fallback: true });
+    }
+
+    return slides;
+  }, [hotelBanners, fullHotel]);
+
   // Ensure a room is selected once hotel data is loaded
   useEffect(() => {
     if (!selectedRoom && fullHotel?.rooms?.length > 0) {
@@ -244,10 +313,10 @@ export default function HotelDetailsScreen({ route, navigation }) {
 
   if (!hotelId) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <Ionicons name="business-outline" size={52} color="#007A8C" style={{ marginBottom: 16 }} />
-        <Text style={[styles.errorTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+        <Text style={[styles.errorTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
           Hotel Not Found
         </Text>
         <Text style={styles.errorSubtitle}>
@@ -265,10 +334,10 @@ export default function HotelDetailsScreen({ route, navigation }) {
 
   if (fetchError && !fullHotel) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', padding: 24, backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <Ionicons name="alert-circle-outline" size={52} color="#D9531E" style={{ marginBottom: 16 }} />
-        <Text style={[styles.errorTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+        <Ionicons name="alert-circle-outline" size={52} color="#E65C00" style={{ marginBottom: 16 }} />
+        <Text style={[styles.errorTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
           Unable to Load Hotel
         </Text>
         <Text style={styles.errorSubtitle}>
@@ -286,7 +355,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
 
   if (loading && !fullHotel) {
     return (
-      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+      <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center', backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <ActivityIndicator size="large" color="#007A8C" />
         <Text style={{ marginTop: 16, color: '#64748B', fontWeight: '600' }}>Loading Hotel Details...</Text>
@@ -343,7 +412,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       {/* Top Header Navigation Bar */}
@@ -353,10 +422,10 @@ export default function HotelDetailsScreen({ route, navigation }) {
           style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]}
           activeOpacity={0.8}
         >
-          <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+          <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
         </TouchableOpacity>
 
-        <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+        <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
           {fullHotel?.name || 'Hotel Details'}
         </Text>
 
@@ -368,7 +437,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
               activeOpacity={0.8}
               accessibilityLabel="Open food cart"
             >
-              <Ionicons name="cart-outline" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+              <Ionicons name="cart-outline" size={20} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
               <View style={styles.headerCartBadge}>
                 <Text style={styles.headerCartBadgeText}>{cartCount}</Text>
               </View>
@@ -382,14 +451,14 @@ export default function HotelDetailsScreen({ route, navigation }) {
             <Ionicons
               name={isFavorite ? 'heart' : 'heart-outline'}
               size={20}
-              color={isFavorite ? '#E11D48' : (isDark ? '#F8FAFC' : '#0C2340')}
+              color={isFavorite ? '#E11D48' : (isDark ? '#F8FAFC' : '#1A1A2E')}
             />
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]}
             activeOpacity={0.8}
           >
-            <Ionicons name="share-social-outline" size={19} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            <Ionicons name="share-social-outline" size={19} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
           </TouchableOpacity>
         </View>
       </View>
@@ -399,16 +468,17 @@ export default function HotelDetailsScreen({ route, navigation }) {
         showsVerticalScrollIndicator={false} 
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Dynamic Promotional Banner Carousel */}
+        {/* Dynamic Promotional & Gallery Hero Banner Carousel */}
         <HotelBannerCarousel
-          banners={hotelBanners}
+          banners={heroSlides}
           onBannerPress={handleBannerPress}
+          autoplayInterval={3000}
         />
 
         <View style={styles.contentContainer}>
           {/* Hotel Name, Category & Location */}
           <View style={styles.titleRow}>
-            <Text style={[styles.hotelTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.hotelTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               {fullHotel?.name || 'Hotel'}
             </Text>
             {fullHotel?.star_category ? (
@@ -427,7 +497,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
 
           <View style={styles.ratingRow}>
             <Ionicons name="star" size={15} color="#F59E0B" style={{ marginRight: 5 }} />
-            <Text style={[styles.ratingNumber, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.ratingNumber, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               {fullHotel?.rating || '4.8'}
             </Text>
             <Text style={styles.reviewsCountText}>
@@ -458,7 +528,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
           {/* Key Amenities Grid Section */}
           <View onLayout={(e) => { amenitiesSectionY.current = e.nativeEvent.layout.y; }} style={styles.sectionBlock}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Property Amenities
               </Text>
               <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -479,7 +549,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
                         <Ionicons name={iconName} size={18} color="#007A8C" />
                       </View>
                       <Text
-                        style={[styles.amenityLabel, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                        style={[styles.amenityLabel, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                         numberOfLines={2}
                       >
                         {amenity}
@@ -506,7 +576,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
               </View>
               <View style={styles.pickupContent}>
                 <View style={styles.pickupHeaderRow}>
-                  <Text style={[styles.pickupTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Text style={[styles.pickupTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     Airport & Station Pickup Available
                   </Text>
                   <View style={styles.pickupBadge}>
@@ -523,7 +593,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
           {/* About Hotel */}
           <View style={styles.sectionBlock}>
             <View style={styles.aboutHeader}>
-              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 About This Stay
               </Text>
               <TouchableOpacity onPress={() => setShowFullDescription(!showFullDescription)}>
@@ -546,7 +616,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
             style={styles.sectionBlock}
           >
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Select Room
               </Text>
               <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -596,7 +666,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
                     </View>
 
                     <View style={styles.horizontalRoomDetails}>
-                      <Text style={[styles.horizontalRoomName, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                      <Text style={[styles.horizontalRoomName, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                         {room.room_name || room.name || 'Deluxe Room'}
                       </Text>
                       <Text style={[styles.horizontalRoomSubInfo, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
@@ -625,7 +695,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
           >
             <View style={styles.foodSectionHeader}>
               <View style={{ flex: 1 }}>
-                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Hotel Food Menu
                 </Text>
                 <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -670,7 +740,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
                     <Text
                       style={[
                         styles.foodCategoryChipText,
-                        { color: isActive ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#0C2340') },
+                        { color: isActive ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1A1A2E') },
                       ]}
                     >
                       {category}
@@ -687,8 +757,8 @@ export default function HotelDetailsScreen({ route, navigation }) {
               </View>
             ) : hotelFoodError ? (
               <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                <Ionicons name="alert-circle-outline" size={28} color="#D9531E" />
-                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Ionicons name="alert-circle-outline" size={28} color="#E65C00" />
+                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Unable to load food menu
                 </Text>
                 <Text style={styles.foodStateText}>{hotelFoodError}</Text>
@@ -699,7 +769,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
             ) : hotelFoodItems.length === 0 ? (
               <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
                 <Ionicons name="restaurant-outline" size={28} color="#64748B" />
-                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   No menu available
                 </Text>
                 <Text style={styles.foodStateText}>
@@ -709,7 +779,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
             ) : displayedHotelFood.length === 0 ? (
               <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
                 <Ionicons name="restaurant-outline" size={26} color="#64748B" />
-                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   No {selectedFoodCategory} dishes
                 </Text>
                 <Text style={styles.foodStateText}>
@@ -762,7 +832,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
             style={styles.sectionBlock}
           >
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Guest Reviews
               </Text>
               <Text style={[styles.sectionSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -778,7 +848,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
                 >
                   <View style={styles.reviewHeaderRow}>
                     <View style={styles.reviewUserCol}>
-                      <Text style={[styles.reviewerName, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      <Text style={[styles.reviewerName, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                         {rev.user_name || rev.name || 'Verified Traveler'}
                       </Text>
                       <Text style={styles.reviewDate}>
@@ -811,7 +881,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
       <View style={[styles.bottomBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
         <View style={styles.bottomPriceCol}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-            <Text style={[styles.totalPrice, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.totalPrice, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               ₹{roomPricePerNight.toLocaleString('en-IN')}
             </Text>
             <Text style={[styles.roomPriceUnit, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -886,7 +956,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
@@ -912,16 +982,16 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   starBadge: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     borderWidth: 1,
-    borderColor: '#CCEBEF',
+    borderColor: '#FFD6BA',
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
     marginTop: 2,
   },
   starBadgeText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 11,
     fontWeight: '700',
   },
@@ -968,7 +1038,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   tabTextActive: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontWeight: '700',
   },
   tabIndicator: {
@@ -977,7 +1047,7 @@ const styles = StyleSheet.create({
     left: 10,
     right: 10,
     height: 3,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
@@ -1012,7 +1082,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -1022,9 +1092,9 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     borderWidth: 1,
-    borderColor: '#CCEBEF',
+    borderColor: '#FFD6BA',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 10,
@@ -1048,7 +1118,7 @@ const styles = StyleSheet.create({
     padding: 14,
     marginTop: 20,
     borderWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -1059,9 +1129,9 @@ const styles = StyleSheet.create({
     width: 42,
     height: 42,
     borderRadius: 21,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     borderWidth: 1,
-    borderColor: '#CCEBEF',
+    borderColor: '#FFD6BA',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
@@ -1082,7 +1152,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   pickupBadge: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
@@ -1090,7 +1160,7 @@ const styles = StyleSheet.create({
   pickupBadgeText: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   pickupDesc: {
     fontSize: 11.5,
@@ -1106,7 +1176,7 @@ const styles = StyleSheet.create({
   showMoreText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   aboutText: {
     fontSize: 13.5,
@@ -1118,14 +1188,14 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     marginRight: 14,
     overflow: 'hidden',
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
     elevation: 2,
   },
   horizontalRoomCardSelected: {
-    borderColor: '#007A8C',
+    borderColor: '#FF6A00',
     borderWidth: 2,
   },
   horizontalRoomCardUnselected: {
@@ -1141,7 +1211,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   roomPlaceholder: {
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -1152,7 +1222,7 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -1180,7 +1250,7 @@ const styles = StyleSheet.create({
   horizontalRoomPrice: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   horizontalRoomPriceUnit: {
     fontSize: 11,
@@ -1192,7 +1262,7 @@ const styles = StyleSheet.create({
     padding: 14,
     borderWidth: 1,
     marginBottom: 10,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 4,
@@ -1252,7 +1322,7 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     paddingBottom: Platform.OS === 'ios' ? 34 : 18,
     borderTopWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.06,
     shadowRadius: 8,
@@ -1275,14 +1345,14 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   bookButton: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
     paddingHorizontal: 22,
     borderRadius: 14,
-    shadowColor: '#007A8C',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -1310,11 +1380,11 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   primaryButton: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 14,
-    shadowColor: '#007A8C',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -1353,7 +1423,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   viewAllText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -1478,16 +1548,16 @@ const styles = StyleSheet.create({
   cartItemHotel: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#007A8C',
+    color: '#FF6A00',
     marginBottom: 4,
   },
   cartItemPrice: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   cartStepper: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: 10,
@@ -1522,7 +1592,7 @@ const styles = StyleSheet.create({
   cartTotalValue: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#007A8C',
+    color: '#FF6A00',
   },
   cartFooterButtons: {
     flexDirection: 'row',
@@ -1544,7 +1614,7 @@ const styles = StyleSheet.create({
   },
   continueCartButton: {
     flex: 1,
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingVertical: 14,
     borderRadius: 14,
     alignItems: 'center',

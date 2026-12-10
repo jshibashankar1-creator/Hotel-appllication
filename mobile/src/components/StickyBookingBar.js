@@ -24,7 +24,7 @@ export default function StickyBookingBar({ price = 0, currency = '₹', buttonLa
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: 'rgba(28, 9, 27, 0.95)',
+    backgroundColor: '#1A1A2E',
     paddingHorizontal: 20,
     paddingVertical: 14,
     paddingBottom: 24,
@@ -52,7 +52,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
   bookButton: {
-    backgroundColor: COLORS.burgundyPill,
+    backgroundColor: COLORS.primary || '#FF6A00',
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 28,
@@ -61,7 +61,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.2)',
-    shadowColor: COLORS.burgundyPill,
+    shadowColor: COLORS.primary || '#FF6A00',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.35,
     shadowRadius: 8,

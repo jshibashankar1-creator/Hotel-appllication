@@ -5,8 +5,8 @@ import { COLORS } from '../theme/colors';
 import { OrdersTabIcon } from './BengalMotifs';
 
 export function TabIcon({ name, focused, color, size = 24 }) {
-  const activeColor = '#087F8C';
-  const inactiveColor = '#64748B';
+  const activeColor = '#FF6A00';
+  const inactiveColor = '#6B7280';
   const iconColor = color || (focused ? activeColor : inactiveColor);
 
   if (name === 'Home') {

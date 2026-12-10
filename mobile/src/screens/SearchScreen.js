@@ -181,11 +181,11 @@ export default function SearchScreen({ route, navigation }) {
   const nightsCount = calculateNights();
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
       {/* Decorative Corner Flourish */}
-      <BengalCornerFlourish size={130} color={isDark ? '#38BDF8' : '#007A8C'} opacity={0.12} />
+      <BengalCornerFlourish size={130} color={isDark ? '#FF8533' : '#FF6A00'} opacity={0.12} />
 
       <SafeAreaView style={styles.safeArea}>
         {/* Top Header Row matching Screenshot 2 */}
@@ -200,10 +200,10 @@ export default function SearchScreen({ route, navigation }) {
               }
             }}
           >
-            <Ionicons name="chevron-back" size={26} color={isDark ? '#F8FAFC' : '#0C2340'} />
+            <Ionicons name="chevron-back" size={26} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
           </TouchableOpacity>
 
-          <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+          <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
             Find your stay
           </Text>
 
@@ -219,7 +219,7 @@ export default function SearchScreen({ route, navigation }) {
           {/* Eyebrow & Hero Title */}
           <View style={styles.heroSection}>
             <Text style={styles.eyebrowText}>B E N G A L   S T A Y</Text>
-            <Text style={[styles.displayHeading, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.displayHeading, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               A stay that feels{'\n'}just right.
             </Text>
             <Text style={styles.supportingText}>
@@ -247,7 +247,7 @@ export default function SearchScreen({ route, navigation }) {
                 }}
               >
                 <Ionicons name="location-sharp" size={18} color="#007A8C" style={{ marginRight: 10 }} />
-                <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                   {destination}
                 </Text>
               </TouchableOpacity>
@@ -264,7 +264,7 @@ export default function SearchScreen({ route, navigation }) {
                 }}
               >
                 <Ionicons name="map-outline" size={18} color="#007A8C" style={{ marginRight: 10 }} />
-                <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#0C2340', flex: 1 }]}>
+                <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#1A1A2E', flex: 1 }]}>
                   {area}
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color="#64748B" />
@@ -282,7 +282,7 @@ export default function SearchScreen({ route, navigation }) {
                   onPress={() => setDatePickerVisible(true)}
                 >
                   <Ionicons name="calendar-outline" size={17} color="#007A8C" style={{ marginRight: 8 }} />
-                  <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#0C2340', fontSize: 13 }]}>
+                  <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#1A1A2E', fontSize: 13 }]}>
                     {formatDateDisplay(checkIn)}
                   </Text>
                 </TouchableOpacity>
@@ -297,7 +297,7 @@ export default function SearchScreen({ route, navigation }) {
                   onPress={() => setDatePickerVisible(true)}
                 >
                   <Ionicons name="calendar-outline" size={17} color="#007A8C" style={{ marginRight: 8 }} />
-                  <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#0C2340', fontSize: 13 }]}>
+                  <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#1A1A2E', fontSize: 13 }]}>
                     {formatDateDisplay(checkOut)}
                   </Text>
                 </TouchableOpacity>
@@ -321,7 +321,7 @@ export default function SearchScreen({ route, navigation }) {
                 onPress={() => setDatePickerVisible(true)}
               >
                 <Ionicons name="people-outline" size={18} color="#007A8C" style={{ marginRight: 10 }} />
-                <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#0C2340', flex: 1 }]}>
+                <Text style={[styles.inputText, { color: isDark ? '#F8FAFC' : '#1A1A2E', flex: 1 }]}>
                   {guests} adults · 0 children · {rooms} room
                 </Text>
                 <Ionicons name="chevron-forward" size={16} color="#64748B" />
@@ -333,7 +333,7 @@ export default function SearchScreen({ route, navigation }) {
           {recentSearches.length > 0 && (
             <View style={styles.recentSection}>
               <View style={styles.recentHeader}>
-                <Text style={[styles.recentTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.recentTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Recent searches
                 </Text>
                 <TouchableOpacity onPress={handleClearRecent}>
@@ -352,7 +352,7 @@ export default function SearchScreen({ route, navigation }) {
                     <Ionicons name="time-outline" size={18} color="#007A8C" />
                   </View>
                   <View style={styles.recentItemContent}>
-                    <Text style={[styles.recentAreaTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    <Text style={[styles.recentAreaTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       {item.area}
                     </Text>
                     <Text style={styles.recentSubText}>
@@ -379,7 +379,7 @@ export default function SearchScreen({ route, navigation }) {
               <View style={styles.resultsDivider} />
 
               <View style={styles.resultsHeaderRow}>
-                <Text style={[styles.resultsTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                <Text style={[styles.resultsTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Available Stays ({hotels.length})
                 </Text>
               </View>
@@ -431,7 +431,7 @@ export default function SearchScreen({ route, navigation }) {
               {!loading && !error && hotels.length === 0 && (
                 <View style={{ padding: 30, alignItems: 'center' }}>
                   <Ionicons name="business-outline" size={40} color="#94A3B8" />
-                  <Text style={{ color: '#0C2340', fontWeight: '700', fontSize: 16, marginTop: 8 }}>
+                  <Text style={{ color: '#1A1A2E', fontWeight: '700', fontSize: 16, marginTop: 8 }}>
                     No hotels found
                   </Text>
                   <Text style={{ color: '#64748B', fontSize: 13, marginTop: 4 }}>
@@ -459,7 +459,7 @@ export default function SearchScreen({ route, navigation }) {
         </ScrollView>
 
         {/* Fixed Prominent Teal "Search Hotels ->" Button at Bottom */}
-        <View style={[styles.bottomBar, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+        <View style={[styles.bottomBar, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
           <TouchableOpacity
             style={styles.searchButtonFixed}
             activeOpacity={0.88}
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   eyebrowText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 11,
     fontWeight: '800',
     letterSpacing: 2,
@@ -545,7 +545,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: '#EDF2F7',
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.06,
     shadowRadius: 14,
@@ -585,13 +585,13 @@ const styles = StyleSheet.create({
   nightsPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 16,
   },
   nightsPillText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 12,
     fontWeight: '700',
   },
@@ -610,7 +610,7 @@ const styles = StyleSheet.create({
     fontFamily: 'serif',
   },
   clearText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 13,
     fontWeight: '700',
   },
@@ -627,7 +627,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#E6F4F6',
+    backgroundColor: '#FFF3EB',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -685,8 +685,8 @@ const styles = StyleSheet.create({
     borderColor: '#E2E8F0',
   },
   sortPillActive: {
-    backgroundColor: '#E6F4F6',
-    borderColor: '#007A8C',
+    backgroundColor: '#FFF3EB',
+    borderColor: '#FF6A00',
   },
   sortPillText: {
     fontSize: 12,
@@ -694,11 +694,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   sortPillTextActive: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontWeight: '700',
   },
   retryBtn: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     paddingHorizontal: 20,
     paddingVertical: 8,
     borderRadius: 8,
@@ -715,13 +715,13 @@ const styles = StyleSheet.create({
     borderTopColor: '#EDF2F7',
   },
   searchButtonFixed: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
     borderRadius: 14,
-    shadowColor: '#007A8C',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

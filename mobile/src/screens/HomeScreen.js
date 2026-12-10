@@ -355,7 +355,7 @@ export default function HomeScreen({ navigation }) {
   }, [banners, hotels]);
 
   return (
-    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <View style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor="transparent" translucent />
 
       <SafeAreaView style={styles.safeArea}>
@@ -363,12 +363,12 @@ export default function HomeScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#007A8C" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FF6A00" />
           }
         >
           {/* Header Row: Logo & Brand on Left, Cart Badge & Notification on Right */}
           <View style={styles.headerRow}>
-            <BengalStayLogo size={34} textColor={isDark ? '#38BDF8' : '#007A8C'} />
+            <BengalStayLogo size={34} textColor={isDark ? '#FF8533' : '#FF6A00'} iconColor={isDark ? '#FF8533' : '#FF6A00'} />
             <View style={styles.headerActions}>
               {(activeCategory === 'food' || cartCount > 0) ? (
                 <TouchableOpacity
@@ -377,7 +377,7 @@ export default function HomeScreen({ navigation }) {
                   onPress={() => setCartVisible(true)}
                   accessibilityLabel="Open food cart"
                 >
-                  <Ionicons name="cart-outline" size={23} color={isDark ? '#F8FAFC' : '#0C2340'} />
+                  <Ionicons name="cart-outline" size={23} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
                   {cartCount > 0 ? (
                     <View style={styles.cartBadge}>
                       <Text style={styles.cartBadgeText}>{cartCount}</Text>
@@ -386,7 +386,7 @@ export default function HomeScreen({ navigation }) {
                 </TouchableOpacity>
               ) : null}
               <TouchableOpacity style={styles.bellButton} activeOpacity={0.8}>
-                <Ionicons name="notifications-outline" size={24} color={isDark ? '#F8FAFC' : '#0C2340'} />
+                <Ionicons name="notifications-outline" size={24} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
                 <View style={styles.notificationDot} />
               </TouchableOpacity>
             </View>
@@ -399,17 +399,17 @@ export default function HomeScreen({ navigation }) {
               activeOpacity={0.85}
               onPress={handleCycleDestination}
             >
-              <Ionicons name="location-sharp" size={18} color="#007A8C" style={styles.locationPinIcon} />
-              <Text style={[styles.locationText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+              <Ionicons name="location-sharp" size={18} color="#FF6A00" style={styles.locationPinIcon} />
+              <Text style={[styles.locationText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                 {selectedLocation}
               </Text>
-              <Ionicons name="chevron-forward" size={16} color="#64748B" />
+              <Ionicons name="chevron-forward" size={16} color="#6B7280" />
             </TouchableOpacity>
           </View>
 
           {/* Hero Heading: "A comfortable stay.\nGreat local food." */}
           <View style={styles.heroHeadingContainer}>
-            <Text style={[styles.heroHeadingStay, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.heroHeadingStay, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               A comfortable stay.
             </Text>
             <Text style={styles.heroHeadingFood}>
@@ -423,7 +423,7 @@ export default function HomeScreen({ navigation }) {
               style={[
                 styles.togglePill,
                 activeCategory === 'hotels' ? styles.togglePillActive : styles.togglePillInactive,
-                { backgroundColor: activeCategory === 'hotels' ? '#007A8C' : (isDark ? '#1E293B' : '#F1F5F9') }
+                { backgroundColor: activeCategory === 'hotels' ? '#FF6A00' : (isDark ? '#1E293B' : '#FFF3EB') }
               ]}
               activeOpacity={0.85}
               onPress={() => setActiveCategory('hotels')}
@@ -431,12 +431,12 @@ export default function HomeScreen({ navigation }) {
               <Ionicons
                 name="bed"
                 size={18}
-                color={activeCategory === 'hotels' ? '#FFFFFF' : '#64748B'}
+                color={activeCategory === 'hotels' ? '#FFFFFF' : '#FF6A00'}
                 style={{ marginRight: 6 }}
               />
               <Text style={[
                 styles.toggleText,
-                { color: activeCategory === 'hotels' ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1E293B') }
+                { color: activeCategory === 'hotels' ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1A1A2E') }
               ]}>
                 Hotels
               </Text>
@@ -446,7 +446,7 @@ export default function HomeScreen({ navigation }) {
               style={[
                 styles.togglePill,
                 activeCategory === 'food' ? styles.togglePillActive : styles.togglePillInactive,
-                { backgroundColor: activeCategory === 'food' ? '#007A8C' : (isDark ? '#1E293B' : '#F1F5F9') }
+                { backgroundColor: activeCategory === 'food' ? '#FF6A00' : (isDark ? '#1E293B' : '#FFF3EB') }
               ]}
               activeOpacity={0.85}
               onPress={() => setActiveCategory('food')}
@@ -454,12 +454,12 @@ export default function HomeScreen({ navigation }) {
               <Ionicons
                 name="restaurant"
                 size={17}
-                color={activeCategory === 'food' ? '#FFFFFF' : '#64748B'}
+                color={activeCategory === 'food' ? '#FFFFFF' : '#FF6A00'}
                 style={{ marginRight: 6 }}
               />
               <Text style={[
                 styles.toggleText,
-                { color: activeCategory === 'food' ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1E293B') }
+                { color: activeCategory === 'food' ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1A1A2E') }
               ]}>
                 Food
               </Text>
@@ -481,11 +481,11 @@ export default function HomeScreen({ navigation }) {
               >
                 <Text style={styles.inputFieldLabel}>Area</Text>
                 <View style={styles.areaInputRow}>
-                  <Ionicons name="location-outline" size={17} color="#007A8C" style={{ marginRight: 6 }} />
-                  <Text style={[styles.areaValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Ionicons name="location-outline" size={17} color="#FF6A00" style={{ marginRight: 6 }} />
+                  <Text style={[styles.areaValueText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     {selectedArea}
                   </Text>
-                  <Ionicons name="chevron-down" size={16} color="#64748B" style={{ marginLeft: 'auto' }} />
+                  <Ionicons name="chevron-down" size={16} color="#6B7280" style={{ marginLeft: 'auto' }} />
                 </View>
               </TouchableOpacity>
 
@@ -501,8 +501,8 @@ export default function HomeScreen({ navigation }) {
                 >
                   <Text style={styles.inputFieldLabel}>Check-in</Text>
                   <View style={styles.columnValueRow}>
-                    <Ionicons name="calendar-outline" size={16} color="#007A8C" style={{ marginRight: 5 }} />
-                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    <Ionicons name="calendar-outline" size={16} color="#FF6A00" style={{ marginRight: 5 }} />
+                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       {formatShortDate(checkIn)}
                     </Text>
                   </View>
@@ -518,8 +518,8 @@ export default function HomeScreen({ navigation }) {
                 >
                   <Text style={styles.inputFieldLabel}>Check-out</Text>
                   <View style={styles.columnValueRow}>
-                    <Ionicons name="calendar-outline" size={16} color="#007A8C" style={{ marginRight: 5 }} />
-                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    <Ionicons name="calendar-outline" size={16} color="#FF6A00" style={{ marginRight: 5 }} />
+                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       {formatShortDate(checkOut)}
                     </Text>
                   </View>
@@ -535,8 +535,8 @@ export default function HomeScreen({ navigation }) {
                 >
                   <Text style={styles.inputFieldLabel}>Guests</Text>
                   <View style={styles.columnValueRow}>
-                    <Ionicons name="person-outline" size={15} color="#007A8C" style={{ marginRight: 5 }} />
-                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#0C2340' }]} numberOfLines={1}>
+                    <Ionicons name="person-outline" size={15} color="#FF6A00" style={{ marginRight: 5 }} />
+                    <Text style={[styles.columnValueText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
                       {guests} adults · {rooms} room
                     </Text>
                   </View>
@@ -567,7 +567,7 @@ export default function HomeScreen({ navigation }) {
           {/* Popular Stays Section */}
           <View style={styles.sectionContainer}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Popular stays
               </Text>
               <TouchableOpacity
@@ -575,12 +575,12 @@ export default function HomeScreen({ navigation }) {
                 onPress={() => navigation.navigate('Explore', { city: selectedCity })}
               >
                 <Text style={styles.viewAllText}>View all</Text>
-                <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
+                <Ionicons name="chevron-forward" size={14} color="#FF6A00" style={{ marginLeft: 2 }} />
               </TouchableOpacity>
             </View>
 
             {loading ? (
-              <ActivityIndicator color="#007A8C" size="large" style={{ marginVertical: 24 }} />
+              <ActivityIndicator color="#FF6A00" size="large" style={{ marginVertical: 24 }} />
             ) : (
               <FlatList
                 data={hotels}
@@ -613,18 +613,18 @@ export default function HomeScreen({ navigation }) {
           {/* Bengali Flavours Nearby Section */}
           <View style={[styles.sectionContainer, { marginTop: 12 }]}>
             <View style={styles.sectionHeader}>
-              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 Bengali flavours nearby
               </Text>
               <TouchableOpacity style={styles.viewAllRow} onPress={() => setActiveCategory('food')}>
                 <Text style={styles.viewAllText}>View all</Text>
-                <Ionicons name="chevron-forward" size={14} color="#007A8C" style={{ marginLeft: 2 }} />
+                <Ionicons name="chevron-forward" size={14} color="#FF6A00" style={{ marginLeft: 2 }} />
               </TouchableOpacity>
             </View>
 
             {foodLoading ? (
               <View style={{ padding: 20, alignItems: 'center' }}>
-                <ActivityIndicator color="#007A8C" size="large" />
+                <ActivityIndicator color="#FF6A00" size="large" />
                 <Text style={{ marginTop: 8, color: '#64748B' }}>Discovering local flavours...</Text>
               </View>
             ) : foodError || foodItems.length === 0 ? (
@@ -663,7 +663,7 @@ export default function HomeScreen({ navigation }) {
                   <View style={[styles.foodSearchInputWrap, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
                     <Ionicons name="search" size={18} color="#FF6A00" style={{ marginRight: 8 }} />
                     <TextInput
-                      style={[styles.foodSearchInput, { color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                      style={[styles.foodSearchInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                       placeholder="Search biryani, hotel name, Chinese..."
                       placeholderTextColor="#94A3B8"
                       value={foodSearchQuery}
@@ -740,7 +740,7 @@ export default function HomeScreen({ navigation }) {
                       <Text
                         style={[
                           styles.foodCategoryChipText,
-                          { color: isActive ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#0C2340') },
+                          { color: isActive ? '#FFFFFF' : (isDark ? '#CBD5E1' : '#1A1A2E') },
                         ]}
                       >
                         {category}
@@ -753,7 +753,7 @@ export default function HomeScreen({ navigation }) {
               {/* Food from All Hotels Section */}
               <View style={styles.sectionContainer}>
                 <View style={styles.sectionHeader}>
-                  <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                     Food from all hotels
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -769,13 +769,13 @@ export default function HomeScreen({ navigation }) {
 
                 {foodLoading ? (
                   <View style={styles.foodStateBox}>
-                    <ActivityIndicator color="#007A8C" size="large" />
+                    <ActivityIndicator color="#FF6A00" size="large" />
                     <Text style={styles.foodStateText}>Discovering food from all hotels...</Text>
                   </View>
                 ) : foodError ? (
-                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                    <Ionicons name="alert-circle-outline" size={28} color="#D9531E" />
-                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+                    <Ionicons name="alert-circle-outline" size={28} color="#FF6A00" />
+                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       Could not load food menu
                     </Text>
                     <Text style={styles.foodStateText}>{foodError}</Text>
@@ -784,9 +784,9 @@ export default function HomeScreen({ navigation }) {
                     </TouchableOpacity>
                   </View>
                 ) : foodItems.length === 0 ? (
-                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                    <Ionicons name="restaurant-outline" size={28} color="#64748B" />
-                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+                    <Ionicons name="restaurant-outline" size={28} color="#6B7280" />
+                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       No food items available
                     </Text>
                     <Text style={styles.foodStateText}>
@@ -797,9 +797,9 @@ export default function HomeScreen({ navigation }) {
                     </TouchableOpacity>
                   </View>
                 ) : displayedFoodItems.length === 0 ? (
-                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                    <Ionicons name="search-outline" size={28} color="#64748B" />
-                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                  <View style={[styles.foodStateBox, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+                    <Ionicons name="search-outline" size={28} color="#6B7280" />
+                    <Text style={[styles.foodStateTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       No dishes match your search
                     </Text>
                     <Text style={styles.foodStateText}>
@@ -898,7 +898,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#D9531E', // Orange unread dot matching Screenshot 1
+    backgroundColor: '#FF6A00', // Orange unread dot
   },
   locationContainer: {
     marginBottom: 16,
@@ -910,8 +910,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 24,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
-    shadowColor: '#0C2340',
+    borderColor: '#FFE8D6',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 6,
@@ -940,7 +940,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: '800',
     fontFamily: 'serif',
-    color: '#D9531E', // Orange line matching Screenshot 1
+    color: '#FF6A00', // Orange accent line
     letterSpacing: -0.5,
     lineHeight: 38,
   },
@@ -958,7 +958,7 @@ const styles = StyleSheet.create({
     borderRadius: 24,
   },
   togglePillActive: {
-    shadowColor: '#007A8C',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -966,7 +966,7 @@ const styles = StyleSheet.create({
   },
   togglePillInactive: {
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#FFD6BA',
   },
   toggleText: {
     fontSize: 14,
@@ -979,8 +979,8 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#EDF2F7',
-    shadowColor: '#0C2340',
+    borderColor: '#FFE8D6',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -1031,13 +1031,13 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
   },
   searchHotelsButton: {
-    backgroundColor: '#007A8C',
+    backgroundColor: '#FF6A00',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 14,
     borderRadius: 14,
-    shadowColor: '#007A8C',
+    shadowColor: '#FF6A00',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -1072,7 +1072,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   viewAllText: {
-    color: '#007A8C',
+    color: '#FF6A00',
     fontSize: 13,
     fontWeight: '700',
   },

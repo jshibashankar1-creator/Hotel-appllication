@@ -124,7 +124,7 @@ export default function FoodCheckoutScreen({ navigation }) {
         contact: trimmedPhone,
         name: trimmedName,
       },
-      theme: { color: '#007A8C' },
+      theme: { color: '#FF6A00' },
     };
 
     const verifyAndComplete = async (rzpResponse) => {
@@ -389,15 +389,15 @@ export default function FoodCheckoutScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+      <View style={[styles.header, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.8}>
-          <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#0C2340'} />
+          <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
         </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+        <Text style={[styles.headerTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
           Food Checkout
         </Text>
         <View style={{ width: 38 }} />
@@ -409,9 +409,9 @@ export default function FoodCheckoutScreen({ navigation }) {
       >
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
           {cart.length === 0 ? (
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7', alignItems: 'center', paddingVertical: 36 }]}>
+            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6', alignItems: 'center', paddingVertical: 36 }]}>
               <Ionicons name="cart-outline" size={44} color="#94A3B8" />
-              <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 No items to checkout
               </Text>
               <TouchableOpacity style={styles.secondaryBtn} onPress={() => navigation.goBack()}>
@@ -421,14 +421,14 @@ export default function FoodCheckoutScreen({ navigation }) {
           ) : (
             <>
               {/* Hotel Info */}
-              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
                 <View style={styles.hotelRow}>
                   <View style={styles.hotelIconBox}>
                     <Ionicons name="business-outline" size={18} color="#FF6A00" />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.labelMuted}>Ordering from</Text>
-                    <Text style={[styles.hotelName, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    <Text style={[styles.hotelName, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       {hotelName}
                     </Text>
                   </View>
@@ -436,8 +436,8 @@ export default function FoodCheckoutScreen({ navigation }) {
               </View>
 
               {/* Selected Items Summary */}
-              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Order Summary ({cartCount} {cartCount === 1 ? 'item' : 'items'})
                 </Text>
 
@@ -447,7 +447,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                   return (
                     <View key={id} style={[styles.itemRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}>
                       <View style={{ flex: 1, marginRight: 10 }}>
-                        <Text style={[styles.itemName, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                        <Text style={[styles.itemName, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                           {item.name}
                         </Text>
                         <Text style={styles.itemMeta}>
@@ -461,17 +461,17 @@ export default function FoodCheckoutScreen({ navigation }) {
 
                 <View style={styles.billRow}>
                   <Text style={[styles.billLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Subtotal</Text>
-                  <Text style={[styles.billVal, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>₹{cartTotal}</Text>
+                  <Text style={[styles.billVal, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>₹{cartTotal}</Text>
                 </View>
-                <View style={[styles.billRow, { marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                  <Text style={[styles.totalLabel, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>Final Total</Text>
+                <View style={[styles.billRow, { marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: isDark ? '#334155' : '#FFE8D6' }]}>
+                  <Text style={[styles.totalLabel, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Final Total</Text>
                   <Text style={styles.totalVal}>₹{cartTotal}</Text>
                 </View>
               </View>
 
               {/* Order Type Selector */}
-              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Delivery / Pickup Option
                 </Text>
                 <View style={styles.typeRow}>
@@ -484,7 +484,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                     activeOpacity={0.85}
                   >
                     <Ionicons name="bed-outline" size={16} color={orderType === 'room_delivery' ? '#FFFFFF' : '#FF6A00'} style={{ marginRight: 6 }} />
-                    <Text style={[styles.typeText, { color: orderType === 'room_delivery' ? '#FFFFFF' : (isDark ? '#F8FAFC' : '#0C2340') }]}>
+                    <Text style={[styles.typeText, { color: orderType === 'room_delivery' ? '#FFFFFF' : (isDark ? '#F8FAFC' : '#1A1A2E') }]}>
                       Room Delivery
                     </Text>
                   </TouchableOpacity>
@@ -498,7 +498,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                     activeOpacity={0.85}
                   >
                     <Ionicons name="bag-handle-outline" size={16} color={orderType === 'pickup' ? '#FFFFFF' : '#FF6A00'} style={{ marginRight: 6 }} />
-                    <Text style={[styles.typeText, { color: orderType === 'pickup' ? '#FFFFFF' : (isDark ? '#F8FAFC' : '#0C2340') }]}>
+                    <Text style={[styles.typeText, { color: orderType === 'pickup' ? '#FFFFFF' : (isDark ? '#F8FAFC' : '#1A1A2E') }]}>
                       Pickup
                     </Text>
                   </TouchableOpacity>
@@ -506,14 +506,14 @@ export default function FoodCheckoutScreen({ navigation }) {
               </View>
 
               {/* Customer & Delivery Details */}
-              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
-                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+                <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                   Customer Details
                 </Text>
 
                 <Text style={styles.inputLabel}>Full Name *</Text>
                 <TextInput
-                  style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                  style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                   placeholder="Enter your name"
                   placeholderTextColor="#94A3B8"
                   value={customerName}
@@ -522,7 +522,7 @@ export default function FoodCheckoutScreen({ navigation }) {
 
                 <Text style={styles.inputLabel}>Mobile Number *</Text>
                 <TextInput
-                  style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                  style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                   placeholder="10-digit mobile number"
                   placeholderTextColor="#94A3B8"
                   keyboardType="phone-pad"
@@ -534,7 +534,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                   <>
                     <Text style={styles.inputLabel}>Room Number (Optional)</Text>
                     <TextInput
-                      style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#0C2340' }]}
+                      style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
                       placeholder="e.g., 204 or Reception"
                       placeholderTextColor="#94A3B8"
                       value={roomNumber}
@@ -545,7 +545,7 @@ export default function FoodCheckoutScreen({ navigation }) {
 
                 <Text style={styles.inputLabel}>Special Instructions (Optional)</Text>
                 <TextInput
-                  style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#0C2340', minHeight: 64, textAlignVertical: 'top' }]}
+                  style={[styles.input, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0', color: isDark ? '#F8FAFC' : '#1A1A2E', minHeight: 64, textAlignVertical: 'top' }]}
                   placeholder="Less spicy, extra cutlery, etc."
                   placeholderTextColor="#94A3B8"
                   multiline
@@ -555,9 +555,9 @@ export default function FoodCheckoutScreen({ navigation }) {
               </View>
 
               {/* Payment Method Selection */}
-              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+              <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
                 <View style={styles.paymentHeaderRow}>
-                  <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#0C2340', marginBottom: 0 }]}>
+                  <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E', marginBottom: 0 }]}>
                     Payment Method
                   </Text>
                   {checkingEligibility ? (
@@ -580,7 +580,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                     <Ionicons name="card-outline" size={20} color="#FF6A00" />
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={[styles.paymentTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                    <Text style={[styles.paymentTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                       Pay Online · Razorpay
                     </Text>
                     <Text style={styles.paymentSubtitle}>
@@ -611,7 +611,7 @@ export default function FoodCheckoutScreen({ navigation }) {
                       <Ionicons name="receipt-outline" size={20} color="#FF6A00" />
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Text style={[styles.paymentTitle, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+                      <Text style={[styles.paymentTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                         Add to Room Bill
                       </Text>
                       <Text style={styles.paymentSubtitle}>
@@ -645,7 +645,7 @@ export default function FoodCheckoutScreen({ navigation }) {
         </ScrollView>
 
         {cart.length > 0 ? (
-          <View style={[styles.footer, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
+          <View style={[styles.footer, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#FFE8D6' }]}>
             <View style={{ flex: 1 }}>
               <Text style={styles.footerLabel}>
                 {selectedPaymentMethod === 'ROOM_BILL' ? 'Add to Room Bill' : 'Pay via Razorpay'}
@@ -708,7 +708,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    shadowColor: '#0C2340',
+    shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 8,

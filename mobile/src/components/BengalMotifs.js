@@ -6,7 +6,7 @@ import Svg, { Path, Circle } from 'react-native-svg';
  * Bengal Stay Heritage Temple / Water Pavilion Logo
  * Matches Reference Screenshot 1: Curved architectural dome + water ripples
  */
-export function BengalStayLogo({ size = 32, showText = true, textColor = '#007A8C', iconColor = '#007A8C' }) {
+export function BengalStayLogo({ size = 32, showText = true, textColor = '#FF6A00', iconColor = '#FF6A00' }) {
   return (
     <View style={styles.logoRow}>
       <Svg width={size} height={size} viewBox="0 0 36 36" fill="none">
@@ -57,7 +57,7 @@ export function BengalStayLogo({ size = 32, showText = true, textColor = '#007A8
  * Bengal Lotus / Floral Motif
  * Matches Reference Screenshot 2 top right
  */
-export function BengalLotusMotif({ size = 30, color = '#007A8C' }) {
+export function BengalLotusMotif({ size = 30, color = '#FF6A00' }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 32 32" fill="none">
       {/* Central petal */}
@@ -98,7 +98,7 @@ export function BengalLotusMotif({ size = 30, color = '#007A8C' }) {
  * Bengal Alpona Decorative Corner Flourish
  * Matches the decorative mandala / floral ornament in screenshots 1, 2, and 3
  */
-export function BengalCornerFlourish({ size = 120, color = '#007A8C', opacity = 0.15 }) {
+export function BengalCornerFlourish({ size = 120, color = '#FF6A00', opacity = 0.15 }) {
   return (
     <View style={[styles.flourishContainer, { width: size, height: size, opacity }]} pointerEvents="none">
       <Svg width={size} height={size} viewBox="0 0 100 100" fill="none">

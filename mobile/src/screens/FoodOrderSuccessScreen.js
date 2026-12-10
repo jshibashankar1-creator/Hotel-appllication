@@ -18,7 +18,7 @@ export default function FoodOrderSuccessScreen({ route, navigation }) {
   const isRoomBill = order.paymentMethod === 'ROOM_BILL';
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#F8FAFC' }]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -26,7 +26,7 @@ export default function FoodOrderSuccessScreen({ route, navigation }) {
           <Ionicons name="checkmark-circle" size={64} color="#16A34A" />
         </View>
 
-        <Text style={[styles.title, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+        <Text style={[styles.title, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
           Order Placed!
         </Text>
         <Text style={styles.subtitle}>
@@ -35,10 +35,10 @@ export default function FoodOrderSuccessScreen({ route, navigation }) {
             : `Your order has been sent to ${order.hotelName || 'the hotel kitchen'}.`}
         </Text>
 
-        <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#EDF2F7' }]}>
+        <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Order ID</Text>
-            <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               {order.orderId || 'FD-NEW'}
             </Text>
           </View>
@@ -50,32 +50,32 @@ export default function FoodOrderSuccessScreen({ route, navigation }) {
           </View>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Payment Method</Text>
-            <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               {isRoomBill ? 'Add to Room Bill' : 'Razorpay Online'}
             </Text>
           </View>
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Payment Status</Text>
-            <Text style={[styles.detailValue, { color: order.paymentStatus === 'Paid' ? '#16A34A' : '#007A8C' }]}>
+            <Text style={[styles.detailValue, { color: order.paymentStatus === 'Paid' ? '#16A34A' : '#FF6A00' }]}>
               {order.paymentStatus || 'Pending'}
             </Text>
           </View>
           {isRoomBill && order.bookingCode ? (
             <View style={styles.detailRow}>
               <Text style={styles.detailLabel}>Linked Stay</Text>
-              <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+              <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {order.bookingCode}{order.roomNumber ? ` · ${order.roomNumber}` : ''}
               </Text>
             </View>
           ) : null}
           <View style={styles.detailRow}>
             <Text style={styles.detailLabel}>Order Type</Text>
-            <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+            <Text style={[styles.detailValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
               {order.orderType === 'pickup' ? 'Restaurant Pickup' : 'Room Delivery'}
             </Text>
           </View>
           <View style={[styles.detailRow, { borderBottomWidth: 0, paddingTop: 12 }]}>
-            <Text style={[styles.totalLabel, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>Total Amount</Text>
+            <Text style={[styles.totalLabel, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Total Amount</Text>
             <Text style={styles.totalValue}>₹{order.totalAmount ?? 0}</Text>
           </View>
         </View>
@@ -94,7 +94,7 @@ export default function FoodOrderSuccessScreen({ route, navigation }) {
           onPress={() => navigation.navigate('MainTabs', { screen: 'Home' })}
           activeOpacity={0.85}
         >
-          <Text style={[styles.secondaryButtonText, { color: isDark ? '#F8FAFC' : '#0C2340' }]}>
+          <Text style={[styles.secondaryButtonText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
             Back to Home
           </Text>
         </TouchableOpacity>

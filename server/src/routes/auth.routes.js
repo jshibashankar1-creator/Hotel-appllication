@@ -578,8 +578,21 @@ router.get('/me', authenticate, (req, res) => {
   }
 
   let ownerProfile = null;
-  if (user.role === 'owner') {
-    ownerProfile = db.getOwnerProfile(user.id);
+  let resolvedHotelId = user.hotel_id || null;
+  if (user.role === 'owner' || user.role === 'hotel_admin') {
+    ownerProfile = db.getOwnerProfile(user.id) || null;
+    if (!ownerProfile && resolvedHotelId) {
+      const assignedHotel = db.getHotelById(resolvedHotelId);
+      if (assignedHotel?.owner_id) {
+        ownerProfile = db.getOwnerProfile(assignedHotel.owner_id) || null;
+      }
+    }
+    if (!resolvedHotelId) {
+      const ownedHotels = db.getHotelsByOwner(user.id);
+      if (ownedHotels.length > 0) {
+        resolvedHotelId = ownedHotels[0].id;
+      }
+    }
   }
 
   return res.json({
@@ -590,6 +603,7 @@ router.get('/me', authenticate, (req, res) => {
       email: user.email,
       role: user.role,
       status: user.status || 'active',
+      hotel_id: resolvedHotelId,
       permissions: user.permissions || DEFAULT_ROLE_PERMISSIONS[user.role] || [],
       phone: user.phone,
       avatar: user.avatar || '',

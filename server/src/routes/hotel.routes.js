@@ -1,11 +1,112 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
+import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
 
 const router = Router();
 
+async function getHotelBannersForPricing(hotelIds = []) {
+  const idSet = new Set(hotelIds.map(id => String(id)));
+  const allBanners = [];
+  const seenIds = new Set();
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const mongoBanners = await Banner.find({
+        hotel_id: { $in: Array.from(idSet) },
+        $or: [{ banner_type: 'hotel' }, { banner_type: { $exists: false } }]
+      }).lean();
+      mongoBanners.forEach(mb => {
+        const id = mb.id || String(mb._id);
+        seenIds.add(id);
+        allBanners.push({ ...mb, id });
+      });
+    } catch (err) {
+      console.warn('[Hotels] MongoDB Banner pricing lookup fallback:', err.message);
+    }
+  }
+
+  (db.getBanners ? db.getBanners() : (db.data.banners || [])).forEach(lb => {
+    if (lb && idSet.has(String(lb.hotel_id)) && !seenIds.has(lb.id)) {
+      allBanners.push(lb);
+    }
+  });
+
+  return allBanners;
+}
+
+function attachRoomDiscounts(rooms = [], allBanners = [], hotelId) {
+  return rooms.map(r => {
+    const rawPrice = Number(r.price_per_night || r.price || 0);
+    const offer = resolveBestRoomOffer(allBanners, hotelId, r.id);
+    const calc = calculateDiscountedAmount(rawPrice, offer ? offer.discountPercentage : 0);
+    return {
+      ...r,
+      original_price: calc.originalAmount,
+      discount_percentage: calc.discountPercentage,
+      discount_amount: calc.discountAmount,
+      discounted_price: calc.finalAmount,
+      applied_offer: offer || null,
+    };
+  });
+}
+
+async function resolvePrimaryBannerCoverMap(hotelIds = []) {
+  const coverMap = new Map();
+  if (!Array.isArray(hotelIds) || hotelIds.length === 0) return coverMap;
+
+  const idSet = new Set(hotelIds.map(id => String(id)));
+  const allBanners = [];
+  const seenIds = new Set();
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const mongoBanners = await Banner.find({
+        hotel_id: { $in: Array.from(idSet) },
+        $or: [{ banner_type: 'hotel' }, { banner_type: { $exists: false } }]
+      }).lean();
+      mongoBanners.forEach(mb => {
+        const id = mb.id || String(mb._id);
+        seenIds.add(id);
+        allBanners.push({ ...mb, id });
+      });
+    } catch (err) {
+      console.warn('[Hotels] MongoDB Banner cover lookup fallback:', err.message);
+    }
+  }
+
+  (db.getBanners ? db.getBanners() : (db.data.banners || [])).forEach(lb => {
+    if (lb && idSet.has(String(lb.hotel_id)) && !seenIds.has(lb.id)) {
+      allBanners.push(lb);
+    }
+  });
+
+  const byHotel = new Map();
+  allBanners
+    .filter(b => b && b.is_active !== false && (b.image_url || b.cover_image))
+    .forEach(b => {
+      const hid = String(b.hotel_id);
+      if (!byHotel.has(hid)) byHotel.set(hid, []);
+      byHotel.get(hid).push(b);
+    });
+
+  byHotel.forEach((list, hid) => {
+    list.sort((a, b) => {
+      const orderDiff = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+      if (orderDiff !== 0) return orderDiff;
+      return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+    });
+    const img = list[0].image_url || list[0].cover_image;
+    if (img) coverMap.set(hid, img);
+  });
+
+  return coverMap;
+}
+
 // GET /api/hotels (Public for Mobile App & Discovery)
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const { city, minPrice, maxPrice, starCategory, search } = req.query;
   let hotels = db.getHotels().filter(h => h.status === 'active');
 
@@ -27,17 +128,35 @@ router.get('/', (req, res) => {
     );
   }
 
+  const hotelIds = hotels.map(h => h.id);
+  const [coverMap, allPricingBanners] = await Promise.all([
+    resolvePrimaryBannerCoverMap(hotelIds),
+    getHotelBannersForPricing(hotelIds),
+  ]);
+
   // Attach starting price and room inventory to each hotel
   const results = hotels.map(h => {
-    const rooms = db.getRoomsByHotel(h.id);
-    const minRoomPrice = rooms.length > 0
-      ? Math.min(...rooms.map(r => r.price_per_night))
+    const rawRooms = db.getRoomsByHotel(h.id);
+    const roomsWithDiscounts = attachRoomDiscounts(rawRooms, allPricingBanners, h.id);
+    const minOriginalPrice = roomsWithDiscounts.length > 0
+      ? Math.min(...roomsWithDiscounts.map(r => r.original_price))
       : 5000;
-    const totalRooms = rooms.reduce((acc, r) => acc + r.total_inventory, 0);
+    const minDiscountedPrice = roomsWithDiscounts.length > 0
+      ? Math.min(...roomsWithDiscounts.map(r => r.discounted_price))
+      : minOriginalPrice;
+    const bestRoomWithOffer = roomsWithDiscounts.find(r => r.discount_percentage > 0) || null;
+    const totalRooms = roomsWithDiscounts.reduce((acc, r) => acc + r.total_inventory, 0);
+    const primaryCover = coverMap.get(String(h.id)) || h.cover_image;
 
     return {
       ...h,
-      starting_price: minRoomPrice,
+      cover_image: primaryCover,
+      coverImage: primaryCover,
+      original_starting_price: minOriginalPrice,
+      starting_price: minDiscountedPrice,
+      discount_percentage: bestRoomWithOffer ? bestRoomWithOffer.discount_percentage : 0,
+      discount_amount: bestRoomWithOffer ? bestRoomWithOffer.discount_amount : 0,
+      active_offer: bestRoomWithOffer ? bestRoomWithOffer.applied_offer : null,
       rooms_count: totalRooms,
       available_rooms: totalRooms
     };
@@ -77,16 +196,18 @@ router.get('/admin', authenticate, requireRole('super_admin', 'admin'), getAdmin
 router.get('/admin/all', authenticate, requireRole('super_admin', 'admin'), getAdminHotels);
 
 // GET /api/hotels/owner (Hotel Owner & Hotel Admin: Hotels belonging to authenticated user)
-router.get('/owner', authenticate, requireRole('owner', 'super_admin', 'admin', 'hotel_admin'), (req, res) => {
+router.get('/owner', authenticate, requireRole('owner', 'super_admin', 'admin', 'hotel_admin'), async (req, res) => {
   const userHotels = db.getHotels().filter(h =>
     h.owner_id === req.user.id ||
     h.hotel_admin_id === req.user.id ||
     (req.user.hotel_id && h.id === req.user.hotel_id)
   );
 
+  const coverMap = await resolvePrimaryBannerCoverMap(userHotels.map(h => h.id));
   const hotels = userHotels.map(h => {
     const rooms = db.getRoomsByHotel(h.id);
-    return { ...h, rooms };
+    const primaryCover = coverMap.get(String(h.id)) || h.cover_image;
+    return { ...h, cover_image: primaryCover, coverImage: primaryCover, rooms };
   });
 
   return res.json({ success: true, count: hotels.length, hotels });
@@ -125,13 +246,20 @@ router.get('/:id/summary', (req, res) => {
 });
 
 // GET /api/hotels/:id (Single Hotel Details with Rooms, Reviews, Amenities)
-router.get('/:id', (req, res) => {
+router.get('/:id', async (req, res) => {
   const hotel = db.getHotelById(req.params.id);
   if (!hotel) {
     return res.status(404).json({ success: false, message: 'Hotel not found.' });
   }
 
-  const rooms = db.getRoomsByHotel(hotel.id);
+  const [coverMap, allPricingBanners] = await Promise.all([
+    resolvePrimaryBannerCoverMap([hotel.id]),
+    getHotelBannersForPricing([hotel.id]),
+  ]);
+  const primaryCover = coverMap.get(String(hotel.id)) || hotel.cover_image;
+  const rawRooms = db.getRoomsByHotel(hotel.id);
+  const rooms = attachRoomDiscounts(rawRooms, allPricingBanners, hotel.id);
+  const bestHotelOffer = resolveBestRoomOffer(allPricingBanners, hotel.id, null);
   const reviews = db.getReviews(hotel.id);
   const owner = db.getUserById(hotel.owner_id);
 
@@ -139,6 +267,9 @@ router.get('/:id', (req, res) => {
     success: true,
     hotel: {
       ...hotel,
+      cover_image: primaryCover,
+      coverImage: primaryCover,
+      active_offer: bestHotelOffer || null,
       rooms,
       reviews,
       owner_name: owner ? owner.name : hotel.owner_name

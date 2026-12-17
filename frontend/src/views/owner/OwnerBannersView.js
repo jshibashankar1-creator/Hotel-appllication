@@ -211,6 +211,13 @@ export async function renderOwnerBannersView(container) {
     let offerBadgeEnabled = existingBanner ? Boolean(existingBanner.offer_badge_enabled) : false;
     let offerBadgeText = existingBanner ? (existingBanner.offer_badge_text || '') : '';
     let offerBadgeColor = existingBanner ? (existingBanner.offer_badge_color || '#FF6A00') : '#FF6A00';
+    let discountEnabled = existingBanner ? Boolean(existingBanner.discount_enabled) : false;
+    let discountPercentage = existingBanner ? (Number(existingBanner.discount_percentage) || 0) : 0;
+    let eligibleRoomIds = existingBanner && Array.isArray(existingBanner.eligible_room_ids) ? existingBanner.eligible_room_ids.map(String) : [];
+    let offerValidFrom = existingBanner?.offer_valid_from ? String(existingBanner.offer_valid_from).slice(0, 10) : '';
+    let offerValidUntil = existingBanner?.offer_valid_until ? String(existingBanner.offer_valid_until).slice(0, 10) : '';
+    const hotelRooms = Array.isArray(activeHotel?.rooms) ? activeHotel.rooms : [];
+    const sampleRoomRate = hotelRooms.length > 0 ? (Number(hotelRooms[0].price_per_night || hotelRooms[0].price) || 8500) : 8500;
     let isUploading = false;
 
     modalRoot.innerHTML = `
@@ -317,14 +324,14 @@ export async function renderOwnerBannersView(container) {
                 </div>
               </div>
 
-              <!-- Configurable Offer Badge -->
+              <!-- Configurable Offer Badge & Real Percentage Discount -->
               <div style="padding: 14px; border-radius: 10px; background: var(--bg-surface-secondary, #f8fafc); border: 1px solid var(--border-light, #e2e8f0); margin-bottom: 16px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; margin-bottom: 10px;">
                   <input type="checkbox" id="banner-offer-enabled" ${offerBadgeEnabled ? 'checked' : ''} />
                   <span>Enable Offer Badge</span>
                 </label>
 
-                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: end;">
+                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: end; margin-bottom: 14px;">
                   <div class="form-group" style="margin-bottom: 0;">
                     <label class="form-label" for="banner-offer-text" style="font-size: 0.78rem;">Offer Badge Text</label>
                     <input type="text" id="banner-offer-text" class="form-input" maxlength="40" placeholder="e.g. Save 10%, Flat 20% OFF, Special Offer" value="${offerBadgeText}" />
@@ -333,6 +340,44 @@ export async function renderOwnerBannersView(container) {
                     <label class="form-label" for="banner-offer-color" style="font-size: 0.78rem;">Badge Color</label>
                     <input type="color" id="banner-offer-color" value="${offerBadgeColor}" style="width: 100%; height: 38px; border: 1px solid var(--border-light, #cbd5e1); border-radius: 6px; padding: 2px; cursor: pointer; background: #fff;" />
                   </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-light, #e2e8f0); padding-top: 12px;">
+                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; margin-bottom: 10px;">
+                    <input type="checkbox" id="banner-discount-enabled" ${discountEnabled ? 'checked' : ''} />
+                    <span>Enable Real Percentage Room Discount</span>
+                  </label>
+
+                  <div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="banner-discount-pct" style="font-size: 0.78rem;">Discount (%)</label>
+                      <input type="number" id="banner-discount-pct" class="form-input" min="0" max="90" step="1" value="${discountPercentage}" placeholder="10" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="banner-valid-from" style="font-size: 0.78rem;">Valid From (Optional)</label>
+                      <input type="date" id="banner-valid-from" class="form-input" value="${offerValidFrom}" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="banner-valid-until" style="font-size: 0.78rem;">Valid Until (Optional)</label>
+                      <input type="date" id="banner-valid-until" class="form-input" value="${offerValidUntil}" />
+                    </div>
+                  </div>
+
+                  ${hotelRooms.length > 0 ? `
+                    <div style="margin-bottom: 10px;">
+                      <label class="form-label" style="font-size: 0.78rem; margin-bottom: 6px; display: block;">Eligible Rooms (Leave unchecked for all rooms)</label>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        ${hotelRooms.map(r => `
+                          <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; cursor: pointer;">
+                            <input type="checkbox" class="banner-eligible-room-cb" value="${r.id}" ${eligibleRoomIds.includes(String(r.id)) ? 'checked' : ''} />
+                            <span>${r.room_name || r.name} (₹${r.price_per_night || r.price})</span>
+                          </label>
+                        `).join('')}
+                      </div>
+                    </div>
+                  ` : ''}
+
+                  <div id="live-discount-price-preview" style="font-size: 0.8rem; padding: 8px 10px; border-radius: 6px; background: #FFF3EB; color: #9A3412; border: 1px solid #FFD6BA;"></div>
                 </div>
               </div>
 
@@ -399,14 +444,19 @@ export async function renderOwnerBannersView(container) {
       const liveImg = modalRoot.querySelector('#live-banner-preview-img');
       const liveTitle = modalRoot.querySelector('#live-banner-preview-title');
       const liveBadge = modalRoot.querySelector('#live-banner-preview-badge');
+      const pricePreview = modalRoot.querySelector('#live-discount-price-preview');
       const titleInput = modalRoot.querySelector('#banner-title');
       const offerEnabledInput = modalRoot.querySelector('#banner-offer-enabled');
       const offerTextInput = modalRoot.querySelector('#banner-offer-text');
       const offerColorInput = modalRoot.querySelector('#banner-offer-color');
+      const discEnabledInput = modalRoot.querySelector('#banner-discount-enabled');
+      const discPctInput = modalRoot.querySelector('#banner-discount-pct');
 
       offerBadgeEnabled = Boolean(offerEnabledInput?.checked);
       offerBadgeText = (offerTextInput?.value || '').trim();
       offerBadgeColor = offerColorInput?.value || '#FF6A00';
+      discountEnabled = Boolean(discEnabledInput?.checked);
+      discountPercentage = Math.min(90, Math.max(0, Number(discPctInput?.value) || 0));
 
       if (liveImg) {
         liveImg.src = activeImageUrl || '';
@@ -421,13 +471,23 @@ export async function renderOwnerBannersView(container) {
         liveBadge.style.background = offerBadgeColor;
         liveBadge.textContent = offerBadgeText;
       }
+      if (pricePreview) {
+        if (discountEnabled && discountPercentage > 0) {
+          const discAmt = Math.round((sampleRoomRate * discountPercentage) / 100);
+          const finalAmt = Math.max(0, sampleRoomRate - discAmt);
+          pricePreview.innerHTML = `<strong>Price Preview:</strong> <s>₹${sampleRoomRate.toLocaleString('en-IN')}</s> → <strong>₹${finalAmt.toLocaleString('en-IN')}/night</strong> (You Save ₹${discAmt.toLocaleString('en-IN')} · ${discountPercentage}% OFF)`;
+        } else {
+          pricePreview.textContent = `No percentage discount active (Room base: ₹${sampleRoomRate.toLocaleString('en-IN')}/night).`;
+        }
+      }
     }
 
-    ['#banner-title', '#banner-offer-text', '#banner-offer-color', '#banner-offer-enabled'].forEach(sel => {
+    ['#banner-title', '#banner-offer-text', '#banner-offer-color', '#banner-offer-enabled', '#banner-discount-enabled', '#banner-discount-pct'].forEach(sel => {
       const el = modalRoot.querySelector(sel);
       el?.addEventListener('input', syncLiveBannerPreview);
       el?.addEventListener('change', syncLiveBannerPreview);
     });
+    syncLiveBannerPreview();
 
     function renderPreview(url) {
       activeImageUrl = url;
@@ -626,6 +686,7 @@ export async function renderOwnerBannersView(container) {
       }
 
       const id = modalRoot.querySelector('#banner-id').value;
+      const selectedRoomIds = Array.from(modalRoot.querySelectorAll('.banner-eligible-room-cb:checked')).map(cb => cb.value);
       const payload = {
         title: modalRoot.querySelector('#banner-title').value.trim(),
         image_url: activeImageUrl,
@@ -634,7 +695,12 @@ export async function renderOwnerBannersView(container) {
         is_active: modalRoot.querySelector('#banner-status').value === 'true',
         offer_badge_enabled: Boolean(modalRoot.querySelector('#banner-offer-enabled')?.checked),
         offer_badge_text: (modalRoot.querySelector('#banner-offer-text')?.value || '').trim(),
-        offer_badge_color: modalRoot.querySelector('#banner-offer-color')?.value || '#FF6A00'
+        offer_badge_color: modalRoot.querySelector('#banner-offer-color')?.value || '#FF6A00',
+        discount_enabled: Boolean(modalRoot.querySelector('#banner-discount-enabled')?.checked),
+        discount_percentage: Math.min(90, Math.max(0, Number(modalRoot.querySelector('#banner-discount-pct')?.value) || 0)),
+        eligible_room_ids: selectedRoomIds,
+        offer_valid_from: modalRoot.querySelector('#banner-valid-from')?.value || null,
+        offer_valid_until: modalRoot.querySelector('#banner-valid-until')?.value || null
       };
 
       if (activeHotel) {

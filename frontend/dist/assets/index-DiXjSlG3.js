@@ -1,4 +1,4 @@
-(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const s of document.querySelectorAll('link[rel="modulepreload"]'))r(s);new MutationObserver(s=>{for(const l of s)if(l.type==="childList")for(const d of l.addedNodes)d.tagName==="LINK"&&d.rel==="modulepreload"&&r(d)}).observe(document,{childList:!0,subtree:!0});function a(s){const l={};return s.integrity&&(l.integrity=s.integrity),s.referrerPolicy&&(l.referrerPolicy=s.referrerPolicy),s.crossOrigin==="use-credentials"?l.credentials="include":s.crossOrigin==="anonymous"?l.credentials="omit":l.credentials="same-origin",l}function r(s){if(s.ep)return;s.ep=!0;const l=a(s);fetch(s.href,l)}})();const gt="https://hotel-appllication.onrender.com/api",ct=gt.replace(/\/$/,"").endsWith("/api")?gt.replace(/\/$/,""):`${gt.replace(/\/$/,"")}/api`;class E1{constructor(){this.token=localStorage.getItem("hotelhub_auth_token")||null,this.currentUser=JSON.parse(localStorage.getItem("hotelhub_current_user")||"null")}setSession(e,a){this.token=e,this.currentUser=a,e?(localStorage.setItem("hotelhub_auth_token",e),localStorage.setItem("hotelhub_current_user",JSON.stringify(a))):(localStorage.removeItem("hotelhub_auth_token"),localStorage.removeItem("hotelhub_current_user"))}clearSession(){this.setSession(null,null)}async request(e,a={}){const r={"Content-Type":"application/json",...a.headers};this.token&&(r.Authorization=`Bearer ${this.token}`);try{const s=await fetch(`${ct}${e}`,{...a,headers:r}),l=await s.json().catch(()=>({}));if(!s.ok){const d=new Error(l.message||`API request failed with status ${s.status}`);throw d.status=s.status,d.data=l,d}return l}catch(s){throw a.silent||console.error(`API Error on ${e}:`,s.message),s}}async get(e,a={}){return this.request(e,{...a,method:"GET"})}async post(e,a={},r={}){return this.request(e,{...r,method:"POST",body:JSON.stringify(a)})}async put(e,a={},r={}){return this.request(e,{...r,method:"PUT",body:JSON.stringify(a)})}async patch(e,a={},r={}){return this.request(e,{...r,method:"PATCH",body:JSON.stringify(a)})}async delete(e,a={}){return this.request(e,{...a,method:"DELETE"})}async login(e,a,r=null){const s=await this.request("/auth/login",{method:"POST",body:JSON.stringify({email:e,password:a,requiredRole:r})});return this.setSession(s.token,s.user),s}async adminLogin(e,a){return this.login(e,a)}async hotelAdminLogin(e,a){return this.login(e,a)}async register(e){const a=await this.request("/auth/register",{method:"POST",body:JSON.stringify(e)});return a.token&&a.user&&a.user.status==="active"&&this.setSession(a.token,a.user),a}async adminSetup(e,a,r,s){const l=await this.request("/auth/admin/setup",{method:"POST",body:JSON.stringify({name:e,email:a,password:r,phone:s})});return this.setSession(l.token,l.user),l}async adminCreate(e){return this.request("/auth/admin/create",{method:"POST",body:JSON.stringify(e)})}async getMe(){try{const e=await this.request("/auth/me"),a=e.user||e;return this.currentUser=a,localStorage.setItem("hotelhub_current_user",JSON.stringify(a)),a}catch(e){throw this.clearSession(),e}}logout(){return this.clearSession(),this.request("/auth/logout",{method:"POST"}).catch(()=>{})}async getAdminProfile(){return this.request("/admin/profile")}async updateAdminProfile(e,a){const r=await this.request("/admin/profile",{method:"PUT",body:JSON.stringify({name:e,phone:a})});return r.user&&(this.currentUser={...this.currentUser,...r.user},localStorage.setItem("hotelhub_current_user",JSON.stringify(this.currentUser))),r}async changeAdminPassword(e,a){return this.request("/admin/change-password",{method:"PUT",body:JSON.stringify({currentPassword:e,newPassword:a})})}async getAdminUsers(){return this.request("/admin/users")}async getAdminUser(e){return this.request(`/admin/users/${e}`)}async updateAdminUserStatus(e,a){return this.request(`/admin/users/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async updateAdminUserRole(e,a,r){return this.request(`/admin/users/${e}/role`,{method:"PUT",body:JSON.stringify({role:a,permissions:r})})}async deleteAdminUser(e){return this.request(`/admin/users/${e}`,{method:"DELETE"})}async getAuditLogs(){return this.request("/admin/audit-logs")}async getHotels(e={}){const a=new URLSearchParams(e).toString();return this.request(`/hotels${a?`?${a}`:""}`)}async getAdminHotels(){return this.request("/hotels/admin")}async getOwnerHotels(){return this.request("/hotels/owner")}async getHotelById(e){return this.request(`/hotels/${e}`)}async getHotelSummary(e){return this.request(`/hotels/${e}/summary`)}async onboardHotel(e){return this.request("/hotels/onboard",{method:"POST",body:JSON.stringify(e)})}async updateHotel(e,a){return this.request(`/hotels/${e}`,{method:"PUT",body:JSON.stringify(a)})}async updateHotelStatus(e,a){return this.request(`/hotels/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async getRoomsByHotel(e){return this.request(`/rooms/hotel/${e}`)}async createRoom(e){return this.request("/rooms",{method:"POST",body:JSON.stringify(e)})}async updateRoom(e,a){return this.request(`/rooms/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteRoom(e){return this.request(`/rooms/${e}`,{method:"DELETE"})}async uploadRoomImage(e,a=null,r=null){return new Promise((s,l)=>{const d=new XMLHttpRequest;d.open("POST",`${ct}/uploads/room-image`),this.token&&d.setRequestHeader("Authorization",`Bearer ${this.token}`),d.upload&&typeof r=="function"&&(d.upload.onprogress=i=>{if(i.lengthComputable){const h=Math.round(i.loaded/i.total*100);r(h)}}),d.onload=()=>{let i={};try{i=JSON.parse(d.responseText||"{}")}catch{i={message:d.responseText||"Upload failed"}}if(d.status>=200&&d.status<300&&i.success)s(i);else{const h=new Error(i.message||`Upload failed with HTTP ${d.status}`);h.status=d.status,h.data=i,l(h)}},d.onerror=()=>{l(new Error("Network error during image upload to server."))};const n=new FormData;n.append("image",e),a&&n.append("hotel_id",a),d.send(n)})}async uploadBannerImage(e,a=null,r=null){const s=l=>new Promise((d,n)=>{const i=new XMLHttpRequest;i.open("POST",l),this.token&&i.setRequestHeader("Authorization",`Bearer ${this.token}`),i.upload&&typeof r=="function"&&(i.upload.onprogress=c=>{if(c.lengthComputable){const v=Math.round(c.loaded/c.total*100);r(v)}}),i.onload=()=>{let c={};try{c=JSON.parse(i.responseText||"{}")}catch{c={message:i.responseText||"Upload failed"}}if(i.status>=200&&i.status<300&&c.success)d(c);else{const v=new Error(c.message||`Upload failed with HTTP ${i.status}`);v.status=i.status,v.data=c,n(v)}},i.onerror=()=>{n(new Error("Network error during image upload to server."))};const h=new FormData;h.append("image",e),a&&h.append("hotel_id",a),i.send(h)});try{return await s(`${ct}/uploads/banner-image`)}catch(l){if(l.status===404)return console.warn("POST /api/uploads/banner-image not deployed yet; falling back to /api/uploads/room-image"),await s(`${ct}/uploads/room-image`);throw l}}async uploadCoverImage(e,a=null,r=null){const s=l=>new Promise((d,n)=>{const i=new XMLHttpRequest;i.open("POST",l),this.token&&i.setRequestHeader("Authorization",`Bearer ${this.token}`),i.upload&&typeof r=="function"&&(i.upload.onprogress=c=>{if(c.lengthComputable){const v=Math.round(c.loaded/c.total*100);r(v)}}),i.onload=()=>{let c={};try{c=JSON.parse(i.responseText||"{}")}catch{c={message:i.responseText||"Upload failed"}}if(i.status>=200&&i.status<300&&c.success)d(c);else{const v=new Error(c.message||`Upload failed with HTTP ${i.status}`);v.status=i.status,v.data=c,n(v)}},i.onerror=()=>{n(new Error("Network error during image upload to server."))};const h=new FormData;h.append("image",e),a&&h.append("hotel_id",a),i.send(h)});try{return await s(`${ct}/uploads/cover-image`)}catch(l){if(l.status===404)return console.warn("POST /api/uploads/cover-image not deployed yet; falling back to /api/uploads/room-image"),await s(`${ct}/uploads/room-image`);throw l}}async uploadHeroImage(e,a=null){const r=s=>new Promise((l,d)=>{const n=new XMLHttpRequest;n.open("POST",s),this.token&&n.setRequestHeader("Authorization",`Bearer ${this.token}`),n.upload&&typeof a=="function"&&(n.upload.onprogress=h=>{if(h.lengthComputable){const c=Math.round(h.loaded/h.total*100);a(c)}}),n.onload=()=>{let h={};try{h=JSON.parse(n.responseText||"{}")}catch{h={message:n.responseText||"Upload failed"}}if(n.status>=200&&n.status<300&&h.success)l(h);else{const c=new Error(h.message||`Upload failed with HTTP ${n.status}`);c.status=n.status,c.data=h,d(c)}},n.onerror=()=>{d(new Error("Network error during hero image upload to server."))};const i=new FormData;i.append("image",e),n.send(i)});try{return await r(`${ct}/uploads/hero-image`)}catch(s){if(s.status===404){console.warn("POST /api/uploads/hero-image not deployed yet; falling back to /api/uploads/room-image");const l=await r(`${ct}/uploads/room-image`),d=l.secure_url||l.url;return await this.updateHomeHero(d,l.public_id).catch(()=>{}),l}throw s}}async getRoomAvailability(e,a,r){let s=a,l=r;const d=c=>{if(!c)return null;if(typeof c=="string"&&/^\d{4}-\d{2}-\d{2}$/.test(c))return c;const v=new Date(c);if(isNaN(v.getTime()))return null;const b=v.getFullYear(),f=String(v.getMonth()+1).padStart(2,"0"),p=String(v.getDate()).padStart(2,"0");return`${b}-${f}-${p}`};if(typeof a=="number"||typeof a=="string"&&!isNaN(Number(a))&&a.length<5){const c=Number(a)||14,v=new Date;s=d(v);const b=new Date(v.getFullYear(),v.getMonth(),v.getDate()+c);l=d(b)}else s=d(a),l=d(r);const n=new URLSearchParams;s&&n.append("startDate",s),l&&n.append("endDate",l);const i=n.toString(),h=`/availability/room/${encodeURIComponent(e)}${i?`?${i}`:""}`;try{return await this.request(h,{silent:!0})}catch(c){if(c.status===404){const v=`/availability/${encodeURIComponent(e)}${i?`?${i}`:""}`;return await this.request(v)}throw c}}async blockAvailability(e,a,r){return this.request("/availability/block",{method:"POST",body:JSON.stringify({room_id:e,date:a,blocked_count:r})})}async toggleBlackoutDate(e,a,r){return this.request("/availability/block",{method:"POST",body:JSON.stringify({room_id:e,date:a,is_blocked:r})})}async createBooking(e){return this.request("/bookings/create",{method:"POST",body:JSON.stringify(e)})}async getMyBookings(){return this.request("/bookings/my")}async getOwnerBookings(){return this.request("/bookings/owner")}async getAdminBookings(){return this.request("/bookings/admin")}async getBookingById(e){return this.request(`/bookings/${e}`)}async checkInBooking(e){return this.request(`/bookings/${e}/checkin`,{method:"PUT"})}async checkInGuest(e){return this.checkInBooking(e)}async checkOutBooking(e){return this.request(`/bookings/${e}/checkout`,{method:"PUT"})}async checkOutGuest(e){return this.checkOutBooking(e)}async cancelBooking(e,a){return this.request(`/bookings/${e}/cancel`,{method:"POST",body:JSON.stringify({reason:a})})}async getAdminPayments(){return this.request("/payments/admin")}async getAdminRefunds(){return this.request("/refunds/admin")}async processRefund(e,a,r){return this.request(`/refunds/${e}/process`,{method:"PUT",body:JSON.stringify({status:a,admin_notes:r})})}async getCommissionLedger(){return this.request("/commissions/ledger")}async getOwnerEarnings(){return this.request("/commissions/owner-earnings")}async updateCommissionRate(e){return this.request("/commissions/rate",{method:"PUT",body:JSON.stringify({rate:e})})}async getReviews(e){return this.request(`/reviews/hotel/${e}`)}async submitReview(e){return this.request("/reviews",{method:"POST",body:JSON.stringify(e)})}async getSupportTickets(){return this.request("/support/tickets")}async createSupportTicket(e){return this.request("/support/tickets",{method:"POST",body:JSON.stringify(e)})}async replySupportTicket(e,a,r=null){return this.request(`/support/tickets/${e}/reply`,{method:"POST",body:JSON.stringify({text:a,new_status:r})})}async updateSupportTicketStatus(e,a){return this.request(`/support/tickets/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async updateTicketStatus(e,a){return this.updateSupportTicketStatus(e,a)}async getHotelAdminDashboard(){return this.request("/hotel-admin/dashboard")}async getHotelAdminKpis(){return this.request("/hotel-admin/dashboard")}async getHotelAdminHotel(){return this.request("/hotel-admin/hotel")}async getHotelAdminProperty(){return this.request("/hotel-admin/property")}async updateHotelAdminHotel(e){return this.request("/hotel-admin/hotel",{method:"PUT",body:JSON.stringify(e)})}async updateHotelAdminProperty(e){return this.request("/hotel-admin/property",{method:"PUT",body:JSON.stringify(e)})}async getHotelAdminRooms(){return this.request("/hotel-admin/rooms")}async createHotelAdminRoom(e){return this.request("/hotel-admin/rooms",{method:"POST",body:JSON.stringify(e)})}async updateHotelAdminRoom(e,a){return this.request(`/hotel-admin/rooms/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteHotelAdminRoom(e){return this.request(`/hotel-admin/rooms/${e}`,{method:"DELETE"})}async getHotelAdminAvailability(){return this.request("/hotel-admin/availability")}async updateHotelAdminAvailability(e){return this.request("/hotel-admin/availability",{method:"PUT",body:JSON.stringify(e)})}async getHotelAdminBookings(){return this.request("/hotel-admin/bookings")}async getHotelAdminCheckIns(){return this.request("/hotel-admin/check-ins")}async hotelAdminCheckIn(e){return this.request("/hotel-admin/check-in",{method:"POST",body:JSON.stringify({bookingId:e})})}async hotelAdminCheckOut(e){return this.request("/hotel-admin/check-out",{method:"POST",body:JSON.stringify({bookingId:e})})}async getHotelAdminEarnings(){return this.request("/hotel-admin/earnings")}async getHotelAdminSupport(){return this.request("/hotel-admin/support")}async getHotelAdminProfile(){return this.request("/hotel-admin/profile")}async updateHotelAdminProfile(e){return this.request("/hotel-admin/profile",{method:"PUT",body:JSON.stringify(e)})}async getHotelAdminBanners(){return this.request("/hotel-admin/banners")}async createHotelAdminBanner(e){return this.request("/hotel-admin/banners",{method:"POST",body:JSON.stringify(e)})}async updateHotelAdminBanner(e,a){return this.request(`/hotel-admin/banners/${e}`,{method:"PUT",body:JSON.stringify(a)})}async updateHotelAdminBannerStatus(e,a){return this.request(`/hotel-admin/banners/${e}/status`,{method:"PATCH",body:JSON.stringify({is_active:a})})}async deleteHotelAdminBanner(e){return this.request(`/hotel-admin/banners/${e}`,{method:"DELETE"})}async getOwnerKYCList(){return this.request("/owners/kyc")}async getOwnersKyc(){return this.request("/owners/kyc")}async updateOwnerKYCStatus(e,a,r=null){return this.request(`/owners/${e}/kyc`,{method:"PUT",body:JSON.stringify({status:a,reason:r})})}async updateOwnerKyc(e,a,r=null){return this.updateOwnerKYCStatus(e,a,r)}async updateOwnerKYC(e,a,r=null){return this.updateOwnerKYCStatus(e,a,r)}async getAdminKpis(){let e;try{e=await this.request("/reports/admin-kpis")}catch{try{e=await this.request("/admin/kpis")}catch{try{e=await this.request("/admin/dashboard")}catch{e={success:!0,data:{},kpis:{}}}}}const a=(e==null?void 0:e.kpis)||(e==null?void 0:e.data)||{},r=a.total_hotels??a.totalHotels??0,s=a.verified_hotels??a.verifiedHotels??0,l=a.pending_hotels??a.underReviewHotels??0,d=a.total_bookings??a.totalBookings??0,n=a.todays_bookings??a.todayBookings??0,i=a.upcoming_checkins_count??a.upcomingCheckIns??0,h=a.total_gmv??a.grossPlatformVolume??0,c=a.platform_revenue??a.netPlatformCommission??a.platformCommission??0,v=a.active_in_house_stays??a.checked_in_bookings_count??a.activeInHouseStays??0,b=a.upcoming_checkouts_count??a.upcomingCheckOuts??0,f=a.cancelled_bookings_count??a.cancelledRefunded??0;return{success:!0,data:{totalHotels:r,verifiedHotels:s,underReviewHotels:l,totalBookings:d,todayBookings:n,upcomingCheckIns:i,grossPlatformVolume:h,netPlatformCommission:c,activeInHouseStays:v,upcomingCheckOuts:b,cancelledRefunded:f,pendingKYC:a.pending_kyc_count??a.pendingKYC??0,pendingRefunds:a.pending_refunds_count??a.pendingRefunds??0},kpis:{total_hotels:r,verified_hotels:s,pending_hotels:l,total_bookings:d,todays_bookings:n,total_gmv:h,platform_revenue:c,active_in_house_stays:v,checked_in_bookings_count:v,upcoming_checkins_count:i,upcoming_checkouts_count:b,cancelled_bookings_count:f,pending_refunds_count:a.pending_refunds_count??a.pendingRefunds??0,pending_kyc_count:a.pending_kyc_count??a.pendingKYC??0}}}async getAdminKPIs(){return this.getAdminKpis()}async getOwnerKPIs(){return this.request("/reports/owner-kpis")}async getOwnerKpis(){return this.request("/reports/owner-kpis")}async getDailyReport(){return this.request("/reports/daily")}async getMonthlyReport(){return this.request("/reports/monthly")}async getSettings(){return this.request("/settings")}async updateSettings(e){return this.request("/settings",{method:"PUT",body:JSON.stringify(e)})}async getHomeHero(){try{return await this.request("/settings/home-hero")}catch(e){if(e.status===404){const a=await this.request("/settings"),r=(a==null?void 0:a.settings)||{},s=r.home_hero_bg_image||null;return{success:!0,image_url:s,hero_image:s,public_id:r.home_hero_bg_public_id||null,enabled:r.home_hero_bg_enabled!==!1,position_x:r.home_hero_bg_position_x??50,position_y:r.home_hero_bg_position_y??50,background_size:r.home_hero_bg_size||"cover",overlay_opacity:r.home_hero_bg_overlay_opacity??.35,updated_at:r.home_hero_bg_updated_at||null}}throw e}}async updateHomeHero(e,a=null){const r=e&&typeof e=="object"?e:{image_url:e,public_id:a};try{return await this.request("/settings/home-hero",{method:"PUT",body:JSON.stringify(r)})}catch(s){if(s.status===404)return await this.request("/settings",{method:"PUT",body:JSON.stringify({home_hero_bg_image:r.image_url??null})});throw s}}async removeHomeHero(){try{return await this.request("/settings/home-hero",{method:"DELETE"})}catch(e){if(e.status===404)return await this.request("/settings",{method:"PUT",body:JSON.stringify({home_hero_bg_image:null})});throw e}}async getHotelPickupSettings(e){return this.request(`/hotels/${e}/pickup-settings`)}async updateHotelPickupSettings(e,a){return this.request(`/hotels/${e}/pickup-settings`,{method:"PUT",body:JSON.stringify({pickup_service_enabled:a})})}async addPickupLocation(e,a){return this.request(`/hotels/${e}/pickup-locations`,{method:"POST",body:JSON.stringify(a)})}async updatePickupLocation(e,a,r){return this.request(`/hotels/${e}/pickup-locations/${a}`,{method:"PUT",body:JSON.stringify(r)})}async deletePickupLocation(e,a){return this.request(`/hotels/${e}/pickup-locations/${a}`,{method:"DELETE"})}async addPickupVehicle(e,a){return this.request(`/hotels/${e}/pickup-vehicles`,{method:"POST",body:JSON.stringify(a)})}async updatePickupVehicle(e,a,r){return this.request(`/hotels/${e}/pickup-vehicles/${a}`,{method:"PUT",body:JSON.stringify(r)})}async deletePickupVehicle(e,a){return this.request(`/hotels/${e}/pickup-vehicles/${a}`,{method:"DELETE"})}async getPickups(e={}){const a=new URLSearchParams(e).toString();return this.request(`/pickups?${a}`)}async getPickupDetails(e){return this.request(`/pickups/${e}`)}async updatePickupStatus(e,a,r=""){return this.request(`/pickups/${e}/status`,{method:"PATCH",body:JSON.stringify({status:a,notes:r})})}async assignPickupDriver(e,a){return this.request(`/pickups/${e}/assign-driver`,{method:"POST",body:JSON.stringify(a)})}async getSupportTickets(e=null){const a=e?`/support/tickets?user_id=${e}`:"/support/tickets";return this.request(a)}async createSupportTicket(e){return this.request("/support/tickets",{method:"POST",body:JSON.stringify(e)})}async replySupportTicket(e,a,r=null){return this.request(`/support/tickets/${e}/reply`,{method:"POST",body:JSON.stringify({text:a,new_status:r})})}async updateTicketStatus(e,a){return this.request(`/support/tickets/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async uploadFoodItemImage(e,a,r=null){return new Promise((s,l)=>{const d=new XMLHttpRequest;d.open("POST",`${ct}/uploads/food-image`),this.token&&d.setRequestHeader("Authorization",`Bearer ${this.token}`),d.upload&&typeof r=="function"&&(d.upload.onprogress=i=>{i.lengthComputable&&r(Math.round(i.loaded/i.total*100))}),d.onload=()=>{let i={};try{i=JSON.parse(d.responseText||"{}")}catch{i={message:d.responseText||"Image upload failed."}}if(d.status>=200&&d.status<300&&i.success){s(i);return}const h=new Error(i.message||`Image upload failed with HTTP ${d.status}.`);h.status=d.status,h.data=i,l(h)},d.onerror=()=>l(new Error("Network error during food image upload.")),d.ontimeout=()=>l(new Error("Food image upload timed out. Please try again.")),d.timeout=12e4;const n=new FormData;n.append("hotel_id",a),n.append("image",e),d.send(n)})}async getMyFoodItems(){return this.request("/food/admin/my-food")}async createFoodItem(e){return this.request("/food/admin",{method:"POST",body:JSON.stringify(e)})}async updateFoodItem(e,a){return this.request(`/food/admin/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteFoodItem(e){return this.request(`/food/admin/${e}`,{method:"DELETE"})}async getMyHotelFoodOrders(){return this.request("/food/admin/orders")}async updateFoodOrderStatus(e,a){return this.request(`/food/admin/orders/${e}/status`,{method:"PATCH",body:JSON.stringify({orderStatus:a})})}async getRoomBillingSetting(){return this.request("/food/admin/room-billing")}async updateRoomBillingSetting(e,a=null){return this.request("/food/admin/room-billing",{method:"PUT",body:JSON.stringify({room_billing_enabled:e,hotel_id:a})})}async getMyFoodBanners(){return this.request("/food/admin/banners")}async createFoodBanner(e){return this.request("/food/admin/banners",{method:"POST",body:JSON.stringify(e)})}async updateFoodBanner(e,a){return this.request(`/food/admin/banners/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteFoodBanner(e){return this.request(`/food/admin/banners/${e}`,{method:"DELETE"})}async getGlobalFoodBanners(){return this.request("/food/admin/global-banners")}async createGlobalFoodBanner(e){return this.request("/food/admin/global-banners",{method:"POST",body:JSON.stringify(e)})}async updateGlobalFoodBanner(e,a){return this.request(`/food/admin/global-banners/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteGlobalFoodBanner(e){return this.request(`/food/admin/global-banners/${e}`,{method:"DELETE"})}}const k=new E1;/**
+(function(){const e=document.createElement("link").relList;if(e&&e.supports&&e.supports("modulepreload"))return;for(const s of document.querySelectorAll('link[rel="modulepreload"]'))r(s);new MutationObserver(s=>{for(const l of s)if(l.type==="childList")for(const d of l.addedNodes)d.tagName==="LINK"&&d.rel==="modulepreload"&&r(d)}).observe(document,{childList:!0,subtree:!0});function a(s){const l={};return s.integrity&&(l.integrity=s.integrity),s.referrerPolicy&&(l.referrerPolicy=s.referrerPolicy),s.crossOrigin==="use-credentials"?l.credentials="include":s.crossOrigin==="anonymous"?l.credentials="omit":l.credentials="same-origin",l}function r(s){if(s.ep)return;s.ep=!0;const l=a(s);fetch(s.href,l)}})();const gt="https://hotel-appllication.onrender.com/api",pt=gt.replace(/\/$/,"").endsWith("/api")?gt.replace(/\/$/,""):`${gt.replace(/\/$/,"")}/api`;class E1{constructor(){this.token=localStorage.getItem("hotelhub_auth_token")||null,this.currentUser=JSON.parse(localStorage.getItem("hotelhub_current_user")||"null")}setSession(e,a){this.token=e,this.currentUser=a,e?(localStorage.setItem("hotelhub_auth_token",e),localStorage.setItem("hotelhub_current_user",JSON.stringify(a))):(localStorage.removeItem("hotelhub_auth_token"),localStorage.removeItem("hotelhub_current_user"))}clearSession(){this.setSession(null,null)}async request(e,a={}){const r={"Content-Type":"application/json",...a.headers};this.token&&(r.Authorization=`Bearer ${this.token}`);try{const s=await fetch(`${pt}${e}`,{...a,headers:r}),l=await s.json().catch(()=>({}));if(!s.ok){const d=new Error(l.message||`API request failed with status ${s.status}`);throw d.status=s.status,d.data=l,d}return l}catch(s){throw a.silent||console.error(`API Error on ${e}:`,s.message),s}}async get(e,a={}){return this.request(e,{...a,method:"GET"})}async post(e,a={},r={}){return this.request(e,{...r,method:"POST",body:JSON.stringify(a)})}async put(e,a={},r={}){return this.request(e,{...r,method:"PUT",body:JSON.stringify(a)})}async patch(e,a={},r={}){return this.request(e,{...r,method:"PATCH",body:JSON.stringify(a)})}async delete(e,a={}){return this.request(e,{...a,method:"DELETE"})}async login(e,a,r=null){const s=await this.request("/auth/login",{method:"POST",body:JSON.stringify({email:e,password:a,requiredRole:r})});return this.setSession(s.token,s.user),s}async adminLogin(e,a){return this.login(e,a)}async hotelAdminLogin(e,a){return this.login(e,a)}async register(e){const a=await this.request("/auth/register",{method:"POST",body:JSON.stringify(e)});return a.token&&a.user&&a.user.status==="active"&&this.setSession(a.token,a.user),a}async adminSetup(e,a,r,s){const l=await this.request("/auth/admin/setup",{method:"POST",body:JSON.stringify({name:e,email:a,password:r,phone:s})});return this.setSession(l.token,l.user),l}async adminCreate(e){return this.request("/auth/admin/create",{method:"POST",body:JSON.stringify(e)})}async getMe(){try{const e=await this.request("/auth/me"),a=e.user||e;return this.currentUser=a,localStorage.setItem("hotelhub_current_user",JSON.stringify(a)),a}catch(e){throw this.clearSession(),e}}logout(){return this.clearSession(),this.request("/auth/logout",{method:"POST"}).catch(()=>{})}async getAdminProfile(){return this.request("/admin/profile")}async updateAdminProfile(e,a){const r=await this.request("/admin/profile",{method:"PUT",body:JSON.stringify({name:e,phone:a})});return r.user&&(this.currentUser={...this.currentUser,...r.user},localStorage.setItem("hotelhub_current_user",JSON.stringify(this.currentUser))),r}async changeAdminPassword(e,a){return this.request("/admin/change-password",{method:"PUT",body:JSON.stringify({currentPassword:e,newPassword:a})})}async getAdminUsers(){return this.request("/admin/users")}async getAdminUser(e){return this.request(`/admin/users/${e}`)}async updateAdminUserStatus(e,a){return this.request(`/admin/users/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async updateAdminUserRole(e,a,r){return this.request(`/admin/users/${e}/role`,{method:"PUT",body:JSON.stringify({role:a,permissions:r})})}async deleteAdminUser(e){return this.request(`/admin/users/${e}`,{method:"DELETE"})}async getAuditLogs(){return this.request("/admin/audit-logs")}async getHotels(e={}){const a=new URLSearchParams(e).toString();return this.request(`/hotels${a?`?${a}`:""}`)}async getAdminHotels(){return this.request("/hotels/admin")}async getOwnerHotels(){return this.request("/hotels/owner")}async getHotelById(e){return this.request(`/hotels/${e}`)}async getHotelSummary(e){return this.request(`/hotels/${e}/summary`)}async onboardHotel(e){return this.request("/hotels/onboard",{method:"POST",body:JSON.stringify(e)})}async updateHotel(e,a){return this.request(`/hotels/${e}`,{method:"PUT",body:JSON.stringify(a)})}async updateHotelStatus(e,a){return this.request(`/hotels/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async getRoomsByHotel(e){return this.request(`/rooms/hotel/${e}`)}async createRoom(e){return this.request("/rooms",{method:"POST",body:JSON.stringify(e)})}async updateRoom(e,a){return this.request(`/rooms/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteRoom(e){return this.request(`/rooms/${e}`,{method:"DELETE"})}async uploadRoomImage(e,a=null,r=null){return new Promise((s,l)=>{const d=new XMLHttpRequest;d.open("POST",`${pt}/uploads/room-image`),this.token&&d.setRequestHeader("Authorization",`Bearer ${this.token}`),d.upload&&typeof r=="function"&&(d.upload.onprogress=i=>{if(i.lengthComputable){const h=Math.round(i.loaded/i.total*100);r(h)}}),d.onload=()=>{let i={};try{i=JSON.parse(d.responseText||"{}")}catch{i={message:d.responseText||"Upload failed"}}if(d.status>=200&&d.status<300&&i.success)s(i);else{const h=new Error(i.message||`Upload failed with HTTP ${d.status}`);h.status=d.status,h.data=i,l(h)}},d.onerror=()=>{l(new Error("Network error during image upload to server."))};const n=new FormData;n.append("image",e),a&&n.append("hotel_id",a),d.send(n)})}async uploadBannerImage(e,a=null,r=null){const s=l=>new Promise((d,n)=>{const i=new XMLHttpRequest;i.open("POST",l),this.token&&i.setRequestHeader("Authorization",`Bearer ${this.token}`),i.upload&&typeof r=="function"&&(i.upload.onprogress=c=>{if(c.lengthComputable){const v=Math.round(c.loaded/c.total*100);r(v)}}),i.onload=()=>{let c={};try{c=JSON.parse(i.responseText||"{}")}catch{c={message:i.responseText||"Upload failed"}}if(i.status>=200&&i.status<300&&c.success)d(c);else{const v=new Error(c.message||`Upload failed with HTTP ${i.status}`);v.status=i.status,v.data=c,n(v)}},i.onerror=()=>{n(new Error("Network error during image upload to server."))};const h=new FormData;h.append("image",e),a&&h.append("hotel_id",a),i.send(h)});try{return await s(`${pt}/uploads/banner-image`)}catch(l){if(l.status===404)return console.warn("POST /api/uploads/banner-image not deployed yet; falling back to /api/uploads/room-image"),await s(`${pt}/uploads/room-image`);throw l}}async uploadCoverImage(e,a=null,r=null){const s=l=>new Promise((d,n)=>{const i=new XMLHttpRequest;i.open("POST",l),this.token&&i.setRequestHeader("Authorization",`Bearer ${this.token}`),i.upload&&typeof r=="function"&&(i.upload.onprogress=c=>{if(c.lengthComputable){const v=Math.round(c.loaded/c.total*100);r(v)}}),i.onload=()=>{let c={};try{c=JSON.parse(i.responseText||"{}")}catch{c={message:i.responseText||"Upload failed"}}if(i.status>=200&&i.status<300&&c.success)d(c);else{const v=new Error(c.message||`Upload failed with HTTP ${i.status}`);v.status=i.status,v.data=c,n(v)}},i.onerror=()=>{n(new Error("Network error during image upload to server."))};const h=new FormData;h.append("image",e),a&&h.append("hotel_id",a),i.send(h)});try{return await s(`${pt}/uploads/cover-image`)}catch(l){if(l.status===404)return console.warn("POST /api/uploads/cover-image not deployed yet; falling back to /api/uploads/room-image"),await s(`${pt}/uploads/room-image`);throw l}}async uploadHeroImage(e,a=null){const r=s=>new Promise((l,d)=>{const n=new XMLHttpRequest;n.open("POST",s),this.token&&n.setRequestHeader("Authorization",`Bearer ${this.token}`),n.upload&&typeof a=="function"&&(n.upload.onprogress=h=>{if(h.lengthComputable){const c=Math.round(h.loaded/h.total*100);a(c)}}),n.onload=()=>{let h={};try{h=JSON.parse(n.responseText||"{}")}catch{h={message:n.responseText||"Upload failed"}}if(n.status>=200&&n.status<300&&h.success)l(h);else{const c=new Error(h.message||`Upload failed with HTTP ${n.status}`);c.status=n.status,c.data=h,d(c)}},n.onerror=()=>{d(new Error("Network error during hero image upload to server."))};const i=new FormData;i.append("image",e),n.send(i)});try{return await r(`${pt}/uploads/hero-image`)}catch(s){if(s.status===404){console.warn("POST /api/uploads/hero-image not deployed yet; falling back to /api/uploads/room-image");const l=await r(`${pt}/uploads/room-image`),d=l.secure_url||l.url;return await this.updateHomeHero(d,l.public_id).catch(()=>{}),l}throw s}}async getRoomAvailability(e,a,r){let s=a,l=r;const d=c=>{if(!c)return null;if(typeof c=="string"&&/^\d{4}-\d{2}-\d{2}$/.test(c))return c;const v=new Date(c);if(isNaN(v.getTime()))return null;const b=v.getFullYear(),f=String(v.getMonth()+1).padStart(2,"0"),p=String(v.getDate()).padStart(2,"0");return`${b}-${f}-${p}`};if(typeof a=="number"||typeof a=="string"&&!isNaN(Number(a))&&a.length<5){const c=Number(a)||14,v=new Date;s=d(v);const b=new Date(v.getFullYear(),v.getMonth(),v.getDate()+c);l=d(b)}else s=d(a),l=d(r);const n=new URLSearchParams;s&&n.append("startDate",s),l&&n.append("endDate",l);const i=n.toString(),h=`/availability/room/${encodeURIComponent(e)}${i?`?${i}`:""}`;try{return await this.request(h,{silent:!0})}catch(c){if(c.status===404){const v=`/availability/${encodeURIComponent(e)}${i?`?${i}`:""}`;return await this.request(v)}throw c}}async blockAvailability(e,a,r){return this.request("/availability/block",{method:"POST",body:JSON.stringify({room_id:e,date:a,blocked_count:r})})}async toggleBlackoutDate(e,a,r){return this.request("/availability/block",{method:"POST",body:JSON.stringify({room_id:e,date:a,is_blocked:r})})}async createBooking(e){return this.request("/bookings/create",{method:"POST",body:JSON.stringify(e)})}async getMyBookings(){return this.request("/bookings/my")}async getOwnerBookings(){return this.request("/bookings/owner")}async getAdminBookings(){return this.request("/bookings/admin")}async getBookingById(e){return this.request(`/bookings/${e}`)}async checkInBooking(e){return this.request(`/bookings/${e}/checkin`,{method:"PUT"})}async checkInGuest(e){return this.checkInBooking(e)}async checkOutBooking(e){return this.request(`/bookings/${e}/checkout`,{method:"PUT"})}async checkOutGuest(e){return this.checkOutBooking(e)}async cancelBooking(e,a){return this.request(`/bookings/${e}/cancel`,{method:"POST",body:JSON.stringify({reason:a})})}async getAdminPayments(){return this.request("/payments/admin")}async getAdminRefunds(){return this.request("/refunds/admin")}async processRefund(e,a,r){return this.request(`/refunds/${e}/process`,{method:"PUT",body:JSON.stringify({status:a,admin_notes:r})})}async getCommissionLedger(){return this.request("/commissions/ledger")}async getOwnerEarnings(){return this.request("/commissions/owner-earnings")}async updateCommissionRate(e){return this.request("/commissions/rate",{method:"PUT",body:JSON.stringify({rate:e})})}async getReviews(e){return this.request(`/reviews/hotel/${e}`)}async submitReview(e){return this.request("/reviews",{method:"POST",body:JSON.stringify(e)})}async getSupportTickets(){return this.request("/support/tickets")}async createSupportTicket(e){return this.request("/support/tickets",{method:"POST",body:JSON.stringify(e)})}async replySupportTicket(e,a,r=null){return this.request(`/support/tickets/${e}/reply`,{method:"POST",body:JSON.stringify({text:a,new_status:r})})}async updateSupportTicketStatus(e,a){return this.request(`/support/tickets/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async updateTicketStatus(e,a){return this.updateSupportTicketStatus(e,a)}async getHotelAdminDashboard(){return this.request("/hotel-admin/dashboard")}async getHotelAdminKpis(){return this.request("/hotel-admin/dashboard")}async getHotelAdminHotel(){return this.request("/hotel-admin/hotel")}async getHotelAdminProperty(){return this.request("/hotel-admin/property")}async updateHotelAdminHotel(e){return this.request("/hotel-admin/hotel",{method:"PUT",body:JSON.stringify(e)})}async updateHotelAdminProperty(e){return this.request("/hotel-admin/property",{method:"PUT",body:JSON.stringify(e)})}async getHotelAdminRooms(){return this.request("/hotel-admin/rooms")}async createHotelAdminRoom(e){return this.request("/hotel-admin/rooms",{method:"POST",body:JSON.stringify(e)})}async updateHotelAdminRoom(e,a){return this.request(`/hotel-admin/rooms/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteHotelAdminRoom(e){return this.request(`/hotel-admin/rooms/${e}`,{method:"DELETE"})}async getHotelAdminAvailability(){return this.request("/hotel-admin/availability")}async updateHotelAdminAvailability(e){return this.request("/hotel-admin/availability",{method:"PUT",body:JSON.stringify(e)})}async getHotelAdminBookings(){return this.request("/hotel-admin/bookings")}async getHotelAdminCheckIns(){return this.request("/hotel-admin/check-ins")}async hotelAdminCheckIn(e){return this.request("/hotel-admin/check-in",{method:"POST",body:JSON.stringify({bookingId:e})})}async hotelAdminCheckOut(e){return this.request("/hotel-admin/check-out",{method:"POST",body:JSON.stringify({bookingId:e})})}async getHotelAdminEarnings(){return this.request("/hotel-admin/earnings")}async getHotelAdminSupport(){return this.request("/hotel-admin/support")}async getHotelAdminProfile(){return this.request("/hotel-admin/profile")}async updateHotelAdminProfile(e){return this.request("/hotel-admin/profile",{method:"PUT",body:JSON.stringify(e)})}async getHotelAdminBanners(){return this.request("/hotel-admin/banners")}async createHotelAdminBanner(e){return this.request("/hotel-admin/banners",{method:"POST",body:JSON.stringify(e)})}async updateHotelAdminBanner(e,a){return this.request(`/hotel-admin/banners/${e}`,{method:"PUT",body:JSON.stringify(a)})}async updateHotelAdminBannerStatus(e,a){return this.request(`/hotel-admin/banners/${e}/status`,{method:"PATCH",body:JSON.stringify({is_active:a})})}async deleteHotelAdminBanner(e){return this.request(`/hotel-admin/banners/${e}`,{method:"DELETE"})}async getOwnerKYCList(){return this.request("/owners/kyc")}async getOwnersKyc(){return this.request("/owners/kyc")}async updateOwnerKYCStatus(e,a,r=null){return this.request(`/owners/${e}/kyc`,{method:"PUT",body:JSON.stringify({status:a,reason:r})})}async updateOwnerKyc(e,a,r=null){return this.updateOwnerKYCStatus(e,a,r)}async updateOwnerKYC(e,a,r=null){return this.updateOwnerKYCStatus(e,a,r)}async getAdminKpis(){let e;try{e=await this.request("/reports/admin-kpis")}catch{try{e=await this.request("/admin/kpis")}catch{try{e=await this.request("/admin/dashboard")}catch{e={success:!0,data:{},kpis:{}}}}}const a=(e==null?void 0:e.kpis)||(e==null?void 0:e.data)||{},r=a.total_hotels??a.totalHotels??0,s=a.verified_hotels??a.verifiedHotels??0,l=a.pending_hotels??a.underReviewHotels??0,d=a.total_bookings??a.totalBookings??0,n=a.todays_bookings??a.todayBookings??0,i=a.upcoming_checkins_count??a.upcomingCheckIns??0,h=a.total_gmv??a.grossPlatformVolume??0,c=a.platform_revenue??a.netPlatformCommission??a.platformCommission??0,v=a.active_in_house_stays??a.checked_in_bookings_count??a.activeInHouseStays??0,b=a.upcoming_checkouts_count??a.upcomingCheckOuts??0,f=a.cancelled_bookings_count??a.cancelledRefunded??0;return{success:!0,data:{totalHotels:r,verifiedHotels:s,underReviewHotels:l,totalBookings:d,todayBookings:n,upcomingCheckIns:i,grossPlatformVolume:h,netPlatformCommission:c,activeInHouseStays:v,upcomingCheckOuts:b,cancelledRefunded:f,pendingKYC:a.pending_kyc_count??a.pendingKYC??0,pendingRefunds:a.pending_refunds_count??a.pendingRefunds??0},kpis:{total_hotels:r,verified_hotels:s,pending_hotels:l,total_bookings:d,todays_bookings:n,total_gmv:h,platform_revenue:c,active_in_house_stays:v,checked_in_bookings_count:v,upcoming_checkins_count:i,upcoming_checkouts_count:b,cancelled_bookings_count:f,pending_refunds_count:a.pending_refunds_count??a.pendingRefunds??0,pending_kyc_count:a.pending_kyc_count??a.pendingKYC??0}}}async getAdminKPIs(){return this.getAdminKpis()}async getOwnerKPIs(){return this.request("/reports/owner-kpis")}async getOwnerKpis(){return this.request("/reports/owner-kpis")}async getDailyReport(){return this.request("/reports/daily")}async getMonthlyReport(){return this.request("/reports/monthly")}async getSettings(){return this.request("/settings")}async updateSettings(e){return this.request("/settings",{method:"PUT",body:JSON.stringify(e)})}async getHomeHero(){try{return await this.request("/settings/home-hero")}catch(e){if(e.status===404){const a=await this.request("/settings"),r=(a==null?void 0:a.settings)||{},s=r.home_hero_bg_image||null;return{success:!0,image_url:s,hero_image:s,public_id:r.home_hero_bg_public_id||null,enabled:r.home_hero_bg_enabled!==!1,position_x:r.home_hero_bg_position_x??50,position_y:r.home_hero_bg_position_y??50,background_size:r.home_hero_bg_size||"cover",overlay_opacity:r.home_hero_bg_overlay_opacity??.35,updated_at:r.home_hero_bg_updated_at||null}}throw e}}async updateHomeHero(e,a=null){const r=e&&typeof e=="object"?e:{image_url:e,public_id:a};try{return await this.request("/settings/home-hero",{method:"PUT",body:JSON.stringify(r)})}catch(s){if(s.status===404)return await this.request("/settings",{method:"PUT",body:JSON.stringify({home_hero_bg_image:r.image_url??null})});throw s}}async removeHomeHero(){try{return await this.request("/settings/home-hero",{method:"DELETE"})}catch(e){if(e.status===404)return await this.request("/settings",{method:"PUT",body:JSON.stringify({home_hero_bg_image:null})});throw e}}async getHotelPickupSettings(e){return this.request(`/hotels/${e}/pickup-settings`)}async updateHotelPickupSettings(e,a){return this.request(`/hotels/${e}/pickup-settings`,{method:"PUT",body:JSON.stringify({pickup_service_enabled:a})})}async addPickupLocation(e,a){return this.request(`/hotels/${e}/pickup-locations`,{method:"POST",body:JSON.stringify(a)})}async updatePickupLocation(e,a,r){return this.request(`/hotels/${e}/pickup-locations/${a}`,{method:"PUT",body:JSON.stringify(r)})}async deletePickupLocation(e,a){return this.request(`/hotels/${e}/pickup-locations/${a}`,{method:"DELETE"})}async addPickupVehicle(e,a){return this.request(`/hotels/${e}/pickup-vehicles`,{method:"POST",body:JSON.stringify(a)})}async updatePickupVehicle(e,a,r){return this.request(`/hotels/${e}/pickup-vehicles/${a}`,{method:"PUT",body:JSON.stringify(r)})}async deletePickupVehicle(e,a){return this.request(`/hotels/${e}/pickup-vehicles/${a}`,{method:"DELETE"})}async getPickups(e={}){const a=new URLSearchParams(e).toString();return this.request(`/pickups?${a}`)}async getPickupDetails(e){return this.request(`/pickups/${e}`)}async updatePickupStatus(e,a,r=""){return this.request(`/pickups/${e}/status`,{method:"PATCH",body:JSON.stringify({status:a,notes:r})})}async assignPickupDriver(e,a){return this.request(`/pickups/${e}/assign-driver`,{method:"POST",body:JSON.stringify(a)})}async getSupportTickets(e=null){const a=e?`/support/tickets?user_id=${e}`:"/support/tickets";return this.request(a)}async createSupportTicket(e){return this.request("/support/tickets",{method:"POST",body:JSON.stringify(e)})}async replySupportTicket(e,a,r=null){return this.request(`/support/tickets/${e}/reply`,{method:"POST",body:JSON.stringify({text:a,new_status:r})})}async updateTicketStatus(e,a){return this.request(`/support/tickets/${e}/status`,{method:"PUT",body:JSON.stringify({status:a})})}async uploadFoodItemImage(e,a,r=null){return new Promise((s,l)=>{const d=new XMLHttpRequest;d.open("POST",`${pt}/uploads/food-image`),this.token&&d.setRequestHeader("Authorization",`Bearer ${this.token}`),d.upload&&typeof r=="function"&&(d.upload.onprogress=i=>{i.lengthComputable&&r(Math.round(i.loaded/i.total*100))}),d.onload=()=>{let i={};try{i=JSON.parse(d.responseText||"{}")}catch{i={message:d.responseText||"Image upload failed."}}if(d.status>=200&&d.status<300&&i.success){s(i);return}const h=new Error(i.message||`Image upload failed with HTTP ${d.status}.`);h.status=d.status,h.data=i,l(h)},d.onerror=()=>l(new Error("Network error during food image upload.")),d.ontimeout=()=>l(new Error("Food image upload timed out. Please try again.")),d.timeout=12e4;const n=new FormData;n.append("hotel_id",a),n.append("image",e),d.send(n)})}async getMyFoodItems(){return this.request("/food/admin/my-food")}async createFoodItem(e){return this.request("/food/admin",{method:"POST",body:JSON.stringify(e)})}async updateFoodItem(e,a){return this.request(`/food/admin/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteFoodItem(e){return this.request(`/food/admin/${e}`,{method:"DELETE"})}async getMyHotelFoodOrders(){return this.request("/food/admin/orders")}async updateFoodOrderStatus(e,a){return this.request(`/food/admin/orders/${e}/status`,{method:"PATCH",body:JSON.stringify({orderStatus:a})})}async getRoomBillingSetting(){return this.request("/food/admin/room-billing")}async updateRoomBillingSetting(e,a=null){return this.request("/food/admin/room-billing",{method:"PUT",body:JSON.stringify({room_billing_enabled:e,hotel_id:a})})}async getMyFoodBanners(){return this.request("/food/admin/banners")}async createFoodBanner(e){return this.request("/food/admin/banners",{method:"POST",body:JSON.stringify(e)})}async updateFoodBanner(e,a){return this.request(`/food/admin/banners/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteFoodBanner(e){return this.request(`/food/admin/banners/${e}`,{method:"DELETE"})}async getGlobalFoodBanners(){return this.request("/food/admin/global-banners")}async createGlobalFoodBanner(e){return this.request("/food/admin/global-banners",{method:"POST",body:JSON.stringify(e)})}async updateGlobalFoodBanner(e,a){return this.request(`/food/admin/global-banners/${e}`,{method:"PUT",body:JSON.stringify(a)})}async deleteGlobalFoodBanner(e){return this.request(`/food/admin/global-banners/${e}`,{method:"DELETE"})}}const S=new E1;/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -8,7 +8,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const I1=o=>Array.from(o.attributes).reduce((e,a)=>(e[a.name]=a.value,e),{}),D1=o=>typeof o=="string"?o:!o||!o.class?"":o.class&&typeof o.class=="string"?o.class.split(" "):o.class&&Array.isArray(o.class)?o.class:"",R1=o=>o.flatMap(D1).map(a=>a.trim()).filter(Boolean).filter((a,r,s)=>s.indexOf(a)===r).join(" "),O1=o=>o.replace(/(\w)(\w*)(_|-|\s*)/g,(e,a,r)=>a.toUpperCase()+r.toLowerCase()),xt=(o,{nameAttr:e,icons:a,attrs:r})=>{var p;const s=o.getAttribute(e);if(s==null)return;const l=O1(s),d=a[l];if(!d)return console.warn(`${o.outerHTML} icon name was not found in the provided icons object.`);const n=I1(o),[i,h,c]=d,v={...h,"data-lucide":s,...r,...n},b=R1(["lucide",`lucide-${s}`,n,r]);b&&Object.assign(v,{class:b});const f=B1([i,v,c]);return(p=o.parentNode)==null?void 0:p.replaceChild(f,o)};/**
+ */const I1=o=>Array.from(o.attributes).reduce((e,a)=>(e[a.name]=a.value,e),{}),D1=o=>typeof o=="string"?o:!o||!o.class?"":o.class&&typeof o.class=="string"?o.class.split(" "):o.class&&Array.isArray(o.class)?o.class:"",R1=o=>o.flatMap(D1).map(a=>a.trim()).filter(Boolean).filter((a,r,s)=>s.indexOf(a)===r).join(" "),F1=o=>o.replace(/(\w)(\w*)(_|-|\s*)/g,(e,a,r)=>a.toUpperCase()+r.toLowerCase()),xt=(o,{nameAttr:e,icons:a,attrs:r})=>{var p;const s=o.getAttribute(e);if(s==null)return;const l=F1(s),d=a[l];if(!d)return console.warn(`${o.outerHTML} icon name was not found in the provided icons object.`);const n=I1(o),[i,h,c]=d,v={...h,"data-lucide":s,...r,...n},b=R1(["lucide",`lucide-${s}`,n,r]);b&&Object.assign(v,{class:b});const f=B1([i,v,c]);return(p=o.parentNode)==null?void 0:p.replaceChild(f,o)};/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -18,7 +18,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F1=["svg",t,[["path",{d:"M3.5 13h6"}],["path",{d:"m2 16 4.5-9 4.5 9"}],["path",{d:"M18 7v9"}],["path",{d:"m14 12 4 4 4-4"}]]];/**
+ */const O1=["svg",t,[["path",{d:"M3.5 13h6"}],["path",{d:"m2 16 4.5-9 4.5 9"}],["path",{d:"M18 7v9"}],["path",{d:"m14 12 4 4 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -213,22 +213,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ho=["svg",t,[["rect",{width:"14",height:"6",x:"5",y:"15",rx:"2"}],["rect",{width:"10",height:"6",x:"7",y:"3",rx:"2"}],["path",{d:"M2 21h20"}],["path",{d:"M2 3h20"}]]];/**
+ */const Co=["svg",t,[["rect",{width:"14",height:"6",x:"5",y:"15",rx:"2"}],["rect",{width:"10",height:"6",x:"7",y:"3",rx:"2"}],["path",{d:"M2 21h20"}],["path",{d:"M2 3h20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Co=["svg",t,[["path",{d:"M10 10H6"}],["path",{d:"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"}],["path",{d:"M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14"}],["path",{d:"M8 8v4"}],["path",{d:"M9 18h6"}],["circle",{cx:"17",cy:"18",r:"2"}],["circle",{cx:"7",cy:"18",r:"2"}]]];/**
+ */const Ho=["svg",t,[["path",{d:"M10 10H6"}],["path",{d:"M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"}],["path",{d:"M19 18h2a1 1 0 0 0 1-1v-3.28a1 1 0 0 0-.684-.948l-1.923-.641a1 1 0 0 1-.578-.502l-1.539-3.076A1 1 0 0 0 16.382 8H14"}],["path",{d:"M8 8v4"}],["path",{d:"M9 18h6"}],["circle",{cx:"17",cy:"18",r:"2"}],["circle",{cx:"7",cy:"18",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lo=["svg",t,[["path",{d:"M17.5 12c0 4.4-3.6 8-8 8A4.5 4.5 0 0 1 5 15.5c0-6 8-4 8-8.5a3 3 0 1 0-6 0c0 3 2.5 8.5 12 13"}],["path",{d:"M16 12h3"}]]];/**
+ */const Ao=["svg",t,[["path",{d:"M17.5 12c0 4.4-3.6 8-8 8A4.5 4.5 0 0 1 5 15.5c0-6 8-4 8-8.5a3 3 0 1 0-6 0c0 3 2.5 8.5 12 13"}],["path",{d:"M16 12h3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ao=["svg",t,[["path",{d:"M10 17c-5-3-7-7-7-9a2 2 0 0 1 4 0c0 2.5-5 2.5-5 6 0 1.7 1.3 3 3 3 2.8 0 5-2.2 5-5"}],["path",{d:"M22 17c-5-3-7-7-7-9a2 2 0 0 1 4 0c0 2.5-5 2.5-5 6 0 1.7 1.3 3 3 3 2.8 0 5-2.2 5-5"}]]];/**
+ */const Lo=["svg",t,[["path",{d:"M10 17c-5-3-7-7-7-9a2 2 0 0 1 4 0c0 2.5-5 2.5-5 6 0 1.7 1.3 3 3 3 2.8 0 5-2.2 5-5"}],["path",{d:"M22 17c-5-3-7-7-7-9a2 2 0 0 1 4 0c0 2.5-5 2.5-5 6 0 1.7 1.3 3 3 3 2.8 0 5-2.2 5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -293,12 +293,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oo=["svg",t,[["path",{d:"M3 3v18h18"}],["path",{d:"M7 12v5h12V8l-5 5-4-4Z"}]]];/**
+ */const Fo=["svg",t,[["path",{d:"M3 3v18h18"}],["path",{d:"M7 12v5h12V8l-5 5-4-4Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fo=["svg",t,[["path",{d:"M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"}],["path",{d:"M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
+ */const Oo=["svg",t,[["path",{d:"M19 9V6a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v3"}],["path",{d:"M3 16a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v2H7v-2a2 2 0 0 0-4 0Z"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -353,7 +353,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ht=["svg",t,[["path",{d:"m3 16 4 4 4-4"}],["path",{d:"M7 20V4"}],["path",{d:"M20 8h-5"}],["path",{d:"M15 10V6.5a2.5 2.5 0 0 1 5 0V10"}],["path",{d:"M15 14h5l-5 6h5"}]]];/**
+ */const Ct=["svg",t,[["path",{d:"m3 16 4 4 4-4"}],["path",{d:"M7 20V4"}],["path",{d:"M20 8h-5"}],["path",{d:"M15 10V6.5a2.5 2.5 0 0 1 5 0V10"}],["path",{d:"M15 14h5l-5 6h5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -393,12 +393,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ct=["svg",t,[["path",{d:"m3 16 4 4 4-4"}],["path",{d:"M7 20V4"}],["path",{d:"M11 4h10"}],["path",{d:"M11 8h7"}],["path",{d:"M11 12h4"}]]];/**
+ */const Ht=["svg",t,[["path",{d:"m3 16 4 4 4-4"}],["path",{d:"M7 20V4"}],["path",{d:"M11 4h10"}],["path",{d:"M11 8h7"}],["path",{d:"M11 12h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lt=["svg",t,[["path",{d:"m3 16 4 4 4-4"}],["path",{d:"M7 4v16"}],["path",{d:"M15 4h5l-5 6h5"}],["path",{d:"M15 20v-3.5a2.5 2.5 0 0 1 5 0V20"}],["path",{d:"M20 18h-5"}]]];/**
+ */const At=["svg",t,[["path",{d:"m3 16 4 4 4-4"}],["path",{d:"M7 4v16"}],["path",{d:"M15 4h5l-5 6h5"}],["path",{d:"M15 20v-3.5a2.5 2.5 0 0 1 5 0V20"}],["path",{d:"M20 18h-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -458,7 +458,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const At=["svg",t,[["path",{d:"m3 8 4-4 4 4"}],["path",{d:"M7 4v16"}],["path",{d:"M20 8h-5"}],["path",{d:"M15 10V6.5a2.5 2.5 0 0 1 5 0V10"}],["path",{d:"M15 14h5l-5 6h5"}]]];/**
+ */const Lt=["svg",t,[["path",{d:"m3 8 4-4 4 4"}],["path",{d:"M7 4v16"}],["path",{d:"M20 8h-5"}],["path",{d:"M15 10V6.5a2.5 2.5 0 0 1 5 0V10"}],["path",{d:"M15 14h5l-5 6h5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -513,22 +513,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hi=["svg",t,[["path",{d:"m4 6 3-3 3 3"}],["path",{d:"M7 17V3"}],["path",{d:"m14 6 3-3 3 3"}],["path",{d:"M17 17V3"}],["path",{d:"M4 21h16"}]]];/**
+ */const Ci=["svg",t,[["path",{d:"m4 6 3-3 3 3"}],["path",{d:"M7 17V3"}],["path",{d:"m14 6 3-3 3 3"}],["path",{d:"M17 17V3"}],["path",{d:"M4 21h16"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ci=["svg",t,[["path",{d:"M12 6v12"}],["path",{d:"M17.196 9 6.804 15"}],["path",{d:"m6.804 9 10.392 6"}]]];/**
+ */const Hi=["svg",t,[["path",{d:"M12 6v12"}],["path",{d:"M17.196 9 6.804 15"}],["path",{d:"m6.804 9 10.392 6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Li=["svg",t,[["circle",{cx:"12",cy:"12",r:"4"}],["path",{d:"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]]];/**
+ */const Ai=["svg",t,[["circle",{cx:"12",cy:"12",r:"4"}],["path",{d:"M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ai=["svg",t,[["circle",{cx:"12",cy:"12",r:"1"}],["path",{d:"M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"}],["path",{d:"M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"}]]];/**
+ */const Li=["svg",t,[["circle",{cx:"12",cy:"12",r:"1"}],["path",{d:"M20.2 20.2c2.04-2.03.02-7.36-4.5-11.9-4.54-4.52-9.87-6.54-11.9-4.5-2.04 2.03-.02 7.36 4.5 11.9 4.54 4.52 9.87 6.54 11.9 4.5Z"}],["path",{d:"M15.7 15.7c4.52-4.54 6.54-9.87 4.5-11.9-2.03-2.04-7.36-.02-11.9 4.5-4.52 4.54-6.54 9.87-4.5 11.9 2.03 2.04 7.36.02 11.9-4.5Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -603,12 +603,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["line",{x1:"12",x2:"12",y1:"16",y2:"12"}],["line",{x1:"12",x2:"12.01",y1:"8",y2:"8"}]]];/**
+ */const Fi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["line",{x1:"12",x2:"12",y1:"16",y2:"12"}],["line",{x1:"12",x2:"12.01",y1:"8",y2:"8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["path",{d:"m9 8 3 3v7"}],["path",{d:"m12 11 3-3"}],["path",{d:"M9 12h6"}],["path",{d:"M9 16h6"}]]];/**
+ */const Oi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["path",{d:"m9 8 3 3v7"}],["path",{d:"m12 11 3-3"}],["path",{d:"M9 12h6"}],["path",{d:"M9 16h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -793,22 +793,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H2=["svg",t,[["path",{d:"M17 11h1a3 3 0 0 1 0 6h-1"}],["path",{d:"M9 12v6"}],["path",{d:"M13 12v6"}],["path",{d:"M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"}],["path",{d:"M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"}]]];/**
+ */const C2=["svg",t,[["path",{d:"M17 11h1a3 3 0 0 1 0 6h-1"}],["path",{d:"M9 12v6"}],["path",{d:"M13 12v6"}],["path",{d:"M14 7.5c-1 0-1.44.5-3 .5s-2-.5-3-.5-1.72.5-2.5.5a2.5 2.5 0 0 1 0-5c.78 0 1.57.5 2.5.5S9.44 2 11 2s2 1.5 3 1.5 1.72-.5 2.5-.5a2.5 2.5 0 0 1 0 5c-.78 0-1.5-.5-2.5-.5Z"}],["path",{d:"M5 8v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C2=["svg",t,[["path",{d:"M19.4 14.9C20.2 16.4 21 17 21 17H3s3-2 3-9c0-3.3 2.7-6 6-6 .7 0 1.3.1 1.9.3"}],["path",{d:"M10.3 21a1.94 1.94 0 0 0 3.4 0"}],["circle",{cx:"18",cy:"8",r:"3"}]]];/**
+ */const H2=["svg",t,[["path",{d:"M19.4 14.9C20.2 16.4 21 17 21 17H3s3-2 3-9c0-3.3 2.7-6 6-6 .7 0 1.3.1 1.9.3"}],["path",{d:"M10.3 21a1.94 1.94 0 0 0 3.4 0"}],["circle",{cx:"18",cy:"8",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L2=["svg",t,[["path",{d:"M18.8 4A6.3 8.7 0 0 1 20 9"}],["path",{d:"M9 9h.01"}],["circle",{cx:"9",cy:"9",r:"7"}],["rect",{width:"10",height:"6",x:"4",y:"16",rx:"2"}],["path",{d:"M14 19c3 0 4.6-1.6 4.6-1.6"}],["circle",{cx:"20",cy:"16",r:"2"}]]];/**
+ */const A2=["svg",t,[["path",{d:"M18.8 4A6.3 8.7 0 0 1 20 9"}],["path",{d:"M9 9h.01"}],["circle",{cx:"9",cy:"9",r:"7"}],["rect",{width:"10",height:"6",x:"4",y:"16",rx:"2"}],["path",{d:"M14 19c3 0 4.6-1.6 4.6-1.6"}],["circle",{cx:"20",cy:"16",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A2=["svg",t,[["path",{d:"M18.4 12c.8 3.8 2.6 5 2.6 5H3s3-2 3-9c0-3.3 2.7-6 6-6 1.8 0 3.4.8 4.5 2"}],["path",{d:"M10.3 21a1.94 1.94 0 0 0 3.4 0"}],["path",{d:"M15 8h6"}]]];/**
+ */const L2=["svg",t,[["path",{d:"M18.4 12c.8 3.8 2.6 5 2.6 5H3s3-2 3-9c0-3.3 2.7-6 6-6 1.8 0 3.4.8 4.5 2"}],["path",{d:"M10.3 21a1.94 1.94 0 0 0 3.4 0"}],["path",{d:"M15 8h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -883,12 +883,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O2=["svg",t,[["circle",{cx:"9",cy:"9",r:"7"}],["circle",{cx:"15",cy:"15",r:"7"}]]];/**
+ */const F2=["svg",t,[["circle",{cx:"9",cy:"9",r:"7"}],["circle",{cx:"15",cy:"15",r:"7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F2=["svg",t,[["path",{d:"M3 3h18"}],["path",{d:"M20 7H8"}],["path",{d:"M20 11H8"}],["path",{d:"M10 19h10"}],["path",{d:"M8 15h12"}],["path",{d:"M4 3v14"}],["circle",{cx:"4",cy:"19",r:"2"}]]];/**
+ */const O2=["svg",t,[["path",{d:"M3 3h18"}],["path",{d:"M20 7H8"}],["path",{d:"M20 11H8"}],["path",{d:"M10 19h10"}],["path",{d:"M8 15h12"}],["path",{d:"M4 3v14"}],["circle",{cx:"4",cy:"19",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1078,22 +1078,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hs=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}]]];/**
+ */const Cs=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cs=["svg",t,[["path",{d:"M4 9V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"}],["path",{d:"M8 8v1"}],["path",{d:"M12 8v1"}],["path",{d:"M16 8v1"}],["rect",{width:"20",height:"12",x:"2",y:"9",rx:"2"}],["circle",{cx:"8",cy:"15",r:"2"}],["circle",{cx:"16",cy:"15",r:"2"}]]];/**
+ */const Hs=["svg",t,[["path",{d:"M4 9V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"}],["path",{d:"M8 8v1"}],["path",{d:"M12 8v1"}],["path",{d:"M16 8v1"}],["rect",{width:"20",height:"12",x:"2",y:"9",rx:"2"}],["circle",{cx:"8",cy:"15",r:"2"}],["circle",{cx:"16",cy:"15",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ls=["svg",t,[["path",{d:"M12 6V2H8"}],["path",{d:"m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z"}],["path",{d:"M2 12h2"}],["path",{d:"M9 11v2"}],["path",{d:"M15 11v2"}],["path",{d:"M20 12h2"}]]];/**
+ */const As=["svg",t,[["path",{d:"M12 6V2H8"}],["path",{d:"m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z"}],["path",{d:"M2 12h2"}],["path",{d:"M9 11v2"}],["path",{d:"M15 11v2"}],["path",{d:"M20 12h2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const As=["svg",t,[["path",{d:"M13.67 8H18a2 2 0 0 1 2 2v4.33"}],["path",{d:"M2 14h2"}],["path",{d:"M20 14h2"}],["path",{d:"M22 22 2 2"}],["path",{d:"M8 8H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 1.414-.586"}],["path",{d:"M9 13v2"}],["path",{d:"M9.67 4H12v2.33"}]]];/**
+ */const Ls=["svg",t,[["path",{d:"M13.67 8H18a2 2 0 0 1 2 2v4.33"}],["path",{d:"M2 14h2"}],["path",{d:"M20 14h2"}],["path",{d:"M22 22 2 2"}],["path",{d:"M8 8H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 1.414-.586"}],["path",{d:"M9 13v2"}],["path",{d:"M9.67 4H12v2.33"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1163,12 +1163,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Os=["svg",t,[["rect",{x:"8",y:"8",width:"8",height:"8",rx:"2"}],["path",{d:"M4 10a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2"}],["path",{d:"M14 20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2"}]]];/**
+ */const Fs=["svg",t,[["rect",{x:"8",y:"8",width:"8",height:"8",rx:"2"}],["path",{d:"M4 10a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2"}],["path",{d:"M14 20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fs=["svg",t,[["path",{d:"m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"}],["path",{d:"M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"}]]];/**
+ */const Os=["svg",t,[["path",{d:"m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"}],["path",{d:"M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1353,7 +1353,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hd=["svg",t,[["path",{d:"M10.5 5H19a2 2 0 0 1 2 2v8.5"}],["path",{d:"M17 11h-.5"}],["path",{d:"M19 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2"}],["path",{d:"m2 2 20 20"}],["path",{d:"M7 11h4"}],["path",{d:"M7 15h2.5"}]]];/**
+ */const Cd=["svg",t,[["path",{d:"M10.5 5H19a2 2 0 0 1 2 2v8.5"}],["path",{d:"M17 11h-.5"}],["path",{d:"M19 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2"}],["path",{d:"m2 2 20 20"}],["path",{d:"M7 11h4"}],["path",{d:"M7 15h2.5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1363,17 +1363,17 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cd=["svg",t,[["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
+ */const Hd=["svg",t,[["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ld=["svg",t,[["path",{d:"M10 2h4"}],["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
+ */const Ad=["svg",t,[["path",{d:"M10 2h4"}],["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ad=["svg",t,[["path",{d:"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"}],["circle",{cx:"7",cy:"17",r:"2"}],["path",{d:"M9 17h6"}],["circle",{cx:"17",cy:"17",r:"2"}]]];/**
+ */const Ld=["svg",t,[["path",{d:"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"}],["circle",{cx:"7",cy:"17",r:"2"}],["path",{d:"M9 17h6"}],["circle",{cx:"17",cy:"17",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1438,12 +1438,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Od=["svg",t,[["path",{d:"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"}],["path",{d:"M6 17h12"}]]];/**
+ */const Fd=["svg",t,[["path",{d:"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"}],["path",{d:"M6 17h12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fd=["svg",t,[["path",{d:"M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"}],["path",{d:"M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"}]]];/**
+ */const Od=["svg",t,[["path",{d:"M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"}],["path",{d:"M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1553,12 +1553,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ot=["svg",t,[["path",{d:"M2 12a10 10 0 1 1 10 10"}],["path",{d:"m2 22 10-10"}],["path",{d:"M8 22H2v-6"}]]];/**
+ */const Ft=["svg",t,[["path",{d:"M2 12a10 10 0 1 1 10 10"}],["path",{d:"m2 22 10-10"}],["path",{d:"M8 22H2v-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ft=["svg",t,[["path",{d:"M12 22a10 10 0 1 1 10-10"}],["path",{d:"M22 22 12 12"}],["path",{d:"M22 16v6h-6"}]]];/**
+ */const Ot=["svg",t,[["path",{d:"M12 22a10 10 0 1 1 10-10"}],["path",{d:"M22 22 12 12"}],["path",{d:"M22 16v6h-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1793,22 +1793,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hr=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"M9 14h6"}],["path",{d:"M12 17v-6"}]]];/**
+ */const Cr=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"M9 14h6"}],["path",{d:"M12 17v-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cr=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"M9 12v-1h6v1"}],["path",{d:"M11 17h2"}],["path",{d:"M12 11v6"}]]];/**
+ */const Hr=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"M9 12v-1h6v1"}],["path",{d:"M11 17h2"}],["path",{d:"M12 11v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lr=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"m15 11-6 6"}],["path",{d:"m9 11 6 6"}]]];/**
+ */const Ar=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}],["path",{d:"m15 11-6 6"}],["path",{d:"m9 11 6 6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ar=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}]]];/**
+ */const Lr=["svg",t,[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1873,12 +1873,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Or=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["polyline",{points:"12 6 12 12 16 14"}]]];/**
+ */const Fr=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["polyline",{points:"12 6 12 12 16 14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fr=["svg",t,[["circle",{cx:"12",cy:"17",r:"3"}],["path",{d:"M4.2 15.1A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.2"}],["path",{d:"m15.7 18.4-.9-.3"}],["path",{d:"m9.2 15.9-.9-.3"}],["path",{d:"m10.6 20.7.3-.9"}],["path",{d:"m13.1 14.2.3-.9"}],["path",{d:"m13.6 20.7-.4-1"}],["path",{d:"m10.8 14.3-.4-1"}],["path",{d:"m8.3 18.6 1-.4"}],["path",{d:"m14.7 15.8 1-.4"}]]];/**
+ */const Or=["svg",t,[["circle",{cx:"12",cy:"17",r:"3"}],["path",{d:"M4.2 15.1A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.2"}],["path",{d:"m15.7 18.4-.9-.3"}],["path",{d:"m9.2 15.9-.9-.3"}],["path",{d:"m10.6 20.7.3-.9"}],["path",{d:"m13.1 14.2.3-.9"}],["path",{d:"m13.6 20.7-.4-1"}],["path",{d:"m10.8 14.3-.4-1"}],["path",{d:"m8.3 18.6 1-.4"}],["path",{d:"m14.7 15.8 1-.4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2088,22 +2088,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hn=["svg",t,[["path",{d:"M2 12h20"}],["path",{d:"M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"}],["path",{d:"m4 8 16-4"}],["path",{d:"m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"}]]];/**
+ */const Cn=["svg",t,[["path",{d:"M2 12h20"}],["path",{d:"M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"}],["path",{d:"m4 8 16-4"}],["path",{d:"m8.86 6.78-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cn=["svg",t,[["path",{d:"m12 15 2 2 4-4"}],["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]]];/**
+ */const Hn=["svg",t,[["path",{d:"m12 15 2 2 4-4"}],["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ln=["svg",t,[["line",{x1:"12",x2:"18",y1:"15",y2:"15"}],["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]]];/**
+ */const An=["svg",t,[["line",{x1:"12",x2:"18",y1:"15",y2:"15"}],["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const An=["svg",t,[["line",{x1:"15",x2:"15",y1:"12",y2:"18"}],["line",{x1:"12",x2:"18",y1:"15",y2:"15"}],["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]]];/**
+ */const Ln=["svg",t,[["line",{x1:"15",x2:"15",y1:"12",y2:"18"}],["line",{x1:"12",x2:"18",y1:"15",y2:"15"}],["rect",{width:"14",height:"14",x:"8",y:"8",rx:"2",ry:"2"}],["path",{d:"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2168,12 +2168,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const On=["svg",t,[["polyline",{points:"15 14 20 9 15 4"}],["path",{d:"M4 20v-7a4 4 0 0 1 4-4h12"}]]];/**
+ */const Fn=["svg",t,[["polyline",{points:"15 14 20 9 15 4"}],["path",{d:"M4 20v-7a4 4 0 0 1 4-4h12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fn=["svg",t,[["rect",{width:"16",height:"16",x:"4",y:"4",rx:"2"}],["rect",{width:"6",height:"6",x:"9",y:"9",rx:"1"}],["path",{d:"M15 2v2"}],["path",{d:"M15 20v2"}],["path",{d:"M2 15h2"}],["path",{d:"M2 9h2"}],["path",{d:"M20 15h2"}],["path",{d:"M20 9h2"}],["path",{d:"M9 2v2"}],["path",{d:"M9 20v2"}]]];/**
+ */const On=["svg",t,[["rect",{width:"16",height:"16",x:"4",y:"4",rx:"2"}],["rect",{width:"6",height:"6",x:"9",y:"9",rx:"1"}],["path",{d:"M15 2v2"}],["path",{d:"M15 20v2"}],["path",{d:"M2 15h2"}],["path",{d:"M2 9h2"}],["path",{d:"M20 15h2"}],["path",{d:"M20 9h2"}],["path",{d:"M9 2v2"}],["path",{d:"M9 20v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2363,22 +2363,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hl=["svg",t,[["path",{d:"M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5"}],["path",{d:"M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5"}],["path",{d:"M8 14v.5"}],["path",{d:"M16 14v.5"}],["path",{d:"M11.25 16.25h1.5L12 17l-.75-.75Z"}],["path",{d:"M4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444c0-1.061-.162-2.2-.493-3.309m-9.243-6.082A8.801 8.801 0 0 1 12 5c.78 0 1.5.108 2.161.306"}]]];/**
+ */const Cl=["svg",t,[["path",{d:"M10 5.172C10 3.782 8.423 2.679 6.5 3c-2.823.47-4.113 6.006-4 7 .08.703 1.725 1.722 3.656 1 1.261-.472 1.96-1.45 2.344-2.5"}],["path",{d:"M14.267 5.172c0-1.39 1.577-2.493 3.5-2.172 2.823.47 4.113 6.006 4 7-.08.703-1.725 1.722-3.656 1-1.261-.472-1.855-1.45-2.239-2.5"}],["path",{d:"M8 14v.5"}],["path",{d:"M16 14v.5"}],["path",{d:"M11.25 16.25h1.5L12 17l-.75-.75Z"}],["path",{d:"M4.42 11.247A13.152 13.152 0 0 0 4 14.556C4 18.728 7.582 21 12 21s8-2.272 8-6.444c0-1.061-.162-2.2-.493-3.309m-9.243-6.082A8.801 8.801 0 0 1 12 5c.78 0 1.5.108 2.161.306"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cl=["svg",t,[["line",{x1:"12",x2:"12",y1:"2",y2:"22"}],["path",{d:"M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"}]]];/**
+ */const Hl=["svg",t,[["line",{x1:"12",x2:"12",y1:"2",y2:"22"}],["path",{d:"M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ll=["svg",t,[["path",{d:"M20.5 10a2.5 2.5 0 0 1-2.4-3H18a2.95 2.95 0 0 1-2.6-4.4 10 10 0 1 0 6.3 7.1c-.3.2-.8.3-1.2.3"}],["circle",{cx:"12",cy:"12",r:"3"}]]];/**
+ */const Al=["svg",t,[["path",{d:"M20.5 10a2.5 2.5 0 0 1-2.4-3H18a2.95 2.95 0 0 1-2.6-4.4 10 10 0 1 0 6.3 7.1c-.3.2-.8.3-1.2.3"}],["circle",{cx:"12",cy:"12",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Al=["svg",t,[["path",{d:"M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"}],["path",{d:"M2 20h20"}],["path",{d:"M14 12v.01"}]]];/**
+ */const Ll=["svg",t,[["path",{d:"M18 20V6a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v14"}],["path",{d:"M2 20h20"}],["path",{d:"M14 12v.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2443,12 +2443,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ol=["svg",t,[["path",{d:"M6 18.5a3.5 3.5 0 1 0 7 0c0-1.57.92-2.52 2.04-3.46"}],["path",{d:"M6 8.5c0-.75.13-1.47.36-2.14"}],["path",{d:"M8.8 3.15A6.5 6.5 0 0 1 19 8.5c0 1.63-.44 2.81-1.09 3.76"}],["path",{d:"M12.5 6A2.5 2.5 0 0 1 15 8.5M10 13a2 2 0 0 0 1.82-1.18"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const Fl=["svg",t,[["path",{d:"M6 18.5a3.5 3.5 0 1 0 7 0c0-1.57.92-2.52 2.04-3.46"}],["path",{d:"M6 8.5c0-.75.13-1.47.36-2.14"}],["path",{d:"M8.8 3.15A6.5 6.5 0 0 1 19 8.5c0 1.63-.44 2.81-1.09 3.76"}],["path",{d:"M12.5 6A2.5 2.5 0 0 1 15 8.5M10 13a2 2 0 0 0 1.82-1.18"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fl=["svg",t,[["path",{d:"M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"}],["path",{d:"M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"}]]];/**
+ */const Ol=["svg",t,[["path",{d:"M6 8.5a6.5 6.5 0 1 1 13 0c0 6-6 6-6 10a3.5 3.5 0 1 1-7 0"}],["path",{d:"M15 8.5a2.5 2.5 0 0 0-5 0v1a2 2 0 1 1 0 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2483,12 +2483,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const He=["svg",t,[["circle",{cx:"12",cy:"12",r:"1"}],["circle",{cx:"12",cy:"5",r:"1"}],["circle",{cx:"12",cy:"19",r:"1"}]]];/**
+ */const Ce=["svg",t,[["circle",{cx:"12",cy:"12",r:"1"}],["circle",{cx:"12",cy:"5",r:"1"}],["circle",{cx:"12",cy:"19",r:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ce=["svg",t,[["circle",{cx:"12",cy:"12",r:"1"}],["circle",{cx:"19",cy:"12",r:"1"}],["circle",{cx:"5",cy:"12",r:"1"}]]];/**
+ */const He=["svg",t,[["circle",{cx:"12",cy:"12",r:"1"}],["circle",{cx:"19",cy:"12",r:"1"}],["circle",{cx:"5",cy:"12",r:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2588,7 +2588,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Le=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"m8 18 4-4"}],["path",{d:"M8 10v8h8"}]]];/**
+ */const Ae=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"m8 18 4-4"}],["path",{d:"M8 10v8h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2643,7 +2643,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ae=["svg",t,[["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"m3.2 12.9-.9-.4"}],["path",{d:"m3.2 15.1-.9.4"}],["path",{d:"M4.677 21.5a2 2 0 0 0 1.313.5H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2.5"}],["path",{d:"m4.9 11.2-.4-.9"}],["path",{d:"m4.9 16.8-.4.9"}],["path",{d:"m7.5 10.3-.4.9"}],["path",{d:"m7.5 17.7-.4-.9"}],["path",{d:"m9.7 12.5-.9.4"}],["path",{d:"m9.7 15.5-.9-.4"}],["circle",{cx:"6",cy:"14",r:"3"}]]];/**
+ */const Le=["svg",t,[["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"m3.2 12.9-.9-.4"}],["path",{d:"m3.2 15.1-.9.4"}],["path",{d:"M4.677 21.5a2 2 0 0 0 1.313.5H18a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2.5"}],["path",{d:"m4.9 11.2-.4-.9"}],["path",{d:"m4.9 16.8-.4.9"}],["path",{d:"m7.5 10.3-.4.9"}],["path",{d:"m7.5 17.7-.4-.9"}],["path",{d:"m9.7 12.5-.9.4"}],["path",{d:"m9.7 15.5-.9-.4"}],["circle",{cx:"6",cy:"14",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2658,22 +2658,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H0=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M12 18v-6"}],["path",{d:"m9 15 3 3 3-3"}]]];/**
+ */const C0=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M12 18v-6"}],["path",{d:"m9 15 3 3 3-3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M10.29 10.7a2.43 2.43 0 0 0-2.66-.52c-.29.12-.56.3-.78.53l-.35.34-.35-.34a2.43 2.43 0 0 0-2.65-.53c-.3.12-.56.3-.79.53-.95.94-1 2.53.2 3.74L6.5 18l3.6-3.55c1.2-1.21 1.14-2.8.19-3.74Z"}]]];/**
+ */const H0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v2"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M10.29 10.7a2.43 2.43 0 0 0-2.66-.52c-.29.12-.56.3-.78.53l-.35.34-.35-.34a2.43 2.43 0 0 0-2.65-.53c-.3.12-.56.3-.79.53-.95.94-1 2.53.2 3.74L6.5 18l3.6-3.55c1.2-1.21 1.14-2.8.19-3.74Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L0=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["circle",{cx:"10",cy:"12",r:"2"}],["path",{d:"m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"}]]];/**
+ */const A0=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["circle",{cx:"10",cy:"12",r:"2"}],["path",{d:"m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M2 15h10"}],["path",{d:"m9 18 3-3-3-3"}]]];/**
+ */const L0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M2 15h10"}],["path",{d:"m9 18 3-3-3-3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2748,12 +2748,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M3 15h6"}],["path",{d:"M6 12v6"}]]];/**
+ */const F0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M3 15h6"}],["path",{d:"M6 12v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F0=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M9 15h6"}],["path",{d:"M12 18v-6"}]]];/**
+ */const O0=["svg",t,[["path",{d:"M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M9 15h6"}],["path",{d:"M12 18v-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2938,22 +2938,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hc=["svg",t,[["path",{d:"M16 16v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4"}],["path",{d:"M7 2h11v4c0 2-2 2-2 4v1"}],["line",{x1:"11",x2:"18",y1:"6",y2:"6"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const Cc=["svg",t,[["path",{d:"M16 16v4a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4"}],["path",{d:"M7 2h11v4c0 2-2 2-2 4v1"}],["line",{x1:"11",x2:"18",y1:"6",y2:"6"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cc=["svg",t,[["path",{d:"M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"}],["line",{x1:"6",x2:"18",y1:"6",y2:"6"}],["line",{x1:"12",x2:"12",y1:"12",y2:"12"}]]];/**
+ */const Hc=["svg",t,[["path",{d:"M18 6c0 2-2 2-2 4v10a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2V10c0-2-2-2-2-4V2h12z"}],["line",{x1:"6",x2:"18",y1:"6",y2:"6"}],["line",{x1:"12",x2:"12",y1:"12",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lc=["svg",t,[["path",{d:"M10 10 4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-1.272-2.542"}],["path",{d:"M10 2v2.343"}],["path",{d:"M14 2v6.343"}],["path",{d:"M8.5 2h7"}],["path",{d:"M7 16h9"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const Ac=["svg",t,[["path",{d:"M10 10 4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-1.272-2.542"}],["path",{d:"M10 2v2.343"}],["path",{d:"M14 2v6.343"}],["path",{d:"M8.5 2h7"}],["path",{d:"M7 16h9"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ac=["svg",t,[["path",{d:"M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"}],["path",{d:"M8.5 2h7"}],["path",{d:"M7 16h10"}]]];/**
+ */const Lc=["svg",t,[["path",{d:"M10 2v7.527a2 2 0 0 1-.211.896L4.72 20.55a1 1 0 0 0 .9 1.45h12.76a1 1 0 0 0 .9-1.45l-5.069-10.127A2 2 0 0 1 14 9.527V2"}],["path",{d:"M8.5 2h7"}],["path",{d:"M7 16h10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3018,12 +3018,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oc=["svg",t,[["circle",{cx:"16",cy:"16",r:"6"}],["path",{d:"M7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2"}],["path",{d:"M16 14v2l1 1"}]]];/**
+ */const Fc=["svg",t,[["circle",{cx:"16",cy:"16",r:"6"}],["path",{d:"M7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2"}],["path",{d:"M16 14v2l1 1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fc=["svg",t,[["path",{d:"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}],["path",{d:"M2 10h20"}]]];/**
+ */const Oc=["svg",t,[["path",{d:"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}],["path",{d:"M2 10h20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3218,22 +3218,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hp=["svg",t,[["path",{d:"M3 2h18"}],["rect",{width:"18",height:"12",x:"3",y:"6",rx:"2"}],["path",{d:"M3 22h18"}]]];/**
+ */const Cp=["svg",t,[["path",{d:"M3 2h18"}],["rect",{width:"18",height:"12",x:"3",y:"6",rx:"2"}],["path",{d:"M3 22h18"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cp=["svg",t,[["line",{x1:"6",x2:"10",y1:"11",y2:"11"}],["line",{x1:"8",x2:"8",y1:"9",y2:"13"}],["line",{x1:"15",x2:"15.01",y1:"12",y2:"12"}],["line",{x1:"18",x2:"18.01",y1:"10",y2:"10"}],["path",{d:"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"}]]];/**
+ */const Hp=["svg",t,[["line",{x1:"6",x2:"10",y1:"11",y2:"11"}],["line",{x1:"8",x2:"8",y1:"9",y2:"13"}],["line",{x1:"15",x2:"15.01",y1:"12",y2:"12"}],["line",{x1:"18",x2:"18.01",y1:"10",y2:"10"}],["path",{d:"M17.32 5H6.68a4 4 0 0 0-3.978 3.59c-.006.052-.01.101-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258-.007-.05-.011-.1-.017-.151A4 4 0 0 0 17.32 5z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lp=["svg",t,[["line",{x1:"6",x2:"10",y1:"12",y2:"12"}],["line",{x1:"8",x2:"8",y1:"10",y2:"14"}],["line",{x1:"15",x2:"15.01",y1:"13",y2:"13"}],["line",{x1:"18",x2:"18.01",y1:"11",y2:"11"}],["rect",{width:"20",height:"12",x:"2",y:"6",rx:"2"}]]];/**
+ */const Ap=["svg",t,[["line",{x1:"6",x2:"10",y1:"12",y2:"12"}],["line",{x1:"8",x2:"8",y1:"10",y2:"14"}],["line",{x1:"15",x2:"15.01",y1:"13",y2:"13"}],["line",{x1:"18",x2:"18.01",y1:"11",y2:"11"}],["rect",{width:"20",height:"12",x:"2",y:"6",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ap=["svg",t,[["path",{d:"M8 6h10"}],["path",{d:"M6 12h9"}],["path",{d:"M11 18h7"}]]];/**
+ */const Lp=["svg",t,[["path",{d:"M8 6h10"}],["path",{d:"M6 12h9"}],["path",{d:"M11 18h7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3303,12 +3303,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Op=["svg",t,[["circle",{cx:"18",cy:"18",r:"3"}],["circle",{cx:"6",cy:"6",r:"3"}],["path",{d:"M6 21V9a9 9 0 0 0 9 9"}]]];/**
+ */const Fp=["svg",t,[["circle",{cx:"18",cy:"18",r:"3"}],["circle",{cx:"6",cy:"6",r:"3"}],["path",{d:"M6 21V9a9 9 0 0 0 9 9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fp=["svg",t,[["circle",{cx:"5",cy:"6",r:"3"}],["path",{d:"M5 9v12"}],["circle",{cx:"19",cy:"18",r:"3"}],["path",{d:"m15 9-3-3 3-3"}],["path",{d:"M12 6h5a2 2 0 0 1 2 2v7"}]]];/**
+ */const Op=["svg",t,[["circle",{cx:"5",cy:"6",r:"3"}],["path",{d:"M5 9v12"}],["circle",{cx:"19",cy:"18",r:"3"}],["path",{d:"m15 9-3-3 3-3"}],["path",{d:"M12 6h5a2 2 0 0 1 2 2v7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3508,22 +3508,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hh=["svg",t,[["path",{d:"M22 9a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h1l2 2h12l2-2h1a1 1 0 0 0 1-1Z"}],["path",{d:"M7.5 12h9"}]]];/**
+ */const Ch=["svg",t,[["path",{d:"M22 9a1 1 0 0 0-1-1H3a1 1 0 0 0-1 1v4a1 1 0 0 0 1 1h1l2 2h12l2-2h1a1 1 0 0 0 1-1Z"}],["path",{d:"M7.5 12h9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ch=["svg",t,[["path",{d:"M4 12h8"}],["path",{d:"M4 18V6"}],["path",{d:"M12 18V6"}],["path",{d:"m17 12 3-2v8"}]]];/**
+ */const Hh=["svg",t,[["path",{d:"M4 12h8"}],["path",{d:"M4 18V6"}],["path",{d:"M12 18V6"}],["path",{d:"m17 12 3-2v8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lh=["svg",t,[["path",{d:"M4 12h8"}],["path",{d:"M4 18V6"}],["path",{d:"M12 18V6"}],["path",{d:"M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"}]]];/**
+ */const Ah=["svg",t,[["path",{d:"M4 12h8"}],["path",{d:"M4 18V6"}],["path",{d:"M12 18V6"}],["path",{d:"M21 18h-4c0-4 4-3 4-6 0-1.5-2-2.5-4-1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ah=["svg",t,[["path",{d:"M4 12h8"}],["path",{d:"M4 18V6"}],["path",{d:"M12 18V6"}],["path",{d:"M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2"}],["path",{d:"M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2"}]]];/**
+ */const Lh=["svg",t,[["path",{d:"M4 12h8"}],["path",{d:"M4 18V6"}],["path",{d:"M12 18V6"}],["path",{d:"M17.5 10.5c1.7-1 3.5 0 3.5 1.5a2 2 0 0 1-2 2"}],["path",{d:"M17 17.5c2 1.5 4 .3 4-1.5a2 2 0 0 0-2-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3588,12 +3588,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oh=["svg",t,[["path",{d:"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"}]]];/**
+ */const Fh=["svg",t,[["path",{d:"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fh=["svg",t,[["path",{d:"m9 11-6 6v3h9l3-3"}],["path",{d:"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"}]]];/**
+ */const Oh=["svg",t,[["path",{d:"m9 11-6 6v3h9l3-3"}],["path",{d:"m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3798,22 +3798,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hv=["svg",t,[["path",{d:"M9 2h6l3 7H6l3-7Z"}],["path",{d:"M12 9v13"}],["path",{d:"M9 22h6"}]]];/**
+ */const Cv=["svg",t,[["path",{d:"M9 2h6l3 7H6l3-7Z"}],["path",{d:"M12 9v13"}],["path",{d:"M9 22h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cv=["svg",t,[["path",{d:"M11 13h6l3 7H8l3-7Z"}],["path",{d:"M14 13V8a2 2 0 0 0-2-2H8"}],["path",{d:"M4 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H4v6Z"}]]];/**
+ */const Hv=["svg",t,[["path",{d:"M11 13h6l3 7H8l3-7Z"}],["path",{d:"M14 13V8a2 2 0 0 0-2-2H8"}],["path",{d:"M4 9h2a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2H4v6Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lv=["svg",t,[["path",{d:"M11 4h6l3 7H8l3-7Z"}],["path",{d:"M14 11v5a2 2 0 0 1-2 2H8"}],["path",{d:"M4 15h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4v-6Z"}]]];/**
+ */const Av=["svg",t,[["path",{d:"M11 4h6l3 7H8l3-7Z"}],["path",{d:"M14 11v5a2 2 0 0 1-2 2H8"}],["path",{d:"M4 15h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H4v-6Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Av=["svg",t,[["path",{d:"M8 2h8l4 10H4L8 2Z"}],["path",{d:"M12 12v6"}],["path",{d:"M8 22v-2c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v2H8Z"}]]];/**
+ */const Lv=["svg",t,[["path",{d:"M8 2h8l4 10H4L8 2Z"}],["path",{d:"M12 12v6"}],["path",{d:"M8 22v-2c0-1.1.9-2 2-2h4a2 2 0 0 1 2 2v2H8Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3883,12 +3883,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ov=["svg",t,[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1"}],["path",{d:"M14 4h7"}],["path",{d:"M14 9h7"}],["path",{d:"M14 15h7"}],["path",{d:"M14 20h7"}]]];/**
+ */const Fv=["svg",t,[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1"}],["path",{d:"M14 4h7"}],["path",{d:"M14 9h7"}],["path",{d:"M14 15h7"}],["path",{d:"M14 20h7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fv=["svg",t,[["rect",{width:"7",height:"18",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1"}]]];/**
+ */const Ov=["svg",t,[["rect",{width:"7",height:"18",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3948,142 +3948,142 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const t4=["svg",t,[["path",{d:"M3 3v18h18"}],["path",{d:"m19 9-5 5-4-4-3 3"}]]];/**
+ */const tu=["svg",t,[["path",{d:"M3 3v18h18"}],["path",{d:"m19 9-5 5-4-4-3 3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const e4=["svg",t,[["path",{d:"M9 17H7A5 5 0 0 1 7 7"}],["path",{d:"M15 7h2a5 5 0 0 1 4 8"}],["line",{x1:"8",x2:"12",y1:"12",y2:"12"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const eu=["svg",t,[["path",{d:"M9 17H7A5 5 0 0 1 7 7"}],["path",{d:"M15 7h2a5 5 0 0 1 4 8"}],["line",{x1:"8",x2:"12",y1:"12",y2:"12"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const a4=["svg",t,[["path",{d:"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{d:"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{x1:"8",x2:"16",y1:"12",y2:"12"}]]];/**
+ */const au=["svg",t,[["path",{d:"M9 17H7A5 5 0 0 1 7 7h2"}],["path",{d:"M15 7h2a5 5 0 1 1 0 10h-2"}],["line",{x1:"8",x2:"16",y1:"12",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const o4=["svg",t,[["path",{d:"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"}],["path",{d:"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"}]]];/**
+ */const ou=["svg",t,[["path",{d:"M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"}],["path",{d:"M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const i4=["svg",t,[["path",{d:"M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"}],["rect",{width:"4",height:"12",x:"2",y:"9"}],["circle",{cx:"4",cy:"4",r:"2"}]]];/**
+ */const iu=["svg",t,[["path",{d:"M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"}],["rect",{width:"4",height:"12",x:"2",y:"9"}],["circle",{cx:"4",cy:"4",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const s4=["svg",t,[["path",{d:"m3 17 2 2 4-4"}],["path",{d:"m3 7 2 2 4-4"}],["path",{d:"M13 6h8"}],["path",{d:"M13 12h8"}],["path",{d:"M13 18h8"}]]];/**
+ */const su=["svg",t,[["path",{d:"m3 17 2 2 4-4"}],["path",{d:"m3 7 2 2 4-4"}],["path",{d:"M13 6h8"}],["path",{d:"M13 12h8"}],["path",{d:"M13 18h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const d4=["svg",t,[["path",{d:"m3 10 2.5-2.5L3 5"}],["path",{d:"m3 19 2.5-2.5L3 14"}],["path",{d:"M10 6h11"}],["path",{d:"M10 12h11"}],["path",{d:"M10 18h11"}]]];/**
+ */const du=["svg",t,[["path",{d:"m3 10 2.5-2.5L3 5"}],["path",{d:"m3 19 2.5-2.5L3 14"}],["path",{d:"M10 6h11"}],["path",{d:"M10 12h11"}],["path",{d:"M10 18h11"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const r4=["svg",t,[["path",{d:"M16 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M10 18H3"}],["path",{d:"M21 6v10a2 2 0 0 1-2 2h-5"}],["path",{d:"m16 16-2 2 2 2"}]]];/**
+ */const ru=["svg",t,[["path",{d:"M16 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M10 18H3"}],["path",{d:"M21 6v10a2 2 0 0 1-2 2h-5"}],["path",{d:"m16 16-2 2 2 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const n4=["svg",t,[["path",{d:"M3 6h18"}],["path",{d:"M7 12h10"}],["path",{d:"M10 18h4"}]]];/**
+ */const nu=["svg",t,[["path",{d:"M3 6h18"}],["path",{d:"M7 12h10"}],["path",{d:"M10 18h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const l4=["svg",t,[["path",{d:"M11 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M16 18H3"}],["path",{d:"M21 12h-6"}]]];/**
+ */const lu=["svg",t,[["path",{d:"M11 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M16 18H3"}],["path",{d:"M21 12h-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const c4=["svg",t,[["path",{d:"M21 15V6"}],["path",{d:"M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"}],["path",{d:"M12 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M12 18H3"}]]];/**
+ */const cu=["svg",t,[["path",{d:"M21 15V6"}],["path",{d:"M18.5 18a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"}],["path",{d:"M12 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M12 18H3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const p4=["svg",t,[["line",{x1:"10",x2:"21",y1:"6",y2:"6"}],["line",{x1:"10",x2:"21",y1:"12",y2:"12"}],["line",{x1:"10",x2:"21",y1:"18",y2:"18"}],["path",{d:"M4 6h1v4"}],["path",{d:"M4 10h2"}],["path",{d:"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"}]]];/**
+ */const pu=["svg",t,[["line",{x1:"10",x2:"21",y1:"6",y2:"6"}],["line",{x1:"10",x2:"21",y1:"12",y2:"12"}],["line",{x1:"10",x2:"21",y1:"18",y2:"18"}],["path",{d:"M4 6h1v4"}],["path",{d:"M4 10h2"}],["path",{d:"M6 18H4c0-1 2-2 2-3s-1-1.5-2-1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const h4=["svg",t,[["path",{d:"M11 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M16 18H3"}],["path",{d:"M18 9v6"}],["path",{d:"M21 12h-6"}]]];/**
+ */const hu=["svg",t,[["path",{d:"M11 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M16 18H3"}],["path",{d:"M18 9v6"}],["path",{d:"M21 12h-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const v4=["svg",t,[["path",{d:"M21 6H3"}],["path",{d:"M7 12H3"}],["path",{d:"M7 18H3"}],["path",{d:"M12 18a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L11 14"}],["path",{d:"M11 10v4h4"}]]];/**
+ */const vu=["svg",t,[["path",{d:"M21 6H3"}],["path",{d:"M7 12H3"}],["path",{d:"M7 18H3"}],["path",{d:"M12 18a5 5 0 0 0 9-3 4.5 4.5 0 0 0-4.5-4.5c-1.33 0-2.54.54-3.41 1.41L11 14"}],["path",{d:"M11 10v4h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const u4=["svg",t,[["path",{d:"M16 12H3"}],["path",{d:"M16 18H3"}],["path",{d:"M10 6H3"}],["path",{d:"M21 18V8a2 2 0 0 0-2-2h-5"}],["path",{d:"m16 8-2-2 2-2"}]]];/**
+ */const uu=["svg",t,[["path",{d:"M16 12H3"}],["path",{d:"M16 18H3"}],["path",{d:"M10 6H3"}],["path",{d:"M21 18V8a2 2 0 0 0-2-2h-5"}],["path",{d:"m16 8-2-2 2-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const m4=["svg",t,[["rect",{x:"3",y:"5",width:"6",height:"6",rx:"1"}],["path",{d:"m3 17 2 2 4-4"}],["path",{d:"M13 6h8"}],["path",{d:"M13 12h8"}],["path",{d:"M13 18h8"}]]];/**
+ */const mu=["svg",t,[["rect",{x:"3",y:"5",width:"6",height:"6",rx:"1"}],["path",{d:"m3 17 2 2 4-4"}],["path",{d:"M13 6h8"}],["path",{d:"M13 12h8"}],["path",{d:"M13 18h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const g4=["svg",t,[["path",{d:"M21 12h-8"}],["path",{d:"M21 6H8"}],["path",{d:"M21 18h-8"}],["path",{d:"M3 6v4c0 1.1.9 2 2 2h3"}],["path",{d:"M3 10v6c0 1.1.9 2 2 2h3"}]]];/**
+ */const gu=["svg",t,[["path",{d:"M21 12h-8"}],["path",{d:"M21 6H8"}],["path",{d:"M21 18h-8"}],["path",{d:"M3 6v4c0 1.1.9 2 2 2h3"}],["path",{d:"M3 10v6c0 1.1.9 2 2 2h3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const y4=["svg",t,[["path",{d:"M12 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M12 18H3"}],["path",{d:"m16 12 5 3-5 3v-6Z"}]]];/**
+ */const yu=["svg",t,[["path",{d:"M12 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M12 18H3"}],["path",{d:"m16 12 5 3-5 3v-6Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const f4=["svg",t,[["path",{d:"M11 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M16 18H3"}],["path",{d:"m19 10-4 4"}],["path",{d:"m15 10 4 4"}]]];/**
+ */const fu=["svg",t,[["path",{d:"M11 12H3"}],["path",{d:"M16 6H3"}],["path",{d:"M16 18H3"}],["path",{d:"m19 10-4 4"}],["path",{d:"m15 10 4 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const b4=["svg",t,[["line",{x1:"8",x2:"21",y1:"6",y2:"6"}],["line",{x1:"8",x2:"21",y1:"12",y2:"12"}],["line",{x1:"8",x2:"21",y1:"18",y2:"18"}],["line",{x1:"3",x2:"3.01",y1:"6",y2:"6"}],["line",{x1:"3",x2:"3.01",y1:"12",y2:"12"}],["line",{x1:"3",x2:"3.01",y1:"18",y2:"18"}]]];/**
+ */const bu=["svg",t,[["line",{x1:"8",x2:"21",y1:"6",y2:"6"}],["line",{x1:"8",x2:"21",y1:"12",y2:"12"}],["line",{x1:"8",x2:"21",y1:"18",y2:"18"}],["line",{x1:"3",x2:"3.01",y1:"6",y2:"6"}],["line",{x1:"3",x2:"3.01",y1:"12",y2:"12"}],["line",{x1:"3",x2:"3.01",y1:"18",y2:"18"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oe=["svg",t,[["path",{d:"M21 12a9 9 0 1 1-6.219-8.56"}]]];/**
+ */const Fe=["svg",t,[["path",{d:"M21 12a9 9 0 1 1-6.219-8.56"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const M4=["svg",t,[["path",{d:"M2 12c0-2.8 2.2-5 5-5s5 2.2 5 5 2.2 5 5 5 5-2.2 5-5"}],["path",{d:"M7 20.7a1 1 0 1 1 5-8.7 1 1 0 1 0 5-8.6"}],["path",{d:"M7 3.3a1 1 0 1 1 5 8.6 1 1 0 1 0 5 8.6"}],["circle",{cx:"12",cy:"12",r:"10"}]]];/**
+ */const Mu=["svg",t,[["path",{d:"M2 12c0-2.8 2.2-5 5-5s5 2.2 5 5 2.2 5 5 5 5-2.2 5-5"}],["path",{d:"M7 20.7a1 1 0 1 1 5-8.7 1 1 0 1 0 5-8.6"}],["path",{d:"M7 3.3a1 1 0 1 1 5 8.6 1 1 0 1 0 5 8.6"}],["circle",{cx:"12",cy:"12",r:"10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const x4=["svg",t,[["path",{d:"M12 2v4"}],["path",{d:"m16.2 7.8 2.9-2.9"}],["path",{d:"M18 12h4"}],["path",{d:"m16.2 16.2 2.9 2.9"}],["path",{d:"M12 18v4"}],["path",{d:"m4.9 19.1 2.9-2.9"}],["path",{d:"M2 12h4"}],["path",{d:"m4.9 4.9 2.9 2.9"}]]];/**
+ */const xu=["svg",t,[["path",{d:"M12 2v4"}],["path",{d:"m16.2 7.8 2.9-2.9"}],["path",{d:"M18 12h4"}],["path",{d:"m16.2 16.2 2.9 2.9"}],["path",{d:"M12 18v4"}],["path",{d:"m4.9 19.1 2.9-2.9"}],["path",{d:"M2 12h4"}],["path",{d:"m4.9 4.9 2.9 2.9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const w4=["svg",t,[["line",{x1:"2",x2:"5",y1:"12",y2:"12"}],["line",{x1:"19",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"5"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}],["circle",{cx:"12",cy:"12",r:"7"}],["circle",{cx:"12",cy:"12",r:"3"}]]];/**
+ */const wu=["svg",t,[["line",{x1:"2",x2:"5",y1:"12",y2:"12"}],["line",{x1:"19",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"5"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}],["circle",{cx:"12",cy:"12",r:"7"}],["circle",{cx:"12",cy:"12",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const k4=["svg",t,[["line",{x1:"2",x2:"5",y1:"12",y2:"12"}],["line",{x1:"19",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"5"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}],["path",{d:"M7.11 7.11C5.83 8.39 5 10.1 5 12c0 3.87 3.13 7 7 7 1.9 0 3.61-.83 4.89-2.11"}],["path",{d:"M18.71 13.96c.19-.63.29-1.29.29-1.96 0-3.87-3.13-7-7-7-.67 0-1.33.1-1.96.29"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const ku=["svg",t,[["line",{x1:"2",x2:"5",y1:"12",y2:"12"}],["line",{x1:"19",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"5"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}],["path",{d:"M7.11 7.11C5.83 8.39 5 10.1 5 12c0 3.87 3.13 7 7 7 1.9 0 3.61-.83 4.89-2.11"}],["path",{d:"M18.71 13.96c.19-.63.29-1.29.29-1.96 0-3.87-3.13-7-7-7-.67 0-1.33.1-1.96.29"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const S4=["svg",t,[["line",{x1:"2",x2:"5",y1:"12",y2:"12"}],["line",{x1:"19",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"5"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}],["circle",{cx:"12",cy:"12",r:"7"}]]];/**
+ */const Su=["svg",t,[["line",{x1:"2",x2:"5",y1:"12",y2:"12"}],["line",{x1:"19",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"5"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}],["circle",{cx:"12",cy:"12",r:"7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fe=["svg",t,[["circle",{cx:"12",cy:"16",r:"1"}],["rect",{width:"18",height:"12",x:"3",y:"10",rx:"2"}],["path",{d:"M7 10V7a5 5 0 0 1 9.33-2.5"}]]];/**
+ */const Oe=["svg",t,[["circle",{cx:"12",cy:"16",r:"1"}],["rect",{width:"18",height:"12",x:"3",y:"10",rx:"2"}],["path",{d:"M7 10V7a5 5 0 0 1 9.33-2.5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H4=["svg",t,[["circle",{cx:"12",cy:"16",r:"1"}],["rect",{x:"3",y:"10",width:"18",height:"12",rx:"2"}],["path",{d:"M7 10V7a5 5 0 0 1 10 0v3"}]]];/**
+ */const Cu=["svg",t,[["circle",{cx:"12",cy:"16",r:"1"}],["rect",{x:"3",y:"10",width:"18",height:"12",rx:"2"}],["path",{d:"M7 10V7a5 5 0 0 1 10 0v3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4093,297 +4093,297 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C4=["svg",t,[["rect",{width:"18",height:"11",x:"3",y:"11",rx:"2",ry:"2"}],["path",{d:"M7 11V7a5 5 0 0 1 10 0v4"}]]];/**
+ */const Hu=["svg",t,[["rect",{width:"18",height:"11",x:"3",y:"11",rx:"2",ry:"2"}],["path",{d:"M7 11V7a5 5 0 0 1 10 0v4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L4=["svg",t,[["path",{d:"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"}],["polyline",{points:"10 17 15 12 10 7"}],["line",{x1:"15",x2:"3",y1:"12",y2:"12"}]]];/**
+ */const Au=["svg",t,[["path",{d:"M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"}],["polyline",{points:"10 17 15 12 10 7"}],["line",{x1:"15",x2:"3",y1:"12",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A4=["svg",t,[["path",{d:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"}],["polyline",{points:"16 17 21 12 16 7"}],["line",{x1:"21",x2:"9",y1:"12",y2:"12"}]]];/**
+ */const Lu=["svg",t,[["path",{d:"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"}],["polyline",{points:"16 17 21 12 16 7"}],["line",{x1:"21",x2:"9",y1:"12",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const $4=["svg",t,[["circle",{cx:"11",cy:"11",r:"8"}],["path",{d:"m21 21-4.3-4.3"}],["path",{d:"M11 11a2 2 0 0 0 4 0 4 4 0 0 0-8 0 6 6 0 0 0 12 0"}]]];/**
+ */const $u=["svg",t,[["circle",{cx:"11",cy:"11",r:"8"}],["path",{d:"m21 21-4.3-4.3"}],["path",{d:"M11 11a2 2 0 0 0 4 0 4 4 0 0 0-8 0 6 6 0 0 0 12 0"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const _4=["svg",t,[["path",{d:"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"}],["path",{d:"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"}],["path",{d:"M10 20h4"}],["circle",{cx:"16",cy:"20",r:"2"}],["circle",{cx:"8",cy:"20",r:"2"}]]];/**
+ */const _u=["svg",t,[["path",{d:"M6 20a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"}],["path",{d:"M8 18V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v14"}],["path",{d:"M10 20h4"}],["circle",{cx:"16",cy:"20",r:"2"}],["circle",{cx:"8",cy:"20",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const V4=["svg",t,[["path",{d:"m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"}],["path",{d:"m5 8 4 4"}],["path",{d:"m12 15 4 4"}]]];/**
+ */const Vu=["svg",t,[["path",{d:"m6 15-4-4 6.75-6.77a7.79 7.79 0 0 1 11 11L13 22l-4-4 6.39-6.36a2.14 2.14 0 0 0-3-3L6 15"}],["path",{d:"m5 8 4 4"}],["path",{d:"m12 15 4 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const P4=["svg",t,[["path",{d:"M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"m16 19 2 2 4-4"}]]];/**
+ */const Pu=["svg",t,[["path",{d:"M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"m16 19 2 2 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const T4=["svg",t,[["path",{d:"M22 15V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M16 19h6"}]]];/**
+ */const Tu=["svg",t,[["path",{d:"M22 15V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M16 19h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const q4=["svg",t,[["path",{d:"M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"}],["path",{d:"m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"}]]];/**
+ */const qu=["svg",t,[["path",{d:"M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"}],["path",{d:"m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const z4=["svg",t,[["path",{d:"M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M19 16v6"}],["path",{d:"M16 19h6"}]]];/**
+ */const zu=["svg",t,[["path",{d:"M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M19 16v6"}],["path",{d:"M16 19h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const E4=["svg",t,[["path",{d:"M22 10.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h12.5"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M18 15.28c.2-.4.5-.8.9-1a2.1 2.1 0 0 1 2.6.4c.3.4.5.8.5 1.3 0 1.3-2 2-2 2"}],["path",{d:"M20 22v.01"}]]];/**
+ */const Eu=["svg",t,[["path",{d:"M22 10.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h12.5"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M18 15.28c.2-.4.5-.8.9-1a2.1 2.1 0 0 1 2.6.4c.3.4.5.8.5 1.3 0 1.3-2 2-2 2"}],["path",{d:"M20 22v.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const B4=["svg",t,[["path",{d:"M22 12.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h7.5"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"}],["circle",{cx:"18",cy:"18",r:"3"}],["path",{d:"m22 22-1.5-1.5"}]]];/**
+ */const Bu=["svg",t,[["path",{d:"M22 12.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h7.5"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"}],["circle",{cx:"18",cy:"18",r:"3"}],["path",{d:"m22 22-1.5-1.5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const I4=["svg",t,[["path",{d:"M22 10.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h12.5"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M20 14v4"}],["path",{d:"M20 22v.01"}]]];/**
+ */const Iu=["svg",t,[["path",{d:"M22 10.5V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h12.5"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"M20 14v4"}],["path",{d:"M20 22v.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const D4=["svg",t,[["path",{d:"M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h9"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"m17 17 4 4"}],["path",{d:"m21 17-4 4"}]]];/**
+ */const Du=["svg",t,[["path",{d:"M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h9"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}],["path",{d:"m17 17 4 4"}],["path",{d:"m21 17-4 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const R4=["svg",t,[["rect",{width:"20",height:"16",x:"2",y:"4",rx:"2"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}]]];/**
+ */const Ru=["svg",t,[["rect",{width:"20",height:"16",x:"2",y:"4",rx:"2"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O4=["svg",t,[["path",{d:"M22 17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.5C2 7 4 5 6.5 5H18c2.2 0 4 1.8 4 4v8Z"}],["polyline",{points:"15,9 18,9 18,11"}],["path",{d:"M6.5 5C9 5 11 7 11 9.5V17a2 2 0 0 1-2 2"}],["line",{x1:"6",x2:"7",y1:"10",y2:"10"}]]];/**
+ */const Fu=["svg",t,[["path",{d:"M22 17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.5C2 7 4 5 6.5 5H18c2.2 0 4 1.8 4 4v8Z"}],["polyline",{points:"15,9 18,9 18,11"}],["path",{d:"M6.5 5C9 5 11 7 11 9.5V17a2 2 0 0 1-2 2"}],["line",{x1:"6",x2:"7",y1:"10",y2:"10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F4=["svg",t,[["rect",{width:"16",height:"13",x:"6",y:"4",rx:"2"}],["path",{d:"m22 7-7.1 3.78c-.57.3-1.23.3-1.8 0L6 7"}],["path",{d:"M2 8v11c0 1.1.9 2 2 2h14"}]]];/**
+ */const Ou=["svg",t,[["rect",{width:"16",height:"13",x:"6",y:"4",rx:"2"}],["path",{d:"m22 7-7.1 3.78c-.57.3-1.23.3-1.8 0L6 7"}],["path",{d:"M2 8v11c0 1.1.9 2 2 2h14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const N4=["svg",t,[["path",{d:"M5.43 5.43A8.06 8.06 0 0 0 4 10c0 6 8 12 8 12a29.94 29.94 0 0 0 5-5"}],["path",{d:"M19.18 13.52A8.66 8.66 0 0 0 20 10a8 8 0 0 0-8-8 7.88 7.88 0 0 0-3.52.82"}],["path",{d:"M9.13 9.13A2.78 2.78 0 0 0 9 10a3 3 0 0 0 3 3 2.78 2.78 0 0 0 .87-.13"}],["path",{d:"M14.9 9.25a3 3 0 0 0-2.15-2.16"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const Nu=["svg",t,[["path",{d:"M5.43 5.43A8.06 8.06 0 0 0 4 10c0 6 8 12 8 12a29.94 29.94 0 0 0 5-5"}],["path",{d:"M19.18 13.52A8.66 8.66 0 0 0 20 10a8 8 0 0 0-8-8 7.88 7.88 0 0 0-3.52.82"}],["path",{d:"M9.13 9.13A2.78 2.78 0 0 0 9 10a3 3 0 0 0 3 3 2.78 2.78 0 0 0 .87-.13"}],["path",{d:"M14.9 9.25a3 3 0 0 0-2.15-2.16"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const U4=["svg",t,[["path",{d:"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"}],["circle",{cx:"12",cy:"10",r:"3"}]]];/**
+ */const Uu=["svg",t,[["path",{d:"M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"}],["circle",{cx:"12",cy:"10",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Z4=["svg",t,[["path",{d:"M18 8c0 4.5-6 9-6 9s-6-4.5-6-9a6 6 0 0 1 12 0"}],["circle",{cx:"12",cy:"8",r:"2"}],["path",{d:"M8.835 14H5a1 1 0 0 0-.9.7l-2 6c-.1.1-.1.2-.1.3 0 .6.4 1 1 1h18c.6 0 1-.4 1-1 0-.1 0-.2-.1-.3l-2-6a1 1 0 0 0-.9-.7h-3.835"}]]];/**
+ */const Zu=["svg",t,[["path",{d:"M18 8c0 4.5-6 9-6 9s-6-4.5-6-9a6 6 0 0 1 12 0"}],["circle",{cx:"12",cy:"8",r:"2"}],["path",{d:"M8.835 14H5a1 1 0 0 0-.9.7l-2 6c-.1.1-.1.2-.1.3 0 .6.4 1 1 1h18c.6 0 1-.4 1-1 0-.1 0-.2-.1-.3l-2-6a1 1 0 0 0-.9-.7h-3.835"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const j4=["svg",t,[["path",{d:"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"}],["path",{d:"M15 5.764v15"}],["path",{d:"M9 3.236v15"}]]];/**
+ */const ju=["svg",t,[["path",{d:"M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"}],["path",{d:"M15 5.764v15"}],["path",{d:"M9 3.236v15"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const G4=["svg",t,[["path",{d:"M8 22h8"}],["path",{d:"M12 11v11"}],["path",{d:"m19 3-7 8-7-8Z"}]]];/**
+ */const Gu=["svg",t,[["path",{d:"M8 22h8"}],["path",{d:"M12 11v11"}],["path",{d:"m19 3-7 8-7-8Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const J4=["svg",t,[["polyline",{points:"15 3 21 3 21 9"}],["polyline",{points:"9 21 3 21 3 15"}],["line",{x1:"21",x2:"14",y1:"3",y2:"10"}],["line",{x1:"3",x2:"10",y1:"21",y2:"14"}]]];/**
+ */const Ju=["svg",t,[["polyline",{points:"15 3 21 3 21 9"}],["polyline",{points:"9 21 3 21 3 15"}],["line",{x1:"21",x2:"14",y1:"3",y2:"10"}],["line",{x1:"3",x2:"10",y1:"21",y2:"14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const W4=["svg",t,[["path",{d:"M8 3H5a2 2 0 0 0-2 2v3"}],["path",{d:"M21 8V5a2 2 0 0 0-2-2h-3"}],["path",{d:"M3 16v3a2 2 0 0 0 2 2h3"}],["path",{d:"M16 21h3a2 2 0 0 0 2-2v-3"}]]];/**
+ */const Wu=["svg",t,[["path",{d:"M8 3H5a2 2 0 0 0-2 2v3"}],["path",{d:"M21 8V5a2 2 0 0 0-2-2h-3"}],["path",{d:"M3 16v3a2 2 0 0 0 2 2h3"}],["path",{d:"M16 21h3a2 2 0 0 0 2-2v-3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const K4=["svg",t,[["path",{d:"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"}],["path",{d:"M11 12 5.12 2.2"}],["path",{d:"m13 12 5.88-9.8"}],["path",{d:"M8 7h8"}],["circle",{cx:"12",cy:"17",r:"5"}],["path",{d:"M12 18v-2h-.5"}]]];/**
+ */const Ku=["svg",t,[["path",{d:"M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15"}],["path",{d:"M11 12 5.12 2.2"}],["path",{d:"m13 12 5.88-9.8"}],["path",{d:"M8 7h8"}],["circle",{cx:"12",cy:"17",r:"5"}],["path",{d:"M12 18v-2h-.5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Y4=["svg",t,[["path",{d:"M9.26 9.26 3 11v3l14.14 3.14"}],["path",{d:"M21 15.34V6l-7.31 2.03"}],["path",{d:"M11.6 16.8a3 3 0 1 1-5.8-1.6"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const Yu=["svg",t,[["path",{d:"M9.26 9.26 3 11v3l14.14 3.14"}],["path",{d:"M21 15.34V6l-7.31 2.03"}],["path",{d:"M11.6 16.8a3 3 0 1 1-5.8-1.6"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const X4=["svg",t,[["path",{d:"m3 11 18-5v12L3 14v-3z"}],["path",{d:"M11.6 16.8a3 3 0 1 1-5.8-1.6"}]]];/**
+ */const Xu=["svg",t,[["path",{d:"m3 11 18-5v12L3 14v-3z"}],["path",{d:"M11.6 16.8a3 3 0 1 1-5.8-1.6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Q4=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["line",{x1:"8",x2:"16",y1:"15",y2:"15"}],["line",{x1:"9",x2:"9.01",y1:"9",y2:"9"}],["line",{x1:"15",x2:"15.01",y1:"9",y2:"9"}]]];/**
+ */const Qu=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["line",{x1:"8",x2:"16",y1:"15",y2:"15"}],["line",{x1:"9",x2:"9.01",y1:"9",y2:"9"}],["line",{x1:"15",x2:"15.01",y1:"9",y2:"9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const tu=["svg",t,[["path",{d:"M6 19v-3"}],["path",{d:"M10 19v-3"}],["path",{d:"M14 19v-3"}],["path",{d:"M18 19v-3"}],["path",{d:"M8 11V9"}],["path",{d:"M16 11V9"}],["path",{d:"M12 11V9"}],["path",{d:"M2 15h20"}],["path",{d:"M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"}]]];/**
+ */const tm=["svg",t,[["path",{d:"M6 19v-3"}],["path",{d:"M10 19v-3"}],["path",{d:"M14 19v-3"}],["path",{d:"M18 19v-3"}],["path",{d:"M8 11V9"}],["path",{d:"M16 11V9"}],["path",{d:"M12 11V9"}],["path",{d:"M2 15h20"}],["path",{d:"M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const eu=["svg",t,[["line",{x1:"4",x2:"20",y1:"12",y2:"12"}],["line",{x1:"4",x2:"20",y1:"6",y2:"6"}],["line",{x1:"4",x2:"20",y1:"18",y2:"18"}]]];/**
+ */const em=["svg",t,[["line",{x1:"4",x2:"20",y1:"12",y2:"12"}],["line",{x1:"4",x2:"20",y1:"6",y2:"6"}],["line",{x1:"4",x2:"20",y1:"18",y2:"18"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const au=["svg",t,[["path",{d:"m8 6 4-4 4 4"}],["path",{d:"M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"}],["path",{d:"m20 22-5-5"}]]];/**
+ */const am=["svg",t,[["path",{d:"m8 6 4-4 4 4"}],["path",{d:"M12 2v10.3a4 4 0 0 1-1.172 2.872L4 22"}],["path",{d:"m20 22-5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ou=["svg",t,[["path",{d:"M10 9.5 8 12l2 2.5"}],["path",{d:"m14 9.5 2 2.5-2 2.5"}],["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22z"}]]];/**
+ */const om=["svg",t,[["path",{d:"M10 9.5 8 12l2 2.5"}],["path",{d:"m14 9.5 2 2.5-2 2.5"}],["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const iu=["svg",t,[["path",{d:"M13.5 3.1c-.5 0-1-.1-1.5-.1s-1 .1-1.5.1"}],["path",{d:"M19.3 6.8a10.45 10.45 0 0 0-2.1-2.1"}],["path",{d:"M20.9 13.5c.1-.5.1-1 .1-1.5s-.1-1-.1-1.5"}],["path",{d:"M17.2 19.3a10.45 10.45 0 0 0 2.1-2.1"}],["path",{d:"M10.5 20.9c.5.1 1 .1 1.5.1s1-.1 1.5-.1"}],["path",{d:"M3.5 17.5 2 22l4.5-1.5"}],["path",{d:"M3.1 10.5c0 .5-.1 1-.1 1.5s.1 1 .1 1.5"}],["path",{d:"M6.8 4.7a10.45 10.45 0 0 0-2.1 2.1"}]]];/**
+ */const im=["svg",t,[["path",{d:"M13.5 3.1c-.5 0-1-.1-1.5-.1s-1 .1-1.5.1"}],["path",{d:"M19.3 6.8a10.45 10.45 0 0 0-2.1-2.1"}],["path",{d:"M20.9 13.5c.1-.5.1-1 .1-1.5s-.1-1-.1-1.5"}],["path",{d:"M17.2 19.3a10.45 10.45 0 0 0 2.1-2.1"}],["path",{d:"M10.5 20.9c.5.1 1 .1 1.5.1s1-.1 1.5-.1"}],["path",{d:"M3.5 17.5 2 22l4.5-1.5"}],["path",{d:"M3.1 10.5c0 .5-.1 1-.1 1.5s.1 1 .1 1.5"}],["path",{d:"M6.8 4.7a10.45 10.45 0 0 0-2.1 2.1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const su=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M15.8 9.2a2.5 2.5 0 0 0-3.5 0l-.3.4-.35-.3a2.42 2.42 0 1 0-3.2 3.6l3.6 3.5 3.6-3.5c1.2-1.2 1.1-2.7.2-3.7"}]]];/**
+ */const sm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M15.8 9.2a2.5 2.5 0 0 0-3.5 0l-.3.4-.35-.3a2.42 2.42 0 1 0-3.2 3.6l3.6 3.5 3.6-3.5c1.2-1.2 1.1-2.7.2-3.7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const du=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M8 12h.01"}],["path",{d:"M12 12h.01"}],["path",{d:"M16 12h.01"}]]];/**
+ */const dm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M8 12h.01"}],["path",{d:"M12 12h.01"}],["path",{d:"M16 12h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ru=["svg",t,[["path",{d:"M20.5 14.9A9 9 0 0 0 9.1 3.5"}],["path",{d:"m2 2 20 20"}],["path",{d:"M5.6 5.6C3 8.3 2.2 12.5 4 16l-2 6 6-2c3.4 1.8 7.6 1.1 10.3-1.7"}]]];/**
+ */const rm=["svg",t,[["path",{d:"M20.5 14.9A9 9 0 0 0 9.1 3.5"}],["path",{d:"m2 2 20 20"}],["path",{d:"M5.6 5.6C3 8.3 2.2 12.5 4 16l-2 6 6-2c3.4 1.8 7.6 1.1 10.3-1.7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const nu=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M8 12h8"}],["path",{d:"M12 8v8"}]]];/**
+ */const nm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M8 12h8"}],["path",{d:"M12 8v8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const lu=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"}],["path",{d:"M12 17h.01"}]]];/**
+ */const lm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"}],["path",{d:"M12 17h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const cu=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"m10 15-3-3 3-3"}],["path",{d:"M7 12h7a2 2 0 0 1 2 2v1"}]]];/**
+ */const cm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"m10 15-3-3 3-3"}],["path",{d:"M7 12h7a2 2 0 0 1 2 2v1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const pu=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M12 8v4"}],["path",{d:"M12 16h.01"}]]];/**
+ */const pm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"M12 8v4"}],["path",{d:"M12 16h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const hu=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"m15 9-6 6"}],["path",{d:"m9 9 6 6"}]]];/**
+ */const hm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}],["path",{d:"m15 9-6 6"}],["path",{d:"m9 9 6 6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const vu=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}]]];/**
+ */const vm=["svg",t,[["path",{d:"M7.9 20A9 9 0 1 0 4 16.1L2 22Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const uu=["svg",t,[["path",{d:"M10 7.5 8 10l2 2.5"}],["path",{d:"m14 7.5 2 2.5-2 2.5"}],["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}]]];/**
+ */const um=["svg",t,[["path",{d:"M10 7.5 8 10l2 2.5"}],["path",{d:"m14 7.5 2 2.5-2 2.5"}],["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const mu=["svg",t,[["path",{d:"M3 6V5c0-1.1.9-2 2-2h2"}],["path",{d:"M11 3h3"}],["path",{d:"M18 3h1c1.1 0 2 .9 2 2"}],["path",{d:"M21 9v2"}],["path",{d:"M21 15c0 1.1-.9 2-2 2h-1"}],["path",{d:"M14 17h-3"}],["path",{d:"m7 17-4 4v-5"}],["path",{d:"M3 12v-2"}]]];/**
+ */const mm=["svg",t,[["path",{d:"M3 6V5c0-1.1.9-2 2-2h2"}],["path",{d:"M11 3h3"}],["path",{d:"M18 3h1c1.1 0 2 .9 2 2"}],["path",{d:"M21 9v2"}],["path",{d:"M21 15c0 1.1-.9 2-2 2h-1"}],["path",{d:"M14 17h-3"}],["path",{d:"m7 17-4 4v-5"}],["path",{d:"M3 12v-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const gu=["svg",t,[["path",{d:"m5 19-2 2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"}],["path",{d:"M9 10h6"}],["path",{d:"M12 7v6"}],["path",{d:"M9 17h6"}]]];/**
+ */const gm=["svg",t,[["path",{d:"m5 19-2 2V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2"}],["path",{d:"M9 10h6"}],["path",{d:"M12 7v6"}],["path",{d:"M9 17h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const yu=["svg",t,[["path",{d:"M11.7 3H5a2 2 0 0 0-2 2v16l4-4h12a2 2 0 0 0 2-2v-2.7"}],["circle",{cx:"18",cy:"6",r:"3"}]]];/**
+ */const ym=["svg",t,[["path",{d:"M11.7 3H5a2 2 0 0 0-2 2v16l4-4h12a2 2 0 0 0 2-2v-2.7"}],["circle",{cx:"18",cy:"6",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const fu=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M14.8 7.5a1.84 1.84 0 0 0-2.6 0l-.2.3-.3-.3a1.84 1.84 0 1 0-2.4 2.8L12 13l2.7-2.7c.9-.9.8-2.1.1-2.8"}]]];/**
+ */const fm=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M14.8 7.5a1.84 1.84 0 0 0-2.6 0l-.2.3-.3-.3a1.84 1.84 0 1 0-2.4 2.8L12 13l2.7-2.7c.9-.9.8-2.1.1-2.8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const bu=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M8 10h.01"}],["path",{d:"M12 10h.01"}],["path",{d:"M16 10h.01"}]]];/**
+ */const bm=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M8 10h.01"}],["path",{d:"M12 10h.01"}],["path",{d:"M16 10h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Mu=["svg",t,[["path",{d:"M21 15V5a2 2 0 0 0-2-2H9"}],["path",{d:"m2 2 20 20"}],["path",{d:"M3.6 3.6c-.4.3-.6.8-.6 1.4v16l4-4h10"}]]];/**
+ */const Mm=["svg",t,[["path",{d:"M21 15V5a2 2 0 0 0-2-2H9"}],["path",{d:"m2 2 20 20"}],["path",{d:"M3.6 3.6c-.4.3-.6.8-.6 1.4v16l4-4h10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const xu=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M12 7v6"}],["path",{d:"M9 10h6"}]]];/**
+ */const xm=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M12 7v6"}],["path",{d:"M9 10h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const wu=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M8 12a2 2 0 0 0 2-2V8H8"}],["path",{d:"M14 12a2 2 0 0 0 2-2V8h-2"}]]];/**
+ */const wm=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M8 12a2 2 0 0 0 2-2V8H8"}],["path",{d:"M14 12a2 2 0 0 0 2-2V8h-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ku=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"m10 7-3 3 3 3"}],["path",{d:"M17 13v-1a2 2 0 0 0-2-2H7"}]]];/**
+ */const km=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"m10 7-3 3 3 3"}],["path",{d:"M17 13v-1a2 2 0 0 0-2-2H7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Su=["svg",t,[["path",{d:"M21 12v3a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h7"}],["path",{d:"M16 3h5v5"}],["path",{d:"m16 8 5-5"}]]];/**
+ */const Sm=["svg",t,[["path",{d:"M21 12v3a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h7"}],["path",{d:"M16 3h5v5"}],["path",{d:"m16 8 5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hu=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M13 8H7"}],["path",{d:"M17 12H7"}]]];/**
+ */const Cm=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M13 8H7"}],["path",{d:"M17 12H7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cu=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M12 7v2"}],["path",{d:"M12 13h.01"}]]];/**
+ */const Hm=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"M12 7v2"}],["path",{d:"M12 13h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lu=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"m14.5 7.5-5 5"}],["path",{d:"m9.5 7.5 5 5"}]]];/**
+ */const Am=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}],["path",{d:"m14.5 7.5-5 5"}],["path",{d:"m9.5 7.5 5 5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Au=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}]]];/**
+ */const Lm=["svg",t,[["path",{d:"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const $u=["svg",t,[["path",{d:"M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2z"}],["path",{d:"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]]];/**
+ */const $m=["svg",t,[["path",{d:"M14 9a2 2 0 0 1-2 2H6l-4 4V4c0-1.1.9-2 2-2h8a2 2 0 0 1 2 2z"}],["path",{d:"M18 9h2a2 2 0 0 1 2 2v11l-4-4h-6a2 2 0 0 1-2-2v-1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const _u=["svg",t,[["line",{x1:"2",x2:"22",y1:"2",y2:"22"}],["path",{d:"M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"}],["path",{d:"M5 10v2a7 7 0 0 0 12 5"}],["path",{d:"M15 9.34V5a3 3 0 0 0-5.68-1.33"}],["path",{d:"M9 9v3a3 3 0 0 0 5.12 2.12"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}]]];/**
+ */const _m=["svg",t,[["line",{x1:"2",x2:"22",y1:"2",y2:"22"}],["path",{d:"M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"}],["path",{d:"M5 10v2a7 7 0 0 0 12 5"}],["path",{d:"M15 9.34V5a3 3 0 0 0-5.68-1.33"}],["path",{d:"M9 9v3a3 3 0 0 0 5.12 2.12"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4393,157 +4393,157 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Vu=["svg",t,[["path",{d:"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}]]];/**
+ */const Vm=["svg",t,[["path",{d:"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"}],["path",{d:"M19 10v2a7 7 0 0 1-14 0v-2"}],["line",{x1:"12",x2:"12",y1:"19",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Pu=["svg",t,[["path",{d:"M6 18h8"}],["path",{d:"M3 22h18"}],["path",{d:"M14 22a7 7 0 1 0 0-14h-1"}],["path",{d:"M9 14h2"}],["path",{d:"M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"}],["path",{d:"M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"}]]];/**
+ */const Pm=["svg",t,[["path",{d:"M6 18h8"}],["path",{d:"M3 22h18"}],["path",{d:"M14 22a7 7 0 1 0 0-14h-1"}],["path",{d:"M9 14h2"}],["path",{d:"M9 12a2 2 0 0 1-2-2V6h6v4a2 2 0 0 1-2 2Z"}],["path",{d:"M12 6V3a1 1 0 0 0-1-1H9a1 1 0 0 0-1 1v3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Tu=["svg",t,[["rect",{width:"20",height:"15",x:"2",y:"4",rx:"2"}],["rect",{width:"8",height:"7",x:"6",y:"8",rx:"1"}],["path",{d:"M18 8v7"}],["path",{d:"M6 19v2"}],["path",{d:"M18 19v2"}]]];/**
+ */const Tm=["svg",t,[["rect",{width:"20",height:"15",x:"2",y:"4",rx:"2"}],["rect",{width:"8",height:"7",x:"6",y:"8",rx:"1"}],["path",{d:"M18 8v7"}],["path",{d:"M6 19v2"}],["path",{d:"M18 19v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const qu=["svg",t,[["path",{d:"M18 6H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h13l4-3.5L18 6Z"}],["path",{d:"M12 13v8"}],["path",{d:"M12 3v3"}]]];/**
+ */const qm=["svg",t,[["path",{d:"M18 6H5a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h13l4-3.5L18 6Z"}],["path",{d:"M12 13v8"}],["path",{d:"M12 3v3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const zu=["svg",t,[["path",{d:"M8 2h8"}],["path",{d:"M9 2v1.343M15 2v2.789a4 4 0 0 0 .672 2.219l.656.984a4 4 0 0 1 .672 2.22v1.131M7.8 7.8l-.128.192A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3"}],["path",{d:"M7 15a6.47 6.47 0 0 1 5 0 6.472 6.472 0 0 0 3.435.435"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const zm=["svg",t,[["path",{d:"M8 2h8"}],["path",{d:"M9 2v1.343M15 2v2.789a4 4 0 0 0 .672 2.219l.656.984a4 4 0 0 1 .672 2.22v1.131M7.8 7.8l-.128.192A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-3"}],["path",{d:"M7 15a6.47 6.47 0 0 1 5 0 6.472 6.472 0 0 0 3.435.435"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Eu=["svg",t,[["path",{d:"M8 2h8"}],["path",{d:"M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"}],["path",{d:"M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"}]]];/**
+ */const Em=["svg",t,[["path",{d:"M8 2h8"}],["path",{d:"M9 2v2.789a4 4 0 0 1-.672 2.219l-.656.984A4 4 0 0 0 7 10.212V20a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-9.789a4 4 0 0 0-.672-2.219l-.656-.984A4 4 0 0 1 15 4.788V2"}],["path",{d:"M7 15a6.472 6.472 0 0 1 5 0 6.47 6.47 0 0 0 5 0"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Bu=["svg",t,[["polyline",{points:"4 14 10 14 10 20"}],["polyline",{points:"20 10 14 10 14 4"}],["line",{x1:"14",x2:"21",y1:"10",y2:"3"}],["line",{x1:"3",x2:"10",y1:"21",y2:"14"}]]];/**
+ */const Bm=["svg",t,[["polyline",{points:"4 14 10 14 10 20"}],["polyline",{points:"20 10 14 10 14 4"}],["line",{x1:"14",x2:"21",y1:"10",y2:"3"}],["line",{x1:"3",x2:"10",y1:"21",y2:"14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Iu=["svg",t,[["path",{d:"M8 3v3a2 2 0 0 1-2 2H3"}],["path",{d:"M21 8h-3a2 2 0 0 1-2-2V3"}],["path",{d:"M3 16h3a2 2 0 0 1 2 2v3"}],["path",{d:"M16 21v-3a2 2 0 0 1 2-2h3"}]]];/**
+ */const Im=["svg",t,[["path",{d:"M8 3v3a2 2 0 0 1-2 2H3"}],["path",{d:"M21 8h-3a2 2 0 0 1-2-2V3"}],["path",{d:"M3 16h3a2 2 0 0 1 2 2v3"}],["path",{d:"M16 21v-3a2 2 0 0 1 2-2h3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Du=["svg",t,[["path",{d:"M5 12h14"}]]];/**
+ */const Dm=["svg",t,[["path",{d:"M5 12h14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ru=["svg",t,[["path",{d:"m9 10 2 2 4-4"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Rm=["svg",t,[["path",{d:"m9 10 2 2 4-4"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ou=["svg",t,[["circle",{cx:"19",cy:"6",r:"3"}],["path",{d:"M22 12v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Fm=["svg",t,[["circle",{cx:"19",cy:"6",r:"3"}],["path",{d:"M22 12v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fu=["svg",t,[["path",{d:"M12 13V7"}],["path",{d:"m15 10-3 3-3-3"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Om=["svg",t,[["path",{d:"M12 13V7"}],["path",{d:"m15 10-3 3-3-3"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Nu=["svg",t,[["path",{d:"M17 17H4a2 2 0 0 1-2-2V5c0-1.5 1-2 1-2"}],["path",{d:"M22 15V5a2 2 0 0 0-2-2H9"}],["path",{d:"M8 21h8"}],["path",{d:"M12 17v4"}],["path",{d:"m2 2 20 20"}]]];/**
+ */const Nm=["svg",t,[["path",{d:"M17 17H4a2 2 0 0 1-2-2V5c0-1.5 1-2 1-2"}],["path",{d:"M22 15V5a2 2 0 0 0-2-2H9"}],["path",{d:"M8 21h8"}],["path",{d:"M12 17v4"}],["path",{d:"m2 2 20 20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Uu=["svg",t,[["path",{d:"M10 13V7"}],["path",{d:"M14 13V7"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Um=["svg",t,[["path",{d:"M10 13V7"}],["path",{d:"M14 13V7"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Zu=["svg",t,[["path",{d:"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}],["rect",{x:"2",y:"3",width:"20",height:"14",rx:"2"}]]];/**
+ */const Zm=["svg",t,[["path",{d:"M10 7.75a.75.75 0 0 1 1.142-.638l3.664 2.249a.75.75 0 0 1 0 1.278l-3.664 2.25a.75.75 0 0 1-1.142-.64z"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}],["rect",{x:"2",y:"3",width:"20",height:"14",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ju=["svg",t,[["path",{d:"M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"}],["path",{d:"M10 19v-3.96 3.15"}],["path",{d:"M7 19h5"}],["rect",{width:"6",height:"10",x:"16",y:"12",rx:"2"}]]];/**
+ */const jm=["svg",t,[["path",{d:"M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8"}],["path",{d:"M10 19v-3.96 3.15"}],["path",{d:"M7 19h5"}],["rect",{width:"6",height:"10",x:"16",y:"12",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Gu=["svg",t,[["path",{d:"M5.5 20H8"}],["path",{d:"M17 9h.01"}],["rect",{width:"10",height:"16",x:"12",y:"4",rx:"2"}],["path",{d:"M8 6H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4"}],["circle",{cx:"17",cy:"15",r:"1"}]]];/**
+ */const Gm=["svg",t,[["path",{d:"M5.5 20H8"}],["path",{d:"M17 9h.01"}],["rect",{width:"10",height:"16",x:"12",y:"4",rx:"2"}],["path",{d:"M8 6H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h4"}],["circle",{cx:"17",cy:"15",r:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ju=["svg",t,[["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}],["rect",{x:"2",y:"3",width:"20",height:"14",rx:"2"}],["rect",{x:"9",y:"7",width:"6",height:"6",rx:"1"}]]];/**
+ */const Jm=["svg",t,[["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}],["rect",{x:"2",y:"3",width:"20",height:"14",rx:"2"}],["rect",{x:"9",y:"7",width:"6",height:"6",rx:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Wu=["svg",t,[["path",{d:"m9 10 3-3 3 3"}],["path",{d:"M12 13V7"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Wm=["svg",t,[["path",{d:"m9 10 3-3 3 3"}],["path",{d:"M12 13V7"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ku=["svg",t,[["path",{d:"m14.5 12.5-5-5"}],["path",{d:"m9.5 12.5 5-5"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Km=["svg",t,[["path",{d:"m14.5 12.5-5-5"}],["path",{d:"m9.5 12.5 5-5"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Yu=["svg",t,[["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["line",{x1:"8",x2:"16",y1:"21",y2:"21"}],["line",{x1:"12",x2:"12",y1:"17",y2:"21"}]]];/**
+ */const Ym=["svg",t,[["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["line",{x1:"8",x2:"16",y1:"21",y2:"21"}],["line",{x1:"12",x2:"12",y1:"17",y2:"21"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Xu=["svg",t,[["path",{d:"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"}],["path",{d:"M20 3v4"}],["path",{d:"M22 5h-4"}]]];/**
+ */const Xm=["svg",t,[["path",{d:"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9"}],["path",{d:"M20 3v4"}],["path",{d:"M22 5h-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Qu=["svg",t,[["path",{d:"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"}]]];/**
+ */const Qm=["svg",t,[["path",{d:"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const tm=["svg",t,[["path",{d:"m8 3 4 8 5-5 5 15H2L8 3z"}],["path",{d:"M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"}]]];/**
+ */const t4=["svg",t,[["path",{d:"m8 3 4 8 5-5 5 15H2L8 3z"}],["path",{d:"M4.14 15.08c2.62-1.57 5.24-1.43 7.86.42 2.74 1.94 5.49 2 8.23.19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const em=["svg",t,[["path",{d:"m8 3 4 8 5-5 5 15H2L8 3z"}]]];/**
+ */const e4=["svg",t,[["path",{d:"m8 3 4 8 5-5 5 15H2L8 3z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const am=["svg",t,[["path",{d:"M12 6v.343"}],["path",{d:"M18.218 18.218A7 7 0 0 1 5 15V9a7 7 0 0 1 .782-3.218"}],["path",{d:"M19 13.343V9A7 7 0 0 0 8.56 2.902"}],["path",{d:"M22 22 2 2"}]]];/**
+ */const a4=["svg",t,[["path",{d:"M12 6v.343"}],["path",{d:"M18.218 18.218A7 7 0 0 1 5 15V9a7 7 0 0 1 .782-3.218"}],["path",{d:"M19 13.343V9A7 7 0 0 0 8.56 2.902"}],["path",{d:"M22 22 2 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const om=["svg",t,[["path",{d:"m4 4 7.07 17 2.51-7.39L21 11.07z"}]]];/**
+ */const o4=["svg",t,[["path",{d:"m4 4 7.07 17 2.51-7.39L21 11.07z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const im=["svg",t,[["path",{d:"m2 2 4 11 2-5 5-2Z"}],["circle",{cx:"16",cy:"16",r:"6"}],["path",{d:"m11.8 11.8 8.4 8.4"}]]];/**
+ */const i4=["svg",t,[["path",{d:"m2 2 4 11 2-5 5-2Z"}],["circle",{cx:"16",cy:"16",r:"6"}],["path",{d:"m11.8 11.8 8.4 8.4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const sm=["svg",t,[["path",{d:"m9 9 5 12 1.8-5.2L21 14Z"}],["path",{d:"M7.2 2.2 8 5.1"}],["path",{d:"m5.1 8-2.9-.8"}],["path",{d:"M14 4.1 12 6"}],["path",{d:"m6 12-1.9 2"}]]];/**
+ */const s4=["svg",t,[["path",{d:"m9 9 5 12 1.8-5.2L21 14Z"}],["path",{d:"M7.2 2.2 8 5.1"}],["path",{d:"m5.1 8-2.9-.8"}],["path",{d:"M14 4.1 12 6"}],["path",{d:"m6 12-1.9 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const dm=["svg",t,[["path",{d:"m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"}],["path",{d:"m13 13 6 6"}]]];/**
+ */const d4=["svg",t,[["path",{d:"m3 3 7.07 16.97 2.51-7.39 7.39-2.51L3 3z"}],["path",{d:"m13 13 6 6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const rm=["svg",t,[["rect",{x:"5",y:"2",width:"14",height:"20",rx:"7"}],["path",{d:"M12 6v4"}]]];/**
+ */const r4=["svg",t,[["rect",{x:"5",y:"2",width:"14",height:"20",rx:"7"}],["path",{d:"M12 6v4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4553,162 +4553,162 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const nm=["svg",t,[["polyline",{points:"5 11 5 5 11 5"}],["polyline",{points:"19 13 19 19 13 19"}],["line",{x1:"5",x2:"19",y1:"5",y2:"19"}]]];/**
+ */const n4=["svg",t,[["polyline",{points:"5 11 5 5 11 5"}],["polyline",{points:"19 13 19 19 13 19"}],["line",{x1:"5",x2:"19",y1:"5",y2:"19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const lm=["svg",t,[["polyline",{points:"13 5 19 5 19 11"}],["polyline",{points:"11 19 5 19 5 13"}],["line",{x1:"19",x2:"5",y1:"5",y2:"19"}]]];/**
+ */const l4=["svg",t,[["polyline",{points:"13 5 19 5 19 11"}],["polyline",{points:"11 19 5 19 5 13"}],["line",{x1:"19",x2:"5",y1:"5",y2:"19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const cm=["svg",t,[["path",{d:"M11 19H5V13"}],["path",{d:"M19 5L5 19"}]]];/**
+ */const c4=["svg",t,[["path",{d:"M11 19H5V13"}],["path",{d:"M19 5L5 19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const pm=["svg",t,[["path",{d:"M19 13V19H13"}],["path",{d:"M5 5L19 19"}]]];/**
+ */const p4=["svg",t,[["path",{d:"M19 13V19H13"}],["path",{d:"M5 5L19 19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const hm=["svg",t,[["path",{d:"M8 18L12 22L16 18"}],["path",{d:"M12 2V22"}]]];/**
+ */const h4=["svg",t,[["path",{d:"M8 18L12 22L16 18"}],["path",{d:"M12 2V22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const vm=["svg",t,[["polyline",{points:"18 8 22 12 18 16"}],["polyline",{points:"6 8 2 12 6 16"}],["line",{x1:"2",x2:"22",y1:"12",y2:"12"}]]];/**
+ */const v4=["svg",t,[["polyline",{points:"18 8 22 12 18 16"}],["polyline",{points:"6 8 2 12 6 16"}],["line",{x1:"2",x2:"22",y1:"12",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const um=["svg",t,[["path",{d:"M6 8L2 12L6 16"}],["path",{d:"M2 12H22"}]]];/**
+ */const u4=["svg",t,[["path",{d:"M6 8L2 12L6 16"}],["path",{d:"M2 12H22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const mm=["svg",t,[["path",{d:"M18 8L22 12L18 16"}],["path",{d:"M2 12H22"}]]];/**
+ */const m4=["svg",t,[["path",{d:"M18 8L22 12L18 16"}],["path",{d:"M2 12H22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const gm=["svg",t,[["path",{d:"M5 11V5H11"}],["path",{d:"M5 5L19 19"}]]];/**
+ */const g4=["svg",t,[["path",{d:"M5 11V5H11"}],["path",{d:"M5 5L19 19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ym=["svg",t,[["path",{d:"M13 5H19V11"}],["path",{d:"M19 5L5 19"}]]];/**
+ */const y4=["svg",t,[["path",{d:"M13 5H19V11"}],["path",{d:"M19 5L5 19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const fm=["svg",t,[["path",{d:"M8 6L12 2L16 6"}],["path",{d:"M12 2V22"}]]];/**
+ */const f4=["svg",t,[["path",{d:"M8 6L12 2L16 6"}],["path",{d:"M12 2V22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const bm=["svg",t,[["polyline",{points:"8 18 12 22 16 18"}],["polyline",{points:"8 6 12 2 16 6"}],["line",{x1:"12",x2:"12",y1:"2",y2:"22"}]]];/**
+ */const b4=["svg",t,[["polyline",{points:"8 18 12 22 16 18"}],["polyline",{points:"8 6 12 2 16 6"}],["line",{x1:"12",x2:"12",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Mm=["svg",t,[["polyline",{points:"5 9 2 12 5 15"}],["polyline",{points:"9 5 12 2 15 5"}],["polyline",{points:"15 19 12 22 9 19"}],["polyline",{points:"19 9 22 12 19 15"}],["line",{x1:"2",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"22"}]]];/**
+ */const M4=["svg",t,[["polyline",{points:"5 9 2 12 5 15"}],["polyline",{points:"9 5 12 2 15 5"}],["polyline",{points:"15 19 12 22 9 19"}],["polyline",{points:"19 9 22 12 19 15"}],["line",{x1:"2",x2:"22",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const xm=["svg",t,[["circle",{cx:"8",cy:"18",r:"4"}],["path",{d:"M12 18V2l7 4"}]]];/**
+ */const x4=["svg",t,[["circle",{cx:"8",cy:"18",r:"4"}],["path",{d:"M12 18V2l7 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const wm=["svg",t,[["circle",{cx:"12",cy:"18",r:"4"}],["path",{d:"M16 18V2"}]]];/**
+ */const w4=["svg",t,[["circle",{cx:"12",cy:"18",r:"4"}],["path",{d:"M16 18V2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const km=["svg",t,[["path",{d:"M9 18V5l12-2v13"}],["path",{d:"m9 9 12-2"}],["circle",{cx:"6",cy:"18",r:"3"}],["circle",{cx:"18",cy:"16",r:"3"}]]];/**
+ */const k4=["svg",t,[["path",{d:"M9 18V5l12-2v13"}],["path",{d:"m9 9 12-2"}],["circle",{cx:"6",cy:"18",r:"3"}],["circle",{cx:"18",cy:"16",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Sm=["svg",t,[["path",{d:"M9 18V5l12-2v13"}],["circle",{cx:"6",cy:"18",r:"3"}],["circle",{cx:"18",cy:"16",r:"3"}]]];/**
+ */const S4=["svg",t,[["path",{d:"M9 18V5l12-2v13"}],["circle",{cx:"6",cy:"18",r:"3"}],["circle",{cx:"18",cy:"16",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hm=["svg",t,[["path",{d:"M9.31 9.31 5 21l7-4 7 4-1.17-3.17"}],["path",{d:"M14.53 8.88 12 2l-1.17 3.17"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const C4=["svg",t,[["path",{d:"M9.31 9.31 5 21l7-4 7 4-1.17-3.17"}],["path",{d:"M14.53 8.88 12 2l-1.17 3.17"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cm=["svg",t,[["polygon",{points:"12 2 19 21 12 17 5 21 12 2"}]]];/**
+ */const H4=["svg",t,[["polygon",{points:"12 2 19 21 12 17 5 21 12 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lm=["svg",t,[["path",{d:"M8.43 8.43 3 11l8 2 2 8 2.57-5.43"}],["path",{d:"M17.39 11.73 22 2l-9.73 4.61"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const A4=["svg",t,[["path",{d:"M8.43 8.43 3 11l8 2 2 8 2.57-5.43"}],["path",{d:"M17.39 11.73 22 2l-9.73 4.61"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Am=["svg",t,[["polygon",{points:"3 11 22 2 13 21 11 13 3 11"}]]];/**
+ */const L4=["svg",t,[["polygon",{points:"3 11 22 2 13 21 11 13 3 11"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const $m=["svg",t,[["rect",{x:"16",y:"16",width:"6",height:"6",rx:"1"}],["rect",{x:"2",y:"16",width:"6",height:"6",rx:"1"}],["rect",{x:"9",y:"2",width:"6",height:"6",rx:"1"}],["path",{d:"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"}],["path",{d:"M12 12V8"}]]];/**
+ */const $4=["svg",t,[["rect",{x:"16",y:"16",width:"6",height:"6",rx:"1"}],["rect",{x:"2",y:"16",width:"6",height:"6",rx:"1"}],["rect",{x:"9",y:"2",width:"6",height:"6",rx:"1"}],["path",{d:"M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"}],["path",{d:"M12 12V8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const _m=["svg",t,[["path",{d:"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"}],["path",{d:"M18 14h-8"}],["path",{d:"M15 18h-5"}],["path",{d:"M10 6h8v4h-8V6Z"}]]];/**
+ */const _4=["svg",t,[["path",{d:"M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"}],["path",{d:"M18 14h-8"}],["path",{d:"M15 18h-5"}],["path",{d:"M10 6h8v4h-8V6Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Vm=["svg",t,[["path",{d:"M6 8.32a7.43 7.43 0 0 1 0 7.36"}],["path",{d:"M9.46 6.21a11.76 11.76 0 0 1 0 11.58"}],["path",{d:"M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"}],["path",{d:"M16.37 2a20.16 20.16 0 0 1 0 20"}]]];/**
+ */const V4=["svg",t,[["path",{d:"M6 8.32a7.43 7.43 0 0 1 0 7.36"}],["path",{d:"M9.46 6.21a11.76 11.76 0 0 1 0 11.58"}],["path",{d:"M12.91 4.1a15.91 15.91 0 0 1 .01 15.8"}],["path",{d:"M16.37 2a20.16 20.16 0 0 1 0 20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Pm=["svg",t,[["path",{d:"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["path",{d:"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]]];/**
+ */const P4=["svg",t,[["path",{d:"M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"}],["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["path",{d:"M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Tm=["svg",t,[["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["path",{d:"M15 2v20"}],["path",{d:"M15 7h5"}],["path",{d:"M15 12h5"}],["path",{d:"M15 17h5"}]]];/**
+ */const T4=["svg",t,[["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["path",{d:"M15 2v20"}],["path",{d:"M15 7h5"}],["path",{d:"M15 12h5"}],["path",{d:"M15 17h5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const qm=["svg",t,[["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["path",{d:"M9.5 8h5"}],["path",{d:"M9.5 12H16"}],["path",{d:"M9.5 16H14"}]]];/**
+ */const q4=["svg",t,[["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["path",{d:"M9.5 8h5"}],["path",{d:"M9.5 12H16"}],["path",{d:"M9.5 16H14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const zm=["svg",t,[["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["path",{d:"M16 2v20"}]]];/**
+ */const z4=["svg",t,[["path",{d:"M2 6h4"}],["path",{d:"M2 10h4"}],["path",{d:"M2 14h4"}],["path",{d:"M2 18h4"}],["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["path",{d:"M16 2v20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Em=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M12 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v2"}],["path",{d:"M20 12v2"}],["path",{d:"M20 18v2a2 2 0 0 1-2 2h-1"}],["path",{d:"M13 22h-2"}],["path",{d:"M7 22H6a2 2 0 0 1-2-2v-2"}],["path",{d:"M4 14v-2"}],["path",{d:"M4 8V6a2 2 0 0 1 2-2h2"}],["path",{d:"M8 10h6"}],["path",{d:"M8 14h8"}],["path",{d:"M8 18h5"}]]];/**
+ */const E4=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M12 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v2"}],["path",{d:"M20 12v2"}],["path",{d:"M20 18v2a2 2 0 0 1-2 2h-1"}],["path",{d:"M13 22h-2"}],["path",{d:"M7 22H6a2 2 0 0 1-2-2v-2"}],["path",{d:"M4 14v-2"}],["path",{d:"M4 8V6a2 2 0 0 1 2-2h2"}],["path",{d:"M8 10h6"}],["path",{d:"M8 14h8"}],["path",{d:"M8 18h5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Bm=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M12 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"16",height:"18",x:"4",y:"4",rx:"2"}],["path",{d:"M8 10h6"}],["path",{d:"M8 14h8"}],["path",{d:"M8 18h5"}]]];/**
+ */const B4=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M12 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"16",height:"18",x:"4",y:"4",rx:"2"}],["path",{d:"M8 10h6"}],["path",{d:"M8 14h8"}],["path",{d:"M8 18h5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Im=["svg",t,[["path",{d:"M12 4V2"}],["path",{d:"M5 10v4a7.004 7.004 0 0 0 5.277 6.787c.412.104.802.292 1.102.592L12 22l.621-.621c.3-.3.69-.488 1.102-.592a7.01 7.01 0 0 0 4.125-2.939"}],["path",{d:"M19 10v3.343"}],["path",{d:"M12 12c-1.349-.573-1.905-1.005-2.5-2-.546.902-1.048 1.353-2.5 2-1.018-.644-1.46-1.08-2-2-1.028.71-1.69.918-3 1 1.081-1.048 1.757-2.03 2-3 .194-.776.84-1.551 1.79-2.21m11.654 5.997c.887-.457 1.28-.891 1.556-1.787 1.032.916 1.683 1.157 3 1-1.297-1.036-1.758-2.03-2-3-.5-2-4-4-8-4-.74 0-1.461.068-2.15.192"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const I4=["svg",t,[["path",{d:"M12 4V2"}],["path",{d:"M5 10v4a7.004 7.004 0 0 0 5.277 6.787c.412.104.802.292 1.102.592L12 22l.621-.621c.3-.3.69-.488 1.102-.592a7.01 7.01 0 0 0 4.125-2.939"}],["path",{d:"M19 10v3.343"}],["path",{d:"M12 12c-1.349-.573-1.905-1.005-2.5-2-.546.902-1.048 1.353-2.5 2-1.018-.644-1.46-1.08-2-2-1.028.71-1.69.918-3 1 1.081-1.048 1.757-2.03 2-3 .194-.776.84-1.551 1.79-2.21m11.654 5.997c.887-.457 1.28-.891 1.556-1.787 1.032.916 1.683 1.157 3 1-1.297-1.036-1.758-2.03-2-3-.5-2-4-4-8-4-.74 0-1.461.068-2.15.192"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Dm=["svg",t,[["path",{d:"M12 4V2"}],["path",{d:"M5 10v4a7.004 7.004 0 0 0 5.277 6.787c.412.104.802.292 1.102.592L12 22l.621-.621c.3-.3.69-.488 1.102-.592A7.003 7.003 0 0 0 19 14v-4"}],["path",{d:"M12 4C8 4 4.5 6 4 8c-.243.97-.919 1.952-2 3 1.31-.082 1.972-.29 3-1 .54.92.982 1.356 2 2 1.452-.647 1.954-1.098 2.5-2 .595.995 1.151 1.427 2.5 2 1.31-.621 1.862-1.058 2.5-2 .629.977 1.162 1.423 2.5 2 1.209-.548 1.68-.967 2-2 1.032.916 1.683 1.157 3 1-1.297-1.036-1.758-2.03-2-3-.5-2-4-4-8-4Z"}]]];/**
+ */const D4=["svg",t,[["path",{d:"M12 4V2"}],["path",{d:"M5 10v4a7.004 7.004 0 0 0 5.277 6.787c.412.104.802.292 1.102.592L12 22l.621-.621c.3-.3.69-.488 1.102-.592A7.003 7.003 0 0 0 19 14v-4"}],["path",{d:"M12 4C8 4 4.5 6 4 8c-.243.97-.919 1.952-2 3 1.31-.082 1.972-.29 3-1 .54.92.982 1.356 2 2 1.452-.647 1.954-1.098 2.5-2 .595.995 1.151 1.427 2.5 2 1.31-.621 1.862-1.058 2.5-2 .629.977 1.162 1.423 2.5 2 1.209-.548 1.68-.967 2-2 1.032.916 1.683 1.157 3 1-1.297-1.036-1.758-2.03-2-3-.5-2-4-4-8-4Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4728,72 +4728,72 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Rm=["svg",t,[["polygon",{points:"7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"}]]];/**
+ */const R4=["svg",t,[["polygon",{points:"7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Om=["svg",t,[["path",{d:"M3 3h6l6 18h6"}],["path",{d:"M14 3h7"}]]];/**
+ */const F4=["svg",t,[["path",{d:"M3 3h6l6 18h6"}],["path",{d:"M14 3h7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fm=["svg",t,[["circle",{cx:"12",cy:"12",r:"3"}],["circle",{cx:"19",cy:"5",r:"2"}],["circle",{cx:"5",cy:"19",r:"2"}],["path",{d:"M10.4 21.9a10 10 0 0 0 9.941-15.416"}],["path",{d:"M13.5 2.1a10 10 0 0 0-9.841 15.416"}]]];/**
+ */const O4=["svg",t,[["circle",{cx:"12",cy:"12",r:"3"}],["circle",{cx:"19",cy:"5",r:"2"}],["circle",{cx:"5",cy:"19",r:"2"}],["path",{d:"M10.4 21.9a10 10 0 0 0 9.941-15.416"}],["path",{d:"M13.5 2.1a10 10 0 0 0-9.841 15.416"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Nm=["svg",t,[["path",{d:"M12 12V4a1 1 0 0 1 1-1h6.297a1 1 0 0 1 .651 1.759l-4.696 4.025"}],["path",{d:"m12 21-7.414-7.414A2 2 0 0 1 4 12.172V6.415a1.002 1.002 0 0 1 1.707-.707L20 20.009"}],["path",{d:"m12.214 3.381 8.414 14.966a1 1 0 0 1-.167 1.199l-1.168 1.163a1 1 0 0 1-.706.291H6.351a1 1 0 0 1-.625-.219L3.25 18.8a1 1 0 0 1 .631-1.781l4.165.027"}]]];/**
+ */const N4=["svg",t,[["path",{d:"M12 12V4a1 1 0 0 1 1-1h6.297a1 1 0 0 1 .651 1.759l-4.696 4.025"}],["path",{d:"m12 21-7.414-7.414A2 2 0 0 1 4 12.172V6.415a1.002 1.002 0 0 1 1.707-.707L20 20.009"}],["path",{d:"m12.214 3.381 8.414 14.966a1 1 0 0 1-.167 1.199l-1.168 1.163a1 1 0 0 1-.706.291H6.351a1 1 0 0 1-.625-.219L3.25 18.8a1 1 0 0 1 .631-1.781l4.165.027"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Um=["svg",t,[["path",{d:"M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9Z"}],["path",{d:"m3 9 2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9"}],["path",{d:"M12 3v6"}]]];/**
+ */const U4=["svg",t,[["path",{d:"M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9Z"}],["path",{d:"m3 9 2.45-4.9A2 2 0 0 1 7.24 3h9.52a2 2 0 0 1 1.8 1.1L21 9"}],["path",{d:"M12 3v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Zm=["svg",t,[["path",{d:"m16 16 2 2 4-4"}],["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}]]];/**
+ */const Z4=["svg",t,[["path",{d:"m16 16 2 2 4-4"}],["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const jm=["svg",t,[["path",{d:"M16 16h6"}],["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}]]];/**
+ */const j4=["svg",t,[["path",{d:"M16 16h6"}],["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Gm=["svg",t,[["path",{d:"M12 22v-9"}],["path",{d:"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"}],["path",{d:"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"}],["path",{d:"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z"}]]];/**
+ */const G4=["svg",t,[["path",{d:"M12 22v-9"}],["path",{d:"M15.17 2.21a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.655 1.655 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"}],["path",{d:"M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"}],["path",{d:"M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.636 1.636 0 0 0 1.63 0z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Jm=["svg",t,[["path",{d:"M16 16h6"}],["path",{d:"M19 13v6"}],["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}]]];/**
+ */const J4=["svg",t,[["path",{d:"M16 16h6"}],["path",{d:"M19 13v6"}],["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Wm=["svg",t,[["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}],["circle",{cx:"18.5",cy:"15.5",r:"2.5"}],["path",{d:"M20.27 17.27 22 19"}]]];/**
+ */const W4=["svg",t,[["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}],["circle",{cx:"18.5",cy:"15.5",r:"2.5"}],["path",{d:"M20.27 17.27 22 19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Km=["svg",t,[["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}],["path",{d:"m17 13 5 5m-5 0 5-5"}]]];/**
+ */const K4=["svg",t,[["path",{d:"M21 10V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l2-1.14"}],["path",{d:"m7.5 4.27 9 5.15"}],["polyline",{points:"3.29 7 12 12 20.71 7"}],["line",{x1:"12",x2:"12",y1:"22",y2:"12"}],["path",{d:"m17 13 5 5m-5 0 5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ym=["svg",t,[["path",{d:"m7.5 4.27 9 5.15"}],["path",{d:"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"}],["path",{d:"m3.3 7 8.7 5 8.7-5"}],["path",{d:"M12 22V12"}]]];/**
+ */const Y4=["svg",t,[["path",{d:"m7.5 4.27 9 5.15"}],["path",{d:"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"}],["path",{d:"m3.3 7 8.7 5 8.7-5"}],["path",{d:"M12 22V12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Xm=["svg",t,[["path",{d:"m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"}],["path",{d:"m5 2 5 5"}],["path",{d:"M2 13h15"}],["path",{d:"M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"}]]];/**
+ */const X4=["svg",t,[["path",{d:"m19 11-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2c.8.8 2 .8 2.8 0L19 11Z"}],["path",{d:"m5 2 5 5"}],["path",{d:"M2 13h15"}],["path",{d:"M22 20a2 2 0 1 1-4 0c0-1.6 1.7-2.4 2-4 .3 1.6 2 2.4 2 4Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Qm=["svg",t,[["rect",{width:"16",height:"6",x:"2",y:"2",rx:"2"}],["path",{d:"M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"}],["rect",{width:"4",height:"6",x:"8",y:"16",rx:"1"}]]];/**
+ */const Q4=["svg",t,[["rect",{width:"16",height:"6",x:"2",y:"2",rx:"2"}],["path",{d:"M10 16v-2a2 2 0 0 1 2-2h8a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"}],["rect",{width:"4",height:"6",x:"8",y:"16",rx:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4978,22 +4978,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hg=["svg",t,[["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{d:"m15 5 4 4"}]]];/**
+ */const Cg=["svg",t,[["path",{d:"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"}],["path",{d:"m15 5 4 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cg=["svg",t,[["path",{d:"M3.5 8.7c-.7.5-1 1.4-.7 2.2l2.8 8.7c.3.8 1 1.4 1.9 1.4h9.1c.9 0 1.6-.6 1.9-1.4l2.8-8.7c.3-.8 0-1.7-.7-2.2l-7.4-5.3a2.1 2.1 0 0 0-2.4 0Z"}]]];/**
+ */const Hg=["svg",t,[["path",{d:"M3.5 8.7c-.7.5-1 1.4-.7 2.2l2.8 8.7c.3.8 1 1.4 1.9 1.4h9.1c.9 0 1.6-.6 1.9-1.4l2.8-8.7c.3-.8 0-1.7-.7-2.2l-7.4-5.3a2.1 2.1 0 0 0-2.4 0Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lg=["svg",t,[["line",{x1:"19",x2:"5",y1:"5",y2:"19"}],["circle",{cx:"6.5",cy:"6.5",r:"2.5"}],["circle",{cx:"17.5",cy:"17.5",r:"2.5"}]]];/**
+ */const Ag=["svg",t,[["line",{x1:"19",x2:"5",y1:"5",y2:"19"}],["circle",{cx:"6.5",cy:"6.5",r:"2.5"}],["circle",{cx:"17.5",cy:"17.5",r:"2.5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ag=["svg",t,[["circle",{cx:"12",cy:"5",r:"1"}],["path",{d:"m9 20 3-6 3 6"}],["path",{d:"m6 8 6 2 6-2"}],["path",{d:"M12 10v4"}]]];/**
+ */const Lg=["svg",t,[["circle",{cx:"12",cy:"5",r:"1"}],["path",{d:"m9 20 3-6 3 6"}],["path",{d:"m6 8 6 2 6-2"}],["path",{d:"M12 10v4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5058,12 +5058,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Og=["svg",t,[["path",{d:"M21.21 15.89A10 10 0 1 1 8 2.83"}],["path",{d:"M22 12A10 10 0 0 0 12 2v10z"}]]];/**
+ */const Fg=["svg",t,[["path",{d:"M21.21 15.89A10 10 0 1 1 8 2.83"}],["path",{d:"M22 12A10 10 0 0 0 12 2v10z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fg=["svg",t,[["path",{d:"M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"}],["path",{d:"M2 9v1c0 1.1.9 2 2 2h1"}],["path",{d:"M16 11h.01"}]]];/**
+ */const Og=["svg",t,[["path",{d:"M19 5c-1.5 0-2.8 1.4-3 2-3.5-1.5-11-.3-11 5 0 1.8 0 3 2 4.5V20h4v-2h3v2h4v-4c1-.5 1.7-1 2-2h2v-4h-2c0-1-.5-1.5-1-2V5z"}],["path",{d:"M2 9v1c0 1.1.9 2 2 2h1"}],["path",{d:"M16 11h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5248,22 +5248,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H5=["svg",t,[["path",{d:"M13 16a3 3 0 0 1 2.24 5"}],["path",{d:"M18 12h.01"}],["path",{d:"M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3"}],["path",{d:"M20 8.54V4a2 2 0 1 0-4 0v3"}],["path",{d:"M7.612 12.524a3 3 0 1 0-1.6 4.3"}]]];/**
+ */const C5=["svg",t,[["path",{d:"M13 16a3 3 0 0 1 2.24 5"}],["path",{d:"M18 12h.01"}],["path",{d:"M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3"}],["path",{d:"M20 8.54V4a2 2 0 1 0-4 0v3"}],["path",{d:"M7.612 12.524a3 3 0 1 0-1.6 4.3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C5=["svg",t,[["path",{d:"M19.07 4.93A10 10 0 0 0 6.99 3.34"}],["path",{d:"M4 6h.01"}],["path",{d:"M2.29 9.62A10 10 0 1 0 21.31 8.35"}],["path",{d:"M16.24 7.76A6 6 0 1 0 8.23 16.67"}],["path",{d:"M12 18h.01"}],["path",{d:"M17.99 11.66A6 6 0 0 1 15.77 16.67"}],["circle",{cx:"12",cy:"12",r:"2"}],["path",{d:"m13.41 10.59 5.66-5.66"}]]];/**
+ */const H5=["svg",t,[["path",{d:"M19.07 4.93A10 10 0 0 0 6.99 3.34"}],["path",{d:"M4 6h.01"}],["path",{d:"M2.29 9.62A10 10 0 1 0 21.31 8.35"}],["path",{d:"M16.24 7.76A6 6 0 1 0 8.23 16.67"}],["path",{d:"M12 18h.01"}],["path",{d:"M17.99 11.66A6 6 0 0 1 15.77 16.67"}],["circle",{cx:"12",cy:"12",r:"2"}],["path",{d:"m13.41 10.59 5.66-5.66"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L5=["svg",t,[["path",{d:"M12 12h.01"}],["path",{d:"M7.5 4.2c-.3-.5-.9-.7-1.3-.4C3.9 5.5 2.3 8.1 2 11c-.1.5.4 1 1 1h5c0-1.5.8-2.8 2-3.4-1.1-1.9-2-3.5-2.5-4.4z"}],["path",{d:"M21 12c.6 0 1-.4 1-1-.3-2.9-1.8-5.5-4.1-7.1-.4-.3-1.1-.2-1.3.3-.6.9-1.5 2.5-2.6 4.3 1.2.7 2 2 2 3.5h5z"}],["path",{d:"M7.5 19.8c-.3.5-.1 1.1.4 1.3 2.6 1.2 5.6 1.2 8.2 0 .5-.2.7-.8.4-1.3-.5-.9-1.4-2.5-2.5-4.3-1.2.7-2.8.7-4 0-1.1 1.8-2 3.4-2.5 4.3z"}]]];/**
+ */const A5=["svg",t,[["path",{d:"M12 12h.01"}],["path",{d:"M7.5 4.2c-.3-.5-.9-.7-1.3-.4C3.9 5.5 2.3 8.1 2 11c-.1.5.4 1 1 1h5c0-1.5.8-2.8 2-3.4-1.1-1.9-2-3.5-2.5-4.4z"}],["path",{d:"M21 12c.6 0 1-.4 1-1-.3-2.9-1.8-5.5-4.1-7.1-.4-.3-1.1-.2-1.3.3-.6.9-1.5 2.5-2.6 4.3 1.2.7 2 2 2 3.5h5z"}],["path",{d:"M7.5 19.8c-.3.5-.1 1.1.4 1.3 2.6 1.2 5.6 1.2 8.2 0 .5-.2.7-.8.4-1.3-.5-.9-1.4-2.5-2.5-4.3-1.2.7-2.8.7-4 0-1.1 1.8-2 3.4-2.5 4.3z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A5=["svg",t,[["path",{d:"M3 12h3.28a1 1 0 0 1 .948.684l2.298 7.934a.5.5 0 0 0 .96-.044L13.82 4.771A1 1 0 0 1 14.792 4H21"}]]];/**
+ */const L5=["svg",t,[["path",{d:"M3 12h3.28a1 1 0 0 1 .948.684l2.298 7.934a.5.5 0 0 0 .96-.044L13.82 4.771A1 1 0 0 1 14.792 4H21"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5328,12 +5328,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"M8 13h5"}],["path",{d:"M10 17V9.5a2.5 2.5 0 0 1 5 0"}],["path",{d:"M8 17h7"}]]];/**
+ */const F5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"M8 13h5"}],["path",{d:"M10 17V9.5a2.5 2.5 0 0 1 5 0"}],["path",{d:"M8 17h7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"M8 15h5"}],["path",{d:"M8 11h5a2 2 0 1 0 0-4h-3v10"}]]];/**
+ */const O5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"M8 15h5"}],["path",{d:"M8 11h5a2 2 0 1 0 0-4h-3v10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5538,22 +5538,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hy=["svg",t,[["path",{d:"M4 11a9 9 0 0 1 9 9"}],["path",{d:"M4 4a16 16 0 0 1 16 16"}],["circle",{cx:"5",cy:"19",r:"1"}]]];/**
+ */const Cy=["svg",t,[["path",{d:"M4 11a9 9 0 0 1 9 9"}],["path",{d:"M4 4a16 16 0 0 1 16 16"}],["circle",{cx:"5",cy:"19",r:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cy=["svg",t,[["path",{d:"M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"}],["path",{d:"m14.5 12.5 2-2"}],["path",{d:"m11.5 9.5 2-2"}],["path",{d:"m8.5 6.5 2-2"}],["path",{d:"m17.5 15.5 2-2"}]]];/**
+ */const Hy=["svg",t,[["path",{d:"M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"}],["path",{d:"m14.5 12.5 2-2"}],["path",{d:"m11.5 9.5 2-2"}],["path",{d:"m8.5 6.5 2-2"}],["path",{d:"m17.5 15.5 2-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ly=["svg",t,[["path",{d:"M6 11h8a4 4 0 0 0 0-8H9v18"}],["path",{d:"M6 15h8"}]]];/**
+ */const Ay=["svg",t,[["path",{d:"M6 11h8a4 4 0 0 0 0-8H9v18"}],["path",{d:"M6 15h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ay=["svg",t,[["path",{d:"M22 18H2a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4Z"}],["path",{d:"M21 14 10 2 3 14h18Z"}],["path",{d:"M10 2v16"}]]];/**
+ */const Ly=["svg",t,[["path",{d:"M22 18H2a4 4 0 0 0 4 4h12a4 4 0 0 0 4-4Z"}],["path",{d:"M21 14 10 2 3 14h18Z"}],["path",{d:"M10 2v16"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5623,12 +5623,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["circle",{cx:"12",cy:"12",r:"3"}],["path",{d:"m16 16-1.9-1.9"}]]];/**
+ */const Fy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["circle",{cx:"12",cy:"12",r:"3"}],["path",{d:"m16 16-1.9-1.9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{d:"M7 8h8"}],["path",{d:"M7 12h10"}],["path",{d:"M7 16h6"}]]];/**
+ */const Oy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{d:"M7 8h8"}],["path",{d:"M7 12h10"}],["path",{d:"M7 16h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5818,17 +5818,17 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H3=["svg",t,[["path",{d:"m2 2 20 20"}],["path",{d:"M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71"}],["path",{d:"M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264"}]]];/**
+ */const C3=["svg",t,[["path",{d:"m2 2 20 20"}],["path",{d:"M5 5a1 1 0 0 0-1 1v7c0 5 3.5 7.5 7.67 8.94a1 1 0 0 0 .67.01c2.35-.82 4.48-1.97 5.9-3.71"}],["path",{d:"M9.309 3.652A12.252 12.252 0 0 0 11.24 2.28a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1v7a9.784 9.784 0 0 1-.08 1.264"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C3=["svg",t,[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{d:"M9 12h6"}],["path",{d:"M12 9v6"}]]];/**
+ */const H3=["svg",t,[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{d:"M9 12h6"}],["path",{d:"M12 9v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L3=["svg",t,[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{d:"M9.1 9a3 3 0 0 1 5.82 1c0 2-3 3-3 3"}],["path",{d:"M12 17h.01"}]]];/**
+ */const A3=["svg",t,[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}],["path",{d:"M9.1 9a3 3 0 0 1 5.82 1c0 2-3 3-3 3"}],["path",{d:"M12 17h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5838,7 +5838,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A3=["svg",t,[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}]]];/**
+ */const L3=["svg",t,[["path",{d:"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5903,12 +5903,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O3=["svg",t,[["path",{d:"M2 20h.01"}],["path",{d:"M7 20v-4"}],["path",{d:"M12 20v-8"}],["path",{d:"M17 20V8"}]]];/**
+ */const F3=["svg",t,[["path",{d:"M2 20h.01"}],["path",{d:"M7 20v-4"}],["path",{d:"M12 20v-8"}],["path",{d:"M17 20V8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F3=["svg",t,[["path",{d:"M2 20h.01"}],["path",{d:"M7 20v-4"}]]];/**
+ */const O3=["svg",t,[["path",{d:"M2 20h.01"}],["path",{d:"M7 20v-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6138,22 +6138,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ha=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M8 16V8h8"}],["path",{d:"M16 16 8 8"}]]];/**
+ */const Ca=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M8 16V8h8"}],["path",{d:"M16 16 8 8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ca=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M8 8h8v8"}],["path",{d:"m8 16 8-8"}]]];/**
+ */const Ha=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M8 8h8v8"}],["path",{d:"m8 16 8-8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const La=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"m16 12-4-4-4 4"}],["path",{d:"M12 16V8"}]]];/**
+ */const Aa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"m16 12-4-4-4 4"}],["path",{d:"M12 16V8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Aa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M12 8v8"}],["path",{d:"m8.5 14 7-4"}],["path",{d:"m8.5 10 7 4"}]]];/**
+ */const La=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M12 8v8"}],["path",{d:"m8.5 14 7-4"}],["path",{d:"m8.5 10 7 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6228,12 +6228,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M7 10h10"}],["path",{d:"M7 14h10"}]]];/**
+ */const Fa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M7 10h10"}],["path",{d:"M7 14h10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2",ry:"2"}],["path",{d:"M9 17c2 0 2.8-1 2.8-2.8V10c0-2 1-3.3 3.2-3"}],["path",{d:"M9 11.2h5.7"}]]];/**
+ */const Oa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2",ry:"2"}],["path",{d:"M9 17c2 0 2.8-1 2.8-2.8V10c0-2 1-3.3 3.2-3"}],["path",{d:"M9 11.2h5.7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6348,7 +6348,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H6=["svg",t,[["path",{d:"M4 10c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2"}],["path",{d:"M10 16c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2"}],["rect",{width:"8",height:"8",x:"14",y:"14",rx:"2"}]]];/**
+ */const C6=["svg",t,[["path",{d:"M4 10c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2"}],["path",{d:"M10 16c-1.1 0-2-.9-2-2v-4c0-1.1.9-2 2-2h4c1.1 0 2 .9 2 2"}],["rect",{width:"8",height:"8",x:"14",y:"14",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6373,17 +6373,17 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C6=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}]]];/**
+ */const H6=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L6=["svg",t,[["path",{d:"M12 3c7.2 0 9 1.8 9 9s-1.8 9-9 9-9-1.8-9-9 1.8-9 9-9"}]]];/**
+ */const A6=["svg",t,[["path",{d:"M12 3c7.2 0 9 1.8 9 9s-1.8 9-9 9-9-1.8-9-9 1.8-9 9-9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A6=["svg",t,[["path",{d:"M15.236 22a3 3 0 0 0-2.2-5"}],["path",{d:"M16 20a3 3 0 0 1 3-3h1a2 2 0 0 0 2-2v-2a4 4 0 0 0-4-4V4"}],["path",{d:"M18 13h.01"}],["path",{d:"M18 6a4 4 0 0 0-4 4 7 7 0 0 0-7 7c0-5 4-5 4-10.5a4.5 4.5 0 1 0-9 0 2.5 2.5 0 0 0 5 0C7 10 3 11 3 17c0 2.8 2.2 5 5 5h10"}]]];/**
+ */const L6=["svg",t,[["path",{d:"M15.236 22a3 3 0 0 0-2.2-5"}],["path",{d:"M16 20a3 3 0 0 1 3-3h1a2 2 0 0 0 2-2v-2a4 4 0 0 0-4-4V4"}],["path",{d:"M18 13h.01"}],["path",{d:"M18 6a4 4 0 0 0-4 4 7 7 0 0 0-7 7c0-5 4-5 4-10.5a4.5 4.5 0 1 0-9 0 2.5 2.5 0 0 0 5 0C7 10 3 11 3 17c0 2.8 2.2 5 5 5h10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6448,12 +6448,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O6=["svg",t,[["path",{d:"M16 4H9a3 3 0 0 0-2.83 4"}],["path",{d:"M14 12a4 4 0 0 1 0 8H6"}],["line",{x1:"4",x2:"20",y1:"12",y2:"12"}]]];/**
+ */const F6=["svg",t,[["path",{d:"M16 4H9a3 3 0 0 0-2.83 4"}],["path",{d:"M14 12a4 4 0 0 1 0 8H6"}],["line",{x1:"4",x2:"20",y1:"12",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F6=["svg",t,[["path",{d:"m4 5 8 8"}],["path",{d:"m12 5-8 8"}],["path",{d:"M20 19h-4c0-1.5.44-2 1.5-2.5S20 15.33 20 14c0-.47-.17-.93-.48-1.29a2.11 2.11 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07"}]]];/**
+ */const O6=["svg",t,[["path",{d:"m4 5 8 8"}],["path",{d:"m12 5-8 8"}],["path",{d:"M20 19h-4c0-1.5.44-2 1.5-2.5S20 15.33 20 14c0-.47-.17-.93-.48-1.29a2.11 2.11 0 0 0-2.62-.44c-.42.24-.74.62-.9 1.07"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6638,7 +6638,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H8=["svg",t,[["polyline",{points:"4 17 10 11 4 5"}],["line",{x1:"12",x2:"20",y1:"19",y2:"19"}]]];/**
+ */const C8=["svg",t,[["polyline",{points:"4 17 10 11 4 5"}],["line",{x1:"12",x2:"20",y1:"19",y2:"19"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6648,17 +6648,17 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C8=["svg",t,[["path",{d:"M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2"}],["path",{d:"M8.5 2h7"}],["path",{d:"M14.5 16h-5"}]]];/**
+ */const H8=["svg",t,[["path",{d:"M14.5 2v17.5c0 1.4-1.1 2.5-2.5 2.5c-1.4 0-2.5-1.1-2.5-2.5V2"}],["path",{d:"M8.5 2h7"}],["path",{d:"M14.5 16h-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L8=["svg",t,[["path",{d:"M9 2v17.5A2.5 2.5 0 0 1 6.5 22A2.5 2.5 0 0 1 4 19.5V2"}],["path",{d:"M20 2v17.5a2.5 2.5 0 0 1-2.5 2.5a2.5 2.5 0 0 1-2.5-2.5V2"}],["path",{d:"M3 2h7"}],["path",{d:"M14 2h7"}],["path",{d:"M9 16H4"}],["path",{d:"M20 16h-5"}]]];/**
+ */const A8=["svg",t,[["path",{d:"M9 2v17.5A2.5 2.5 0 0 1 6.5 22A2.5 2.5 0 0 1 4 19.5V2"}],["path",{d:"M20 2v17.5a2.5 2.5 0 0 1-2.5 2.5a2.5 2.5 0 0 1-2.5-2.5V2"}],["path",{d:"M3 2h7"}],["path",{d:"M14 2h7"}],["path",{d:"M9 16H4"}],["path",{d:"M20 16h-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A8=["svg",t,[["path",{d:"M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"}],["path",{d:"M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"}],["path",{d:"M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"}],["path",{d:"M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"}],["path",{d:"M9 7v10"}]]];/**
+ */const L8=["svg",t,[["path",{d:"M5 4h1a3 3 0 0 1 3 3 3 3 0 0 1 3-3h1"}],["path",{d:"M13 20h-1a3 3 0 0 1-3-3 3 3 0 0 1-3 3H5"}],["path",{d:"M5 16H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h1"}],["path",{d:"M13 8h7a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-7"}],["path",{d:"M9 7v10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6728,12 +6728,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O8=["svg",t,[["path",{d:"M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 9h.01"}],["path",{d:"m15 9-6 6"}],["path",{d:"M15 15h.01"}]]];/**
+ */const F8=["svg",t,[["path",{d:"M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 9h.01"}],["path",{d:"m15 9-6 6"}],["path",{d:"M15 15h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F8=["svg",t,[["path",{d:"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 12h6"}],["path",{d:"M12 9v6"}]]];/**
+ */const O8=["svg",t,[["path",{d:"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 12h6"}],["path",{d:"M12 9v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6938,22 +6938,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H7=["svg",t,[["polyline",{points:"4 7 4 4 20 4 20 7"}],["line",{x1:"9",x2:"15",y1:"20",y2:"20"}],["line",{x1:"12",x2:"12",y1:"4",y2:"20"}]]];/**
+ */const C7=["svg",t,[["polyline",{points:"4 7 4 4 20 4 20 7"}],["line",{x1:"9",x2:"15",y1:"20",y2:"20"}],["line",{x1:"12",x2:"12",y1:"4",y2:"20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C7=["svg",t,[["path",{d:"M12 2v1"}],["path",{d:"M15.5 21a1.85 1.85 0 0 1-3.5-1v-8H2a10 10 0 0 1 3.428-6.575"}],["path",{d:"M17.5 12H22A10 10 0 0 0 9.004 3.455"}],["path",{d:"m2 2 20 20"}]]];/**
+ */const H7=["svg",t,[["path",{d:"M12 2v1"}],["path",{d:"M15.5 21a1.85 1.85 0 0 1-3.5-1v-8H2a10 10 0 0 1 3.428-6.575"}],["path",{d:"M17.5 12H22A10 10 0 0 0 9.004 3.455"}],["path",{d:"m2 2 20 20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L7=["svg",t,[["path",{d:"M22 12a10.06 10.06 1 0 0-20 0Z"}],["path",{d:"M12 12v8a2 2 0 0 0 4 0"}],["path",{d:"M12 2v1"}]]];/**
+ */const A7=["svg",t,[["path",{d:"M22 12a10.06 10.06 1 0 0-20 0Z"}],["path",{d:"M12 12v8a2 2 0 0 0 4 0"}],["path",{d:"M12 2v1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A7=["svg",t,[["path",{d:"M6 4v6a6 6 0 0 0 12 0V4"}],["line",{x1:"4",x2:"20",y1:"20",y2:"20"}]]];/**
+ */const L7=["svg",t,[["path",{d:"M6 4v6a6 6 0 0 0 12 0V4"}],["line",{x1:"4",x2:"20",y1:"20",y2:"20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7023,12 +7023,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O7=["svg",t,[["circle",{cx:"18",cy:"15",r:"3"}],["circle",{cx:"9",cy:"7",r:"4"}],["path",{d:"M10 15H6a4 4 0 0 0-4 4v2"}],["path",{d:"m21.7 16.4-.9-.3"}],["path",{d:"m15.2 13.9-.9-.3"}],["path",{d:"m16.6 18.7.3-.9"}],["path",{d:"m19.1 12.2.3-.9"}],["path",{d:"m19.6 18.7-.4-1"}],["path",{d:"m16.8 12.3-.4-1"}],["path",{d:"m14.3 16.6 1-.4"}],["path",{d:"m20.7 13.8 1-.4"}]]];/**
+ */const F7=["svg",t,[["circle",{cx:"18",cy:"15",r:"3"}],["circle",{cx:"9",cy:"7",r:"4"}],["path",{d:"M10 15H6a4 4 0 0 0-4 4v2"}],["path",{d:"m21.7 16.4-.9-.3"}],["path",{d:"m15.2 13.9-.9-.3"}],["path",{d:"m16.6 18.7.3-.9"}],["path",{d:"m19.1 12.2.3-.9"}],["path",{d:"m19.6 18.7-.4-1"}],["path",{d:"m16.8 12.3-.4-1"}],["path",{d:"m14.3 16.6 1-.4"}],["path",{d:"m20.7 13.8 1-.4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F7=["svg",t,[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["circle",{cx:"9",cy:"7",r:"4"}],["line",{x1:"22",x2:"16",y1:"11",y2:"11"}]]];/**
+ */const O7=["svg",t,[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["circle",{cx:"9",cy:"7",r:"4"}],["line",{x1:"22",x2:"16",y1:"11",y2:"11"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7068,7 +7068,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H1=["svg",t,[["circle",{cx:"12",cy:"8",r:"5"}],["path",{d:"M20 21a8 8 0 0 0-16 0"}]]];/**
+ */const C1=["svg",t,[["circle",{cx:"12",cy:"8",r:"5"}],["path",{d:"M20 21a8 8 0 0 0-16 0"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7088,7 +7088,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C1=["svg",t,[["path",{d:"M18 21a8 8 0 0 0-16 0"}],["circle",{cx:"10",cy:"8",r:"5"}],["path",{d:"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"}]]];/**
+ */const H1=["svg",t,[["path",{d:"M18 21a8 8 0 0 0-16 0"}],["circle",{cx:"10",cy:"8",r:"5"}],["path",{d:"M22 20c0-3.37-2-6.5-4-8a5 5 0 0 0-.45-8.3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7198,7 +7198,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L1=["svg",t,[["path",{d:"M17 14h.01"}],["path",{d:"M7 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14"}]]];/**
+ */const A1=["svg",t,[["path",{d:"M17 14h.01"}],["path",{d:"M7 7h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7213,7 +7213,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A1=["svg",t,[["path",{d:"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"}],["path",{d:"m14 7 3 3"}],["path",{d:"M5 6v4"}],["path",{d:"M19 14v4"}],["path",{d:"M10 2v2"}],["path",{d:"M7 8H3"}],["path",{d:"M21 16h-4"}],["path",{d:"M11 3H9"}]]];/**
+ */const L1=["svg",t,[["path",{d:"m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72"}],["path",{d:"m14 7 3 3"}],["path",{d:"M5 6v4"}],["path",{d:"M19 14v4"}],["path",{d:"M10 2v2"}],["path",{d:"M7 8H3"}],["path",{d:"M21 16h-4"}],["path",{d:"M11 3H9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7253,22 +7253,22 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hf=["svg",t,[["path",{d:"M17 17h-5c-1.09-.02-1.94.92-2.5 1.9A3 3 0 1 1 2.57 15"}],["path",{d:"M9 3.4a4 4 0 0 1 6.52.66"}],["path",{d:"m6 17 3.1-5.8a2.5 2.5 0 0 0 .057-2.05"}],["path",{d:"M20.3 20.3a4 4 0 0 1-2.3.7"}],["path",{d:"M18.6 13a4 4 0 0 1 3.357 3.414"}],["path",{d:"m12 6 .6 1"}],["path",{d:"m2 2 20 20"}]]];/**
+ */const Cf=["svg",t,[["path",{d:"M17 17h-5c-1.09-.02-1.94.92-2.5 1.9A3 3 0 1 1 2.57 15"}],["path",{d:"M9 3.4a4 4 0 0 1 6.52.66"}],["path",{d:"m6 17 3.1-5.8a2.5 2.5 0 0 0 .057-2.05"}],["path",{d:"M20.3 20.3a4 4 0 0 1-2.3.7"}],["path",{d:"M18.6 13a4 4 0 0 1 3.357 3.414"}],["path",{d:"m12 6 .6 1"}],["path",{d:"m2 2 20 20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cf=["svg",t,[["path",{d:"M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"}],["path",{d:"m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"}],["path",{d:"m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"}]]];/**
+ */const Hf=["svg",t,[["path",{d:"M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"}],["path",{d:"m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"}],["path",{d:"m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lf=["svg",t,[["circle",{cx:"12",cy:"5",r:"3"}],["path",{d:"M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"}]]];/**
+ */const Af=["svg",t,[["circle",{cx:"12",cy:"5",r:"3"}],["path",{d:"M6.5 8a2 2 0 0 0-1.905 1.46L2.1 18.5A2 2 0 0 0 4 21h16a2 2 0 0 0 1.925-2.54L19.4 9.5A2 2 0 0 0 17.48 8Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Af=["svg",t,[["path",{d:"m2 22 10-10"}],["path",{d:"m16 8-1.17 1.17"}],["path",{d:"M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"}],["path",{d:"m8 8-.53.53a3.5 3.5 0 0 0 0 4.94L9 15l1.53-1.53c.55-.55.88-1.25.98-1.97"}],["path",{d:"M10.91 5.26c.15-.26.34-.51.56-.73L13 3l1.53 1.53a3.5 3.5 0 0 1 .28 4.62"}],["path",{d:"M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"}],["path",{d:"M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"}],["path",{d:"m16 16-.53.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.49 3.49 0 0 1 1.97-.98"}],["path",{d:"M18.74 13.09c.26-.15.51-.34.73-.56L21 11l-1.53-1.53a3.5 3.5 0 0 0-4.62-.28"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const Lf=["svg",t,[["path",{d:"m2 22 10-10"}],["path",{d:"m16 8-1.17 1.17"}],["path",{d:"M3.47 12.53 5 11l1.53 1.53a3.5 3.5 0 0 1 0 4.94L5 19l-1.53-1.53a3.5 3.5 0 0 1 0-4.94Z"}],["path",{d:"m8 8-.53.53a3.5 3.5 0 0 0 0 4.94L9 15l1.53-1.53c.55-.55.88-1.25.98-1.97"}],["path",{d:"M10.91 5.26c.15-.26.34-.51.56-.73L13 3l1.53 1.53a3.5 3.5 0 0 1 .28 4.62"}],["path",{d:"M20 2h2v2a4 4 0 0 1-4 4h-2V6a4 4 0 0 1 4-4Z"}],["path",{d:"M11.47 17.47 13 19l-1.53 1.53a3.5 3.5 0 0 1-4.94 0L5 19l1.53-1.53a3.5 3.5 0 0 1 4.94 0Z"}],["path",{d:"m16 16-.53.53a3.5 3.5 0 0 1-4.94 0L9 15l1.53-1.53a3.49 3.49 0 0 1 1.97-.98"}],["path",{d:"M18.74 13.09c.26-.15.51-.34.73-.56L21 11l-1.53-1.53a3.5 3.5 0 0 0-4.62-.28"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7333,12 +7333,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Of=["svg",t,[["path",{d:"M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"}],["path",{d:"m10 15 5-3-5-3z"}]]];/**
+ */const Ff=["svg",t,[["path",{d:"M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"}],["path",{d:"m10 15 5-3-5-3z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ff=["svg",t,[["path",{d:"M10.513 4.856 13.12 2.17a.5.5 0 0 1 .86.46l-1.377 4.317"}],["path",{d:"M15.656 10H20a1 1 0 0 1 .78 1.63l-1.72 1.773"}],["path",{d:"M16.273 16.273 10.88 21.83a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14H4a1 1 0 0 1-.78-1.63l4.507-4.643"}],["path",{d:"m2 2 20 20"}]]];/**
+ */const Of=["svg",t,[["path",{d:"M10.513 4.856 13.12 2.17a.5.5 0 0 1 .86.46l-1.377 4.317"}],["path",{d:"M15.656 10H20a1 1 0 0 1 .78 1.63l-1.72 1.773"}],["path",{d:"M16.273 16.273 10.88 21.83a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14H4a1 1 0 0 1-.78-1.63l4.507-4.643"}],["path",{d:"m2 2 20 20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7358,7 +7358,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const $1=Object.freeze(Object.defineProperty({__proto__:null,AArrowDown:F1,AArrowUp:N1,ALargeSmall:U1,Accessibility:Z1,Activity:j1,ActivitySquare:ma,AirVent:G1,Airplay:J1,AlarmCheck:wt,AlarmClock:K1,AlarmClockCheck:wt,AlarmClockMinus:kt,AlarmClockOff:W1,AlarmClockPlus:St,AlarmMinus:kt,AlarmPlus:St,AlarmSmoke:Y1,Album:X1,AlertCircle:It,AlertOctagon:je,AlertTriangle:y1,AlignCenter:eo,AlignCenterHorizontal:Q1,AlignCenterVertical:to,AlignEndHorizontal:ao,AlignEndVertical:oo,AlignHorizontalDistributeCenter:io,AlignHorizontalDistributeEnd:so,AlignHorizontalDistributeStart:ro,AlignHorizontalJustifyCenter:no,AlignHorizontalJustifyEnd:lo,AlignHorizontalJustifyStart:co,AlignHorizontalSpaceAround:po,AlignHorizontalSpaceBetween:ho,AlignJustify:vo,AlignLeft:uo,AlignRight:mo,AlignStartHorizontal:go,AlignStartVertical:yo,AlignVerticalDistributeCenter:fo,AlignVerticalDistributeEnd:bo,AlignVerticalDistributeStart:Mo,AlignVerticalJustifyCenter:xo,AlignVerticalJustifyEnd:wo,AlignVerticalJustifyStart:ko,AlignVerticalSpaceAround:So,AlignVerticalSpaceBetween:Ho,Ambulance:Co,Ampersand:Lo,Ampersands:Ao,Anchor:$o,Angry:_o,Annoyed:Vo,Antenna:Po,Anvil:To,Aperture:qo,AppWindow:Eo,AppWindowMac:zo,Apple:Bo,Archive:Ro,ArchiveRestore:Io,ArchiveX:Do,AreaChart:Oo,Armchair:Fo,ArrowBigDown:Uo,ArrowBigDownDash:No,ArrowBigLeft:jo,ArrowBigLeftDash:Zo,ArrowBigRight:Jo,ArrowBigRightDash:Go,ArrowBigUp:Ko,ArrowBigUpDash:Wo,ArrowDown:di,ArrowDown01:Yo,ArrowDown10:Xo,ArrowDownAZ:Ht,ArrowDownAz:Ht,ArrowDownCircle:Dt,ArrowDownFromLine:Qo,ArrowDownLeft:ti,ArrowDownLeftFromCircle:Ot,ArrowDownLeftFromSquare:Ma,ArrowDownLeftSquare:ga,ArrowDownNarrowWide:ei,ArrowDownRight:ai,ArrowDownRightFromCircle:Ft,ArrowDownRightFromSquare:xa,ArrowDownRightSquare:ya,ArrowDownSquare:fa,ArrowDownToDot:oi,ArrowDownToLine:ii,ArrowDownUp:si,ArrowDownWideNarrow:Ct,ArrowDownZA:Lt,ArrowDownZa:Lt,ArrowLeft:ci,ArrowLeftCircle:Rt,ArrowLeftFromLine:ri,ArrowLeftRight:ni,ArrowLeftSquare:ba,ArrowLeftToLine:li,ArrowRight:ui,ArrowRightCircle:Zt,ArrowRightFromLine:pi,ArrowRightLeft:hi,ArrowRightSquare:Sa,ArrowRightToLine:vi,ArrowUp:Si,ArrowUp01:mi,ArrowUp10:gi,ArrowUpAZ:At,ArrowUpAz:At,ArrowUpCircle:jt,ArrowUpDown:yi,ArrowUpFromDot:fi,ArrowUpFromLine:bi,ArrowUpLeft:Mi,ArrowUpLeftFromCircle:Nt,ArrowUpLeftFromSquare:wa,ArrowUpLeftSquare:Ha,ArrowUpNarrowWide:$t,ArrowUpRight:xi,ArrowUpRightFromCircle:Ut,ArrowUpRightFromSquare:ka,ArrowUpRightSquare:Ca,ArrowUpSquare:La,ArrowUpToLine:wi,ArrowUpWideNarrow:ki,ArrowUpZA:_t,ArrowUpZa:_t,ArrowsUpFromLine:Hi,Asterisk:Ci,AsteriskSquare:Aa,AtSign:Li,Atom:Ai,AudioLines:$i,AudioWaveform:_i,Award:Vi,Axe:Pi,Axis3D:Vt,Axis3d:Vt,Baby:Ti,Backpack:qi,Badge:Ki,BadgeAlert:zi,BadgeCent:Ei,BadgeCheck:Pt,BadgeDollarSign:Bi,BadgeEuro:Ii,BadgeHelp:Di,BadgeIndianRupee:Ri,BadgeInfo:Oi,BadgeJapaneseYen:Fi,BadgeMinus:Ni,BadgePercent:Ui,BadgePlus:Zi,BadgePoundSterling:ji,BadgeRussianRuble:Gi,BadgeSwissFranc:Ji,BadgeX:Wi,BaggageClaim:Yi,Ban:Xi,Banana:Qi,Banknote:t2,BarChart:r2,BarChart2:e2,BarChart3:a2,BarChart4:o2,BarChartBig:i2,BarChartHorizontal:d2,BarChartHorizontalBig:s2,Barcode:n2,Baseline:l2,Bath:c2,Battery:g2,BatteryCharging:p2,BatteryFull:h2,BatteryLow:v2,BatteryMedium:u2,BatteryWarning:m2,Beaker:y2,Bean:b2,BeanOff:f2,Bed:w2,BedDouble:M2,BedSingle:x2,Beef:k2,Beer:H2,BeerOff:S2,Bell:P2,BellDot:C2,BellElectric:L2,BellMinus:A2,BellOff:$2,BellPlus:_2,BellRing:V2,BetweenHorizonalEnd:Tt,BetweenHorizonalStart:qt,BetweenHorizontalEnd:Tt,BetweenHorizontalStart:qt,BetweenVerticalEnd:T2,BetweenVerticalStart:q2,BicepsFlexed:z2,Bike:E2,Binary:B2,Biohazard:I2,Bird:D2,Bitcoin:R2,Blend:O2,Blinds:F2,Blocks:N2,Bluetooth:G2,BluetoothConnected:U2,BluetoothOff:Z2,BluetoothSearching:j2,Bold:J2,Bolt:W2,Bomb:K2,Bone:Y2,Book:Ms,BookA:X2,BookAudio:Q2,BookCheck:ts,BookCopy:es,BookDashed:zt,BookDown:as,BookHeadphones:os,BookHeart:is,BookImage:ss,BookKey:ds,BookLock:rs,BookMarked:ns,BookMinus:ls,BookOpen:hs,BookOpenCheck:cs,BookOpenText:ps,BookPlus:vs,BookTemplate:zt,BookText:us,BookType:ms,BookUp:ys,BookUp2:gs,BookUser:fs,BookX:bs,Bookmark:Hs,BookmarkCheck:xs,BookmarkMinus:ws,BookmarkPlus:ks,BookmarkX:Ss,BoomBox:Cs,Bot:$s,BotMessageSquare:Ls,BotOff:As,Box:Vs,BoxSelect:_s,Boxes:Ps,Braces:Et,Brackets:Ts,Brain:Es,BrainCircuit:qs,BrainCog:zs,BrickWall:Bs,Briefcase:Rs,BriefcaseBusiness:Is,BriefcaseMedical:Ds,BringToFront:Os,Brush:Fs,Bug:Zs,BugOff:Ns,BugPlay:Us,Building:Gs,Building2:js,Bus:Ws,BusFront:Js,Cable:Ys,CableCar:Ks,Cake:Qs,CakeSlice:Xs,Calculator:td,Calendar:yd,CalendarCheck:ad,CalendarCheck2:ed,CalendarClock:od,CalendarCog:id,CalendarDays:sd,CalendarFold:dd,CalendarHeart:rd,CalendarMinus:ld,CalendarMinus2:nd,CalendarOff:cd,CalendarPlus:hd,CalendarPlus2:pd,CalendarRange:vd,CalendarSearch:ud,CalendarX:gd,CalendarX2:md,Camera:bd,CameraOff:fd,CandlestickChart:Md,Candy:kd,CandyCane:xd,CandyOff:wd,Cannabis:Sd,Captions:Bt,CaptionsOff:Hd,Car:Ad,CarFront:Cd,CarTaxiFront:Ld,Caravan:$d,Carrot:_d,CaseLower:Vd,CaseSensitive:Pd,CaseUpper:Td,CassetteTape:qd,Cast:zd,Castle:Ed,Cat:Bd,Cctv:Id,Check:Rd,CheckCheck:Dd,CheckCircle:Gt,CheckCircle2:Jt,CheckSquare:_a,CheckSquare2:Va,ChefHat:Od,Cherry:Fd,ChevronDown:Nd,ChevronDownCircle:Wt,ChevronDownSquare:Pa,ChevronFirst:Ud,ChevronLast:Zd,ChevronLeft:jd,ChevronLeftCircle:Kt,ChevronLeftSquare:Ta,ChevronRight:Gd,ChevronRightCircle:Yt,ChevronRightSquare:qa,ChevronUp:Jd,ChevronUpCircle:Xt,ChevronUpSquare:za,ChevronsDown:Kd,ChevronsDownUp:Wd,ChevronsLeft:Xd,ChevronsLeftRight:Yd,ChevronsRight:tr,ChevronsRightLeft:Qd,ChevronsUp:ar,ChevronsUpDown:er,Chrome:or,Church:ir,Cigarette:dr,CigaretteOff:sr,Circle:gr,CircleAlert:It,CircleArrowDown:Dt,CircleArrowLeft:Rt,CircleArrowOutDownLeft:Ot,CircleArrowOutDownRight:Ft,CircleArrowOutUpLeft:Nt,CircleArrowOutUpRight:Ut,CircleArrowRight:Zt,CircleArrowUp:jt,CircleCheck:Jt,CircleCheckBig:Gt,CircleChevronDown:Wt,CircleChevronLeft:Kt,CircleChevronRight:Yt,CircleChevronUp:Xt,CircleDashed:rr,CircleDivide:Qt,CircleDollarSign:nr,CircleDot:cr,CircleDotDashed:lr,CircleEllipsis:pr,CircleEqual:hr,CircleFadingPlus:vr,CircleGauge:te,CircleHelp:ee,CircleMinus:ae,CircleOff:ur,CircleParking:ie,CircleParkingOff:oe,CirclePause:se,CirclePercent:de,CirclePlay:re,CirclePlus:ne,CirclePower:le,CircleSlash:mr,CircleSlash2:ce,CircleSlashed:ce,CircleStop:pe,CircleUser:ve,CircleUserRound:he,CircleX:ue,CircuitBoard:yr,Citrus:fr,Clapperboard:br,Clipboard:Ar,ClipboardCheck:Mr,ClipboardCopy:xr,ClipboardEdit:ge,ClipboardList:wr,ClipboardMinus:kr,ClipboardPaste:Sr,ClipboardPen:ge,ClipboardPenLine:me,ClipboardPlus:Hr,ClipboardSignature:me,ClipboardType:Cr,ClipboardX:Lr,Clock:Or,Clock1:$r,Clock10:_r,Clock11:Vr,Clock12:Pr,Clock2:Tr,Clock3:qr,Clock4:zr,Clock5:Er,Clock6:Br,Clock7:Ir,Clock8:Dr,Clock9:Rr,Cloud:en,CloudCog:Fr,CloudDownload:ye,CloudDrizzle:Nr,CloudFog:Ur,CloudHail:Zr,CloudLightning:jr,CloudMoon:Jr,CloudMoonRain:Gr,CloudOff:Wr,CloudRain:Yr,CloudRainWind:Kr,CloudSnow:Xr,CloudSun:tn,CloudSunRain:Qr,CloudUpload:fe,Cloudy:an,Clover:on,Club:sn,Code:dn,Code2:be,CodeSquare:Ea,CodeXml:be,Codepen:rn,Codesandbox:nn,Coffee:ln,Cog:cn,Coins:pn,Columns:Me,Columns2:Me,Columns3:xe,Columns4:hn,Combine:vn,Command:un,Compass:mn,Component:gn,Computer:yn,ConciergeBell:fn,Cone:bn,Construction:Mn,Contact:xn,Contact2:we,ContactRound:we,Container:wn,Contrast:kn,Cookie:Sn,CookingPot:Hn,Copy:Vn,CopyCheck:Cn,CopyMinus:Ln,CopyPlus:An,CopySlash:$n,CopyX:_n,Copyleft:Pn,Copyright:Tn,CornerDownLeft:qn,CornerDownRight:zn,CornerLeftDown:En,CornerLeftUp:Bn,CornerRightDown:In,CornerRightUp:Dn,CornerUpLeft:Rn,CornerUpRight:On,Cpu:Fn,CreativeCommons:Nn,CreditCard:Un,Croissant:Zn,Crop:jn,Cross:Gn,Crosshair:Jn,Crown:Wn,Cuboid:Kn,CupSoda:Yn,CurlyBraces:Et,Currency:Xn,Cylinder:Qn,Database:al,DatabaseBackup:tl,DatabaseZap:el,Delete:ol,Dessert:il,Diameter:sl,Diamond:nl,DiamondMinus:dl,DiamondPercent:ke,DiamondPlus:rl,Dice1:ll,Dice2:cl,Dice3:pl,Dice4:hl,Dice5:vl,Dice6:ul,Dices:ml,Diff:gl,Disc:Ml,Disc2:yl,Disc3:fl,DiscAlbum:bl,Divide:xl,DivideCircle:Qt,DivideSquare:Da,Dna:kl,DnaOff:wl,Dock:Sl,Dog:Hl,DollarSign:Cl,Donut:Ll,DoorClosed:Al,DoorOpen:$l,Dot:_l,DotSquare:Ra,Download:Vl,DownloadCloud:ye,DraftingCompass:Pl,Drama:Tl,Dribbble:ql,Drill:zl,Droplet:El,Droplets:Bl,Drum:Il,Drumstick:Dl,Dumbbell:Rl,Ear:Fl,EarOff:Ol,Earth:Se,EarthLock:Nl,Eclipse:Ul,Edit:vt,Edit2:sa,Edit3:ia,Egg:Gl,EggFried:Zl,EggOff:jl,Ellipsis:Ce,EllipsisVertical:He,Equal:Wl,EqualNot:Jl,EqualSquare:Oa,Eraser:Kl,Euro:Yl,Expand:Xl,ExternalLink:Ql,Eye:e0,EyeOff:t0,Facebook:a0,Factory:o0,Fan:i0,FastForward:s0,Feather:d0,Fence:r0,FerrisWheel:n0,Figma:l0,File:lc,FileArchive:c0,FileAudio:h0,FileAudio2:p0,FileAxis3D:Le,FileAxis3d:Le,FileBadge:u0,FileBadge2:v0,FileBarChart:g0,FileBarChart2:m0,FileBox:y0,FileCheck:b0,FileCheck2:f0,FileClock:M0,FileCode:w0,FileCode2:x0,FileCog:Ae,FileCog2:Ae,FileDiff:k0,FileDigit:S0,FileDown:H0,FileEdit:_e,FileHeart:C0,FileImage:L0,FileInput:A0,FileJson:_0,FileJson2:$0,FileKey:P0,FileKey2:V0,FileLineChart:T0,FileLock:z0,FileLock2:q0,FileMinus:B0,FileMinus2:E0,FileMusic:I0,FileOutput:D0,FilePen:_e,FilePenLine:$e,FilePieChart:R0,FilePlus:F0,FilePlus2:O0,FileQuestion:N0,FileScan:U0,FileSearch:j0,FileSearch2:Z0,FileSignature:$e,FileSliders:G0,FileSpreadsheet:J0,FileStack:W0,FileSymlink:K0,FileTerminal:Y0,FileText:X0,FileType:tc,FileType2:Q0,FileUp:ec,FileVideo:oc,FileVideo2:ac,FileVolume:sc,FileVolume2:ic,FileWarning:dc,FileX:nc,FileX2:rc,Files:cc,Film:pc,Filter:vc,FilterX:hc,Fingerprint:uc,FireExtinguisher:mc,Fish:fc,FishOff:gc,FishSymbol:yc,Flag:wc,FlagOff:bc,FlagTriangleLeft:Mc,FlagTriangleRight:xc,Flame:Sc,FlameKindling:kc,Flashlight:Cc,FlashlightOff:Hc,FlaskConical:Ac,FlaskConicalOff:Lc,FlaskRound:$c,FlipHorizontal:Vc,FlipHorizontal2:_c,FlipVertical:Tc,FlipVertical2:Pc,Flower:zc,Flower2:qc,Focus:Ec,FoldHorizontal:Bc,FoldVertical:Ic,Folder:pp,FolderArchive:Dc,FolderCheck:Rc,FolderClock:Oc,FolderClosed:Fc,FolderCog:Ve,FolderCog2:Ve,FolderDot:Nc,FolderDown:Uc,FolderEdit:Pe,FolderGit:jc,FolderGit2:Zc,FolderHeart:Gc,FolderInput:Jc,FolderKanban:Wc,FolderKey:Kc,FolderLock:Yc,FolderMinus:Xc,FolderOpen:tp,FolderOpenDot:Qc,FolderOutput:ep,FolderPen:Pe,FolderPlus:ap,FolderRoot:op,FolderSearch:sp,FolderSearch2:ip,FolderSymlink:dp,FolderSync:rp,FolderTree:np,FolderUp:lp,FolderX:cp,Folders:hp,Footprints:vp,Forklift:up,FormInput:da,Forward:mp,Frame:gp,Framer:yp,Frown:fp,Fuel:bp,Fullscreen:Mp,FunctionSquare:Fa,GalleryHorizontal:wp,GalleryHorizontalEnd:xp,GalleryThumbnails:kp,GalleryVertical:Hp,GalleryVerticalEnd:Sp,Gamepad:Lp,Gamepad2:Cp,GanttChart:Ap,GanttChartSquare:Na,Gauge:$p,GaugeCircle:te,Gavel:_p,Gem:Vp,Ghost:Pp,Gift:Tp,GitBranch:zp,GitBranchPlus:qp,GitCommit:Te,GitCommitHorizontal:Te,GitCommitVertical:Ep,GitCompare:Ip,GitCompareArrows:Bp,GitFork:Dp,GitGraph:Rp,GitMerge:Op,GitPullRequest:Gp,GitPullRequestArrow:Fp,GitPullRequestClosed:Np,GitPullRequestCreate:Zp,GitPullRequestCreateArrow:Up,GitPullRequestDraft:jp,Github:Jp,Gitlab:Wp,GlassWater:Kp,Glasses:Yp,Globe:Qp,Globe2:Se,GlobeLock:Xp,Goal:th,Grab:eh,GraduationCap:ah,Grape:oh,Grid:yt,Grid2X2:qe,Grid2x2:qe,Grid2x2Check:ih,Grid2x2X:sh,Grid3X3:yt,Grid3x3:yt,Grip:nh,GripHorizontal:dh,GripVertical:rh,Group:lh,Guitar:ch,Ham:ph,Hammer:hh,Hand:yh,HandCoins:vh,HandHeart:uh,HandHelping:ze,HandMetal:mh,HandPlatter:gh,Handshake:fh,HardDrive:xh,HardDriveDownload:bh,HardDriveUpload:Mh,HardHat:wh,Hash:kh,Haze:Sh,HdmiPort:Hh,Heading:Ph,Heading1:Ch,Heading2:Lh,Heading3:Ah,Heading4:$h,Heading5:_h,Heading6:Vh,Headphones:Th,Headset:qh,Heart:Dh,HeartCrack:zh,HeartHandshake:Eh,HeartOff:Bh,HeartPulse:Ih,Heater:Rh,HelpCircle:ee,HelpingHand:ze,Hexagon:Oh,Highlighter:Fh,History:Nh,Home:Uh,Hop:jh,HopOff:Zh,Hospital:Gh,Hotel:Jh,Hourglass:Wh,IceCream:Be,IceCream2:Ee,IceCreamBowl:Ee,IceCreamCone:Be,Image:av,ImageDown:Kh,ImageMinus:Yh,ImageOff:Xh,ImagePlay:Qh,ImagePlus:tv,ImageUp:ev,Images:ov,Import:iv,Inbox:sv,Indent:De,IndentDecrease:Ie,IndentIncrease:De,IndianRupee:dv,Infinity:rv,Info:nv,Inspect:Wa,InspectionPanel:lv,Instagram:cv,Italic:pv,IterationCcw:hv,IterationCw:vv,JapaneseYen:uv,Joystick:mv,Kanban:gv,KanbanSquare:Ua,KanbanSquareDashed:Ba,Key:bv,KeyRound:yv,KeySquare:fv,Keyboard:wv,KeyboardMusic:Mv,KeyboardOff:xv,Lamp:Av,LampCeiling:kv,LampDesk:Sv,LampFloor:Hv,LampWallDown:Cv,LampWallUp:Lv,LandPlot:$v,Landmark:_v,Languages:Vv,Laptop:Pv,Laptop2:Re,LaptopMinimal:Re,Lasso:qv,LassoSelect:Tv,Laugh:zv,Layers:Iv,Layers2:Ev,Layers3:Bv,Layout:oa,LayoutDashboard:Dv,LayoutGrid:Rv,LayoutList:Ov,LayoutPanelLeft:Fv,LayoutPanelTop:Nv,LayoutTemplate:Uv,Leaf:Zv,LeafyGreen:jv,Lectern:Gv,Library:Wv,LibraryBig:Jv,LibrarySquare:Za,LifeBuoy:Kv,Ligature:Yv,Lightbulb:Qv,LightbulbOff:Xv,LineChart:t4,Link:o4,Link2:a4,Link2Off:e4,Linkedin:i4,List:b4,ListChecks:s4,ListCollapse:d4,ListEnd:r4,ListFilter:n4,ListMinus:l4,ListMusic:c4,ListOrdered:p4,ListPlus:h4,ListRestart:v4,ListStart:u4,ListTodo:m4,ListTree:g4,ListVideo:y4,ListX:f4,Loader:x4,Loader2:Oe,LoaderCircle:Oe,LoaderPinwheel:M4,Locate:S4,LocateFixed:w4,LocateOff:k4,Lock:C4,LockKeyhole:H4,LockKeyholeOpen:Fe,LockOpen:Ne,LogIn:L4,LogOut:A4,Lollipop:$4,Luggage:_4,MSquare:ja,Magnet:V4,Mail:R4,MailCheck:P4,MailMinus:T4,MailOpen:q4,MailPlus:z4,MailQuestion:E4,MailSearch:B4,MailWarning:I4,MailX:D4,Mailbox:O4,Mails:F4,Map:j4,MapPin:U4,MapPinOff:N4,MapPinned:Z4,Martini:G4,Maximize:W4,Maximize2:J4,Medal:K4,Megaphone:X4,MegaphoneOff:Y4,Meh:Q4,MemoryStick:tu,Menu:eu,MenuSquare:Ga,Merge:au,MessageCircle:vu,MessageCircleCode:ou,MessageCircleDashed:iu,MessageCircleHeart:su,MessageCircleMore:du,MessageCircleOff:ru,MessageCirclePlus:nu,MessageCircleQuestion:lu,MessageCircleReply:cu,MessageCircleWarning:pu,MessageCircleX:hu,MessageSquare:Au,MessageSquareCode:uu,MessageSquareDashed:mu,MessageSquareDiff:gu,MessageSquareDot:yu,MessageSquareHeart:fu,MessageSquareMore:bu,MessageSquareOff:Mu,MessageSquarePlus:xu,MessageSquareQuote:wu,MessageSquareReply:ku,MessageSquareShare:Su,MessageSquareText:Hu,MessageSquareWarning:Cu,MessageSquareX:Lu,MessagesSquare:$u,Mic:Vu,Mic2:Ue,MicOff:_u,MicVocal:Ue,Microscope:Pu,Microwave:Tu,Milestone:qu,Milk:Eu,MilkOff:zu,Minimize:Iu,Minimize2:Bu,Minus:Du,MinusCircle:ae,MinusSquare:Ja,Monitor:Yu,MonitorCheck:Ru,MonitorDot:Ou,MonitorDown:Fu,MonitorOff:Nu,MonitorPause:Uu,MonitorPlay:Zu,MonitorSmartphone:ju,MonitorSpeaker:Gu,MonitorStop:Ju,MonitorUp:Wu,MonitorX:Ku,Moon:Qu,MoonStar:Xu,MoreHorizontal:Ce,MoreVertical:He,Mountain:em,MountainSnow:tm,Mouse:rm,MouseOff:am,MousePointer:dm,MousePointer2:om,MousePointerBan:im,MousePointerClick:sm,MousePointerSquareDashed:Ia,Move:Mm,Move3D:Ze,Move3d:Ze,MoveDiagonal:lm,MoveDiagonal2:nm,MoveDown:hm,MoveDownLeft:cm,MoveDownRight:pm,MoveHorizontal:vm,MoveLeft:um,MoveRight:mm,MoveUp:fm,MoveUpLeft:gm,MoveUpRight:ym,MoveVertical:bm,Music:Sm,Music2:xm,Music3:wm,Music4:km,Navigation:Am,Navigation2:Cm,Navigation2Off:Hm,NavigationOff:Lm,Network:$m,Newspaper:_m,Nfc:Vm,Notebook:zm,NotebookPen:Pm,NotebookTabs:Tm,NotebookText:qm,NotepadText:Bm,NotepadTextDashed:Em,Nut:Dm,NutOff:Im,Octagon:Rm,OctagonAlert:je,OctagonPause:Ge,OctagonX:Je,Option:Om,Orbit:Fm,Origami:Nm,Outdent:Ie,Package:Ym,Package2:Um,PackageCheck:Zm,PackageMinus:jm,PackageOpen:Gm,PackagePlus:Jm,PackageSearch:Wm,PackageX:Km,PaintBucket:Xm,PaintRoller:Qm,Paintbrush:tg,Paintbrush2:We,PaintbrushVertical:We,Palette:eg,Palmtree:g1,PanelBottom:ig,PanelBottomClose:ag,PanelBottomDashed:Ke,PanelBottomInactive:Ke,PanelBottomOpen:og,PanelLeft:ta,PanelLeftClose:Ye,PanelLeftDashed:Xe,PanelLeftInactive:Xe,PanelLeftOpen:Qe,PanelRight:rg,PanelRightClose:sg,PanelRightDashed:ea,PanelRightInactive:ea,PanelRightOpen:dg,PanelTop:cg,PanelTopClose:ng,PanelTopDashed:aa,PanelTopInactive:aa,PanelTopOpen:lg,PanelsLeftBottom:pg,PanelsLeftRight:xe,PanelsRightBottom:hg,PanelsTopBottom:la,PanelsTopLeft:oa,Paperclip:vg,Parentheses:ug,ParkingCircle:ie,ParkingCircleOff:oe,ParkingMeter:mg,ParkingSquare:Ya,ParkingSquareOff:Ka,PartyPopper:gg,Pause:yg,PauseCircle:se,PauseOctagon:Ge,PawPrint:fg,PcCase:bg,Pen:sa,PenBox:vt,PenLine:ia,PenOff:Mg,PenSquare:vt,PenTool:xg,Pencil:Hg,PencilLine:wg,PencilOff:kg,PencilRuler:Sg,Pentagon:Cg,Percent:Lg,PercentCircle:de,PercentDiamond:ke,PercentSquare:Xa,PersonStanding:Ag,Phone:zg,PhoneCall:$g,PhoneForwarded:_g,PhoneIncoming:Vg,PhoneMissed:Pg,PhoneOff:Tg,PhoneOutgoing:qg,Pi:Eg,PiSquare:Qa,Piano:Bg,Pickaxe:Ig,PictureInPicture:Rg,PictureInPicture2:Dg,PieChart:Og,PiggyBank:Fg,Pilcrow:Zg,PilcrowLeft:Ng,PilcrowRight:Ug,PilcrowSquare:t1,Pill:Gg,PillBottle:jg,Pin:Wg,PinOff:Jg,Pipette:Kg,Pizza:Yg,Plane:t5,PlaneLanding:Xg,PlaneTakeoff:Qg,Play:e5,PlayCircle:re,PlaySquare:e1,Plug:s5,Plug2:a5,PlugZap:i5,PlugZap2:o5,Plus:d5,PlusCircle:ne,PlusSquare:a1,Pocket:n5,PocketKnife:r5,Podcast:l5,Pointer:p5,PointerOff:c5,Popcorn:h5,Popsicle:v5,PoundSterling:u5,Power:g5,PowerCircle:le,PowerOff:m5,PowerSquare:o1,Presentation:y5,Printer:f5,Projector:b5,Proportions:M5,Puzzle:x5,Pyramid:w5,QrCode:k5,Quote:S5,Rabbit:H5,Radar:C5,Radiation:L5,Radical:A5,Radio:V5,RadioReceiver:$5,RadioTower:_5,Radius:P5,RailSymbol:T5,Rainbow:q5,Rat:z5,Ratio:E5,Receipt:Z5,ReceiptCent:B5,ReceiptEuro:I5,ReceiptIndianRupee:D5,ReceiptJapaneseYen:R5,ReceiptPoundSterling:O5,ReceiptRussianRuble:F5,ReceiptSwissFranc:N5,ReceiptText:U5,RectangleEllipsis:da,RectangleHorizontal:j5,RectangleVertical:G5,Recycle:J5,Redo:Y5,Redo2:W5,RedoDot:K5,RefreshCcw:Q5,RefreshCcwDot:X5,RefreshCw:ey,RefreshCwOff:ty,Refrigerator:ay,Regex:oy,RemoveFormatting:iy,Repeat:ry,Repeat1:sy,Repeat2:dy,Replace:ly,ReplaceAll:ny,Reply:py,ReplyAll:cy,Rewind:hy,Ribbon:vy,Rocket:uy,RockingChair:my,RollerCoaster:gy,Rotate3D:ra,Rotate3d:ra,RotateCcw:fy,RotateCcwSquare:yy,RotateCw:My,RotateCwSquare:by,Route:wy,RouteOff:xy,Router:ky,Rows:na,Rows2:na,Rows3:la,Rows4:Sy,Rss:Hy,Ruler:Cy,RussianRuble:Ly,Sailboat:Ay,Salad:$y,Sandwich:_y,Satellite:Py,SatelliteDish:Vy,Save:qy,SaveAll:Ty,Scale:zy,Scale3D:ca,Scale3d:ca,Scaling:Ey,Scan:Ny,ScanBarcode:By,ScanEye:Iy,ScanFace:Dy,ScanLine:Ry,ScanSearch:Oy,ScanText:Fy,ScatterChart:Uy,School:Zy,School2:b1,Scissors:Gy,ScissorsLineDashed:jy,ScissorsSquare:i1,ScissorsSquareDashedBottom:$a,ScreenShare:Wy,ScreenShareOff:Jy,Scroll:Yy,ScrollText:Ky,Search:a3,SearchCheck:Xy,SearchCode:Qy,SearchSlash:t3,SearchX:e3,Section:o3,Send:s3,SendHorizonal:pa,SendHorizontal:pa,SendToBack:i3,SeparatorHorizontal:d3,SeparatorVertical:r3,Server:p3,ServerCog:n3,ServerCrash:l3,ServerOff:c3,Settings:v3,Settings2:h3,Shapes:u3,Share:g3,Share2:m3,Sheet:y3,Shell:f3,Shield:A3,ShieldAlert:b3,ShieldBan:M3,ShieldCheck:x3,ShieldClose:ha,ShieldEllipsis:w3,ShieldHalf:k3,ShieldMinus:S3,ShieldOff:H3,ShieldPlus:C3,ShieldQuestion:L3,ShieldX:ha,Ship:_3,ShipWheel:$3,Shirt:V3,ShoppingBag:P3,ShoppingBasket:T3,ShoppingCart:q3,Shovel:z3,ShowerHead:E3,Shrink:B3,Shrub:I3,Shuffle:D3,Sidebar:ta,SidebarClose:Ye,SidebarOpen:Qe,Sigma:R3,SigmaSquare:s1,Signal:Z3,SignalHigh:O3,SignalLow:F3,SignalMedium:N3,SignalZero:U3,Signpost:G3,SignpostBig:j3,Siren:J3,SkipBack:W3,SkipForward:K3,Skull:Y3,Slack:X3,Slash:Q3,SlashSquare:d1,Slice:t6,Sliders:va,SlidersHorizontal:e6,SlidersVertical:va,Smartphone:i6,SmartphoneCharging:a6,SmartphoneNfc:o6,Smile:d6,SmilePlus:s6,Snail:r6,Snowflake:n6,Sofa:l6,SortAsc:$t,SortDesc:Ct,Soup:c6,Space:p6,Spade:h6,Sparkle:v6,Sparkles:ua,Speaker:u6,Speech:m6,SpellCheck:y6,SpellCheck2:g6,Spline:f6,Split:b6,SplitSquareHorizontal:r1,SplitSquareVertical:n1,SprayCan:M6,Sprout:x6,Square:C6,SquareActivity:ma,SquareArrowDown:fa,SquareArrowDownLeft:ga,SquareArrowDownRight:ya,SquareArrowLeft:ba,SquareArrowOutDownLeft:Ma,SquareArrowOutDownRight:xa,SquareArrowOutUpLeft:wa,SquareArrowOutUpRight:ka,SquareArrowRight:Sa,SquareArrowUp:La,SquareArrowUpLeft:Ha,SquareArrowUpRight:Ca,SquareAsterisk:Aa,SquareBottomDashedScissors:$a,SquareCheck:Va,SquareCheckBig:_a,SquareChevronDown:Pa,SquareChevronLeft:Ta,SquareChevronRight:qa,SquareChevronUp:za,SquareCode:Ea,SquareDashedBottom:k6,SquareDashedBottomCode:w6,SquareDashedKanban:Ba,SquareDashedMousePointer:Ia,SquareDivide:Da,SquareDot:Ra,SquareEqual:Oa,SquareFunction:Fa,SquareGanttChart:Na,SquareKanban:Ua,SquareLibrary:Za,SquareM:ja,SquareMenu:Ga,SquareMinus:Ja,SquareMousePointer:Wa,SquareParking:Ya,SquareParkingOff:Ka,SquarePen:vt,SquarePercent:Xa,SquarePi:Qa,SquarePilcrow:t1,SquarePlay:e1,SquarePlus:a1,SquarePower:o1,SquareRadical:S6,SquareScissors:i1,SquareSigma:s1,SquareSlash:d1,SquareSplitHorizontal:r1,SquareSplitVertical:n1,SquareStack:H6,SquareTerminal:l1,SquareUser:p1,SquareUserRound:c1,SquareX:h1,Squircle:L6,Squirrel:A6,Stamp:$6,Star:P6,StarHalf:_6,StarOff:V6,Stars:ua,StepBack:T6,StepForward:q6,Stethoscope:z6,Sticker:E6,StickyNote:B6,StopCircle:pe,Store:I6,StretchHorizontal:D6,StretchVertical:R6,Strikethrough:O6,Subscript:F6,Subtitles:Bt,Sun:G6,SunDim:N6,SunMedium:U6,SunMoon:Z6,SunSnow:j6,Sunrise:J6,Sunset:W6,Superscript:K6,SwatchBook:Y6,SwissFranc:X6,SwitchCamera:Q6,Sword:t8,Swords:e8,Syringe:a8,Table:l8,Table2:o8,TableCellsMerge:i8,TableCellsSplit:s8,TableColumnsSplit:d8,TableProperties:r8,TableRowsSplit:n8,Tablet:p8,TabletSmartphone:c8,Tablets:h8,Tag:v8,Tags:u8,Tally1:m8,Tally2:g8,Tally3:y8,Tally4:f8,Tally5:b8,Tangent:M8,Target:x8,Telescope:w8,Tent:S8,TentTree:k8,Terminal:H8,TerminalSquare:l1,TestTube:C8,TestTube2:v1,TestTubeDiagonal:v1,TestTubes:L8,Text:P8,TextCursor:$8,TextCursorInput:A8,TextQuote:_8,TextSearch:V8,TextSelect:u1,TextSelection:u1,Theater:T8,Thermometer:E8,ThermometerSnowflake:q8,ThermometerSun:z8,ThumbsDown:B8,ThumbsUp:I8,Ticket:Z8,TicketCheck:D8,TicketMinus:R8,TicketPercent:O8,TicketPlus:F8,TicketSlash:N8,TicketX:U8,Timer:J8,TimerOff:j8,TimerReset:G8,ToggleLeft:W8,ToggleRight:K8,Tornado:Y8,Torus:X8,Touchpad:t7,TouchpadOff:Q8,TowerControl:e7,ToyBrick:a7,Tractor:o7,TrafficCone:i7,Train:m1,TrainFront:d7,TrainFrontTunnel:s7,TrainTrack:r7,TramFront:m1,Trash:l7,Trash2:n7,TreeDeciduous:c7,TreePalm:g1,TreePine:p7,Trees:h7,Trello:v7,TrendingDown:u7,TrendingUp:m7,Triangle:y7,TriangleAlert:y1,TriangleRight:g7,Trophy:f7,Truck:b7,Turtle:M7,Tv:w7,Tv2:f1,TvMinimal:f1,TvMinimalPlay:x7,Twitch:k7,Twitter:S7,Type:H7,Umbrella:L7,UmbrellaOff:C7,Underline:A7,Undo:V7,Undo2:$7,UndoDot:_7,UnfoldHorizontal:P7,UnfoldVertical:T7,Ungroup:q7,University:b1,Unlink:E7,Unlink2:z7,Unlock:Ne,UnlockKeyhole:Fe,Unplug:B7,Upload:I7,UploadCloud:fe,Usb:D7,User:G7,User2:H1,UserCheck:R7,UserCheck2:M1,UserCircle:ve,UserCircle2:he,UserCog:O7,UserCog2:x1,UserMinus:F7,UserMinus2:w1,UserPlus:N7,UserPlus2:k1,UserRound:H1,UserRoundCheck:M1,UserRoundCog:x1,UserRoundMinus:w1,UserRoundPlus:k1,UserRoundSearch:U7,UserRoundX:S1,UserSearch:Z7,UserSquare:p1,UserSquare2:c1,UserX:j7,UserX2:S1,Users:J7,Users2:C1,UsersRound:C1,Utensils:K7,UtensilsCrossed:W7,UtilityPole:Y7,Variable:X7,Vault:Q7,Vegan:tf,VenetianMask:ef,Verified:Pt,Vibrate:of,VibrateOff:af,Video:df,VideoOff:sf,Videotape:rf,View:nf,Voicemail:lf,Volume:vf,Volume1:cf,Volume2:pf,VolumeX:hf,Vote:uf,Wallet:gf,Wallet2:L1,WalletCards:mf,WalletMinimal:L1,Wallpaper:yf,Wand:ff,Wand2:A1,WandSparkles:A1,Warehouse:bf,WashingMachine:Mf,Watch:xf,Waves:wf,Waypoints:kf,Webcam:Sf,Webhook:Cf,WebhookOff:Hf,Weight:Lf,Wheat:$f,WheatOff:Af,WholeWord:_f,Wifi:Pf,WifiOff:Vf,Wind:Tf,Wine:zf,WineOff:qf,Workflow:Ef,Worm:Bf,WrapText:If,Wrench:Df,X:Rf,XCircle:ue,XOctagon:Je,XSquare:h1,Youtube:Of,Zap:Nf,ZapOff:Ff,ZoomIn:Uf,ZoomOut:Zf},Symbol.toStringTag,{value:"Module"}));/**
+ */const $1=Object.freeze(Object.defineProperty({__proto__:null,AArrowDown:O1,AArrowUp:N1,ALargeSmall:U1,Accessibility:Z1,Activity:j1,ActivitySquare:ma,AirVent:G1,Airplay:J1,AlarmCheck:wt,AlarmClock:K1,AlarmClockCheck:wt,AlarmClockMinus:kt,AlarmClockOff:W1,AlarmClockPlus:St,AlarmMinus:kt,AlarmPlus:St,AlarmSmoke:Y1,Album:X1,AlertCircle:It,AlertOctagon:je,AlertTriangle:y1,AlignCenter:eo,AlignCenterHorizontal:Q1,AlignCenterVertical:to,AlignEndHorizontal:ao,AlignEndVertical:oo,AlignHorizontalDistributeCenter:io,AlignHorizontalDistributeEnd:so,AlignHorizontalDistributeStart:ro,AlignHorizontalJustifyCenter:no,AlignHorizontalJustifyEnd:lo,AlignHorizontalJustifyStart:co,AlignHorizontalSpaceAround:po,AlignHorizontalSpaceBetween:ho,AlignJustify:vo,AlignLeft:uo,AlignRight:mo,AlignStartHorizontal:go,AlignStartVertical:yo,AlignVerticalDistributeCenter:fo,AlignVerticalDistributeEnd:bo,AlignVerticalDistributeStart:Mo,AlignVerticalJustifyCenter:xo,AlignVerticalJustifyEnd:wo,AlignVerticalJustifyStart:ko,AlignVerticalSpaceAround:So,AlignVerticalSpaceBetween:Co,Ambulance:Ho,Ampersand:Ao,Ampersands:Lo,Anchor:$o,Angry:_o,Annoyed:Vo,Antenna:Po,Anvil:To,Aperture:qo,AppWindow:Eo,AppWindowMac:zo,Apple:Bo,Archive:Ro,ArchiveRestore:Io,ArchiveX:Do,AreaChart:Fo,Armchair:Oo,ArrowBigDown:Uo,ArrowBigDownDash:No,ArrowBigLeft:jo,ArrowBigLeftDash:Zo,ArrowBigRight:Jo,ArrowBigRightDash:Go,ArrowBigUp:Ko,ArrowBigUpDash:Wo,ArrowDown:di,ArrowDown01:Yo,ArrowDown10:Xo,ArrowDownAZ:Ct,ArrowDownAz:Ct,ArrowDownCircle:Dt,ArrowDownFromLine:Qo,ArrowDownLeft:ti,ArrowDownLeftFromCircle:Ft,ArrowDownLeftFromSquare:Ma,ArrowDownLeftSquare:ga,ArrowDownNarrowWide:ei,ArrowDownRight:ai,ArrowDownRightFromCircle:Ot,ArrowDownRightFromSquare:xa,ArrowDownRightSquare:ya,ArrowDownSquare:fa,ArrowDownToDot:oi,ArrowDownToLine:ii,ArrowDownUp:si,ArrowDownWideNarrow:Ht,ArrowDownZA:At,ArrowDownZa:At,ArrowLeft:ci,ArrowLeftCircle:Rt,ArrowLeftFromLine:ri,ArrowLeftRight:ni,ArrowLeftSquare:ba,ArrowLeftToLine:li,ArrowRight:ui,ArrowRightCircle:Zt,ArrowRightFromLine:pi,ArrowRightLeft:hi,ArrowRightSquare:Sa,ArrowRightToLine:vi,ArrowUp:Si,ArrowUp01:mi,ArrowUp10:gi,ArrowUpAZ:Lt,ArrowUpAz:Lt,ArrowUpCircle:jt,ArrowUpDown:yi,ArrowUpFromDot:fi,ArrowUpFromLine:bi,ArrowUpLeft:Mi,ArrowUpLeftFromCircle:Nt,ArrowUpLeftFromSquare:wa,ArrowUpLeftSquare:Ca,ArrowUpNarrowWide:$t,ArrowUpRight:xi,ArrowUpRightFromCircle:Ut,ArrowUpRightFromSquare:ka,ArrowUpRightSquare:Ha,ArrowUpSquare:Aa,ArrowUpToLine:wi,ArrowUpWideNarrow:ki,ArrowUpZA:_t,ArrowUpZa:_t,ArrowsUpFromLine:Ci,Asterisk:Hi,AsteriskSquare:La,AtSign:Ai,Atom:Li,AudioLines:$i,AudioWaveform:_i,Award:Vi,Axe:Pi,Axis3D:Vt,Axis3d:Vt,Baby:Ti,Backpack:qi,Badge:Ki,BadgeAlert:zi,BadgeCent:Ei,BadgeCheck:Pt,BadgeDollarSign:Bi,BadgeEuro:Ii,BadgeHelp:Di,BadgeIndianRupee:Ri,BadgeInfo:Fi,BadgeJapaneseYen:Oi,BadgeMinus:Ni,BadgePercent:Ui,BadgePlus:Zi,BadgePoundSterling:ji,BadgeRussianRuble:Gi,BadgeSwissFranc:Ji,BadgeX:Wi,BaggageClaim:Yi,Ban:Xi,Banana:Qi,Banknote:t2,BarChart:r2,BarChart2:e2,BarChart3:a2,BarChart4:o2,BarChartBig:i2,BarChartHorizontal:d2,BarChartHorizontalBig:s2,Barcode:n2,Baseline:l2,Bath:c2,Battery:g2,BatteryCharging:p2,BatteryFull:h2,BatteryLow:v2,BatteryMedium:u2,BatteryWarning:m2,Beaker:y2,Bean:b2,BeanOff:f2,Bed:w2,BedDouble:M2,BedSingle:x2,Beef:k2,Beer:C2,BeerOff:S2,Bell:P2,BellDot:H2,BellElectric:A2,BellMinus:L2,BellOff:$2,BellPlus:_2,BellRing:V2,BetweenHorizonalEnd:Tt,BetweenHorizonalStart:qt,BetweenHorizontalEnd:Tt,BetweenHorizontalStart:qt,BetweenVerticalEnd:T2,BetweenVerticalStart:q2,BicepsFlexed:z2,Bike:E2,Binary:B2,Biohazard:I2,Bird:D2,Bitcoin:R2,Blend:F2,Blinds:O2,Blocks:N2,Bluetooth:G2,BluetoothConnected:U2,BluetoothOff:Z2,BluetoothSearching:j2,Bold:J2,Bolt:W2,Bomb:K2,Bone:Y2,Book:Ms,BookA:X2,BookAudio:Q2,BookCheck:ts,BookCopy:es,BookDashed:zt,BookDown:as,BookHeadphones:os,BookHeart:is,BookImage:ss,BookKey:ds,BookLock:rs,BookMarked:ns,BookMinus:ls,BookOpen:hs,BookOpenCheck:cs,BookOpenText:ps,BookPlus:vs,BookTemplate:zt,BookText:us,BookType:ms,BookUp:ys,BookUp2:gs,BookUser:fs,BookX:bs,Bookmark:Cs,BookmarkCheck:xs,BookmarkMinus:ws,BookmarkPlus:ks,BookmarkX:Ss,BoomBox:Hs,Bot:$s,BotMessageSquare:As,BotOff:Ls,Box:Vs,BoxSelect:_s,Boxes:Ps,Braces:Et,Brackets:Ts,Brain:Es,BrainCircuit:qs,BrainCog:zs,BrickWall:Bs,Briefcase:Rs,BriefcaseBusiness:Is,BriefcaseMedical:Ds,BringToFront:Fs,Brush:Os,Bug:Zs,BugOff:Ns,BugPlay:Us,Building:Gs,Building2:js,Bus:Ws,BusFront:Js,Cable:Ys,CableCar:Ks,Cake:Qs,CakeSlice:Xs,Calculator:td,Calendar:yd,CalendarCheck:ad,CalendarCheck2:ed,CalendarClock:od,CalendarCog:id,CalendarDays:sd,CalendarFold:dd,CalendarHeart:rd,CalendarMinus:ld,CalendarMinus2:nd,CalendarOff:cd,CalendarPlus:hd,CalendarPlus2:pd,CalendarRange:vd,CalendarSearch:ud,CalendarX:gd,CalendarX2:md,Camera:bd,CameraOff:fd,CandlestickChart:Md,Candy:kd,CandyCane:xd,CandyOff:wd,Cannabis:Sd,Captions:Bt,CaptionsOff:Cd,Car:Ld,CarFront:Hd,CarTaxiFront:Ad,Caravan:$d,Carrot:_d,CaseLower:Vd,CaseSensitive:Pd,CaseUpper:Td,CassetteTape:qd,Cast:zd,Castle:Ed,Cat:Bd,Cctv:Id,Check:Rd,CheckCheck:Dd,CheckCircle:Gt,CheckCircle2:Jt,CheckSquare:_a,CheckSquare2:Va,ChefHat:Fd,Cherry:Od,ChevronDown:Nd,ChevronDownCircle:Wt,ChevronDownSquare:Pa,ChevronFirst:Ud,ChevronLast:Zd,ChevronLeft:jd,ChevronLeftCircle:Kt,ChevronLeftSquare:Ta,ChevronRight:Gd,ChevronRightCircle:Yt,ChevronRightSquare:qa,ChevronUp:Jd,ChevronUpCircle:Xt,ChevronUpSquare:za,ChevronsDown:Kd,ChevronsDownUp:Wd,ChevronsLeft:Xd,ChevronsLeftRight:Yd,ChevronsRight:tr,ChevronsRightLeft:Qd,ChevronsUp:ar,ChevronsUpDown:er,Chrome:or,Church:ir,Cigarette:dr,CigaretteOff:sr,Circle:gr,CircleAlert:It,CircleArrowDown:Dt,CircleArrowLeft:Rt,CircleArrowOutDownLeft:Ft,CircleArrowOutDownRight:Ot,CircleArrowOutUpLeft:Nt,CircleArrowOutUpRight:Ut,CircleArrowRight:Zt,CircleArrowUp:jt,CircleCheck:Jt,CircleCheckBig:Gt,CircleChevronDown:Wt,CircleChevronLeft:Kt,CircleChevronRight:Yt,CircleChevronUp:Xt,CircleDashed:rr,CircleDivide:Qt,CircleDollarSign:nr,CircleDot:cr,CircleDotDashed:lr,CircleEllipsis:pr,CircleEqual:hr,CircleFadingPlus:vr,CircleGauge:te,CircleHelp:ee,CircleMinus:ae,CircleOff:ur,CircleParking:ie,CircleParkingOff:oe,CirclePause:se,CirclePercent:de,CirclePlay:re,CirclePlus:ne,CirclePower:le,CircleSlash:mr,CircleSlash2:ce,CircleSlashed:ce,CircleStop:pe,CircleUser:ve,CircleUserRound:he,CircleX:ue,CircuitBoard:yr,Citrus:fr,Clapperboard:br,Clipboard:Lr,ClipboardCheck:Mr,ClipboardCopy:xr,ClipboardEdit:ge,ClipboardList:wr,ClipboardMinus:kr,ClipboardPaste:Sr,ClipboardPen:ge,ClipboardPenLine:me,ClipboardPlus:Cr,ClipboardSignature:me,ClipboardType:Hr,ClipboardX:Ar,Clock:Fr,Clock1:$r,Clock10:_r,Clock11:Vr,Clock12:Pr,Clock2:Tr,Clock3:qr,Clock4:zr,Clock5:Er,Clock6:Br,Clock7:Ir,Clock8:Dr,Clock9:Rr,Cloud:en,CloudCog:Or,CloudDownload:ye,CloudDrizzle:Nr,CloudFog:Ur,CloudHail:Zr,CloudLightning:jr,CloudMoon:Jr,CloudMoonRain:Gr,CloudOff:Wr,CloudRain:Yr,CloudRainWind:Kr,CloudSnow:Xr,CloudSun:tn,CloudSunRain:Qr,CloudUpload:fe,Cloudy:an,Clover:on,Club:sn,Code:dn,Code2:be,CodeSquare:Ea,CodeXml:be,Codepen:rn,Codesandbox:nn,Coffee:ln,Cog:cn,Coins:pn,Columns:Me,Columns2:Me,Columns3:xe,Columns4:hn,Combine:vn,Command:un,Compass:mn,Component:gn,Computer:yn,ConciergeBell:fn,Cone:bn,Construction:Mn,Contact:xn,Contact2:we,ContactRound:we,Container:wn,Contrast:kn,Cookie:Sn,CookingPot:Cn,Copy:Vn,CopyCheck:Hn,CopyMinus:An,CopyPlus:Ln,CopySlash:$n,CopyX:_n,Copyleft:Pn,Copyright:Tn,CornerDownLeft:qn,CornerDownRight:zn,CornerLeftDown:En,CornerLeftUp:Bn,CornerRightDown:In,CornerRightUp:Dn,CornerUpLeft:Rn,CornerUpRight:Fn,Cpu:On,CreativeCommons:Nn,CreditCard:Un,Croissant:Zn,Crop:jn,Cross:Gn,Crosshair:Jn,Crown:Wn,Cuboid:Kn,CupSoda:Yn,CurlyBraces:Et,Currency:Xn,Cylinder:Qn,Database:al,DatabaseBackup:tl,DatabaseZap:el,Delete:ol,Dessert:il,Diameter:sl,Diamond:nl,DiamondMinus:dl,DiamondPercent:ke,DiamondPlus:rl,Dice1:ll,Dice2:cl,Dice3:pl,Dice4:hl,Dice5:vl,Dice6:ul,Dices:ml,Diff:gl,Disc:Ml,Disc2:yl,Disc3:fl,DiscAlbum:bl,Divide:xl,DivideCircle:Qt,DivideSquare:Da,Dna:kl,DnaOff:wl,Dock:Sl,Dog:Cl,DollarSign:Hl,Donut:Al,DoorClosed:Ll,DoorOpen:$l,Dot:_l,DotSquare:Ra,Download:Vl,DownloadCloud:ye,DraftingCompass:Pl,Drama:Tl,Dribbble:ql,Drill:zl,Droplet:El,Droplets:Bl,Drum:Il,Drumstick:Dl,Dumbbell:Rl,Ear:Ol,EarOff:Fl,Earth:Se,EarthLock:Nl,Eclipse:Ul,Edit:vt,Edit2:sa,Edit3:ia,Egg:Gl,EggFried:Zl,EggOff:jl,Ellipsis:He,EllipsisVertical:Ce,Equal:Wl,EqualNot:Jl,EqualSquare:Fa,Eraser:Kl,Euro:Yl,Expand:Xl,ExternalLink:Ql,Eye:e0,EyeOff:t0,Facebook:a0,Factory:o0,Fan:i0,FastForward:s0,Feather:d0,Fence:r0,FerrisWheel:n0,Figma:l0,File:lc,FileArchive:c0,FileAudio:h0,FileAudio2:p0,FileAxis3D:Ae,FileAxis3d:Ae,FileBadge:u0,FileBadge2:v0,FileBarChart:g0,FileBarChart2:m0,FileBox:y0,FileCheck:b0,FileCheck2:f0,FileClock:M0,FileCode:w0,FileCode2:x0,FileCog:Le,FileCog2:Le,FileDiff:k0,FileDigit:S0,FileDown:C0,FileEdit:_e,FileHeart:H0,FileImage:A0,FileInput:L0,FileJson:_0,FileJson2:$0,FileKey:P0,FileKey2:V0,FileLineChart:T0,FileLock:z0,FileLock2:q0,FileMinus:B0,FileMinus2:E0,FileMusic:I0,FileOutput:D0,FilePen:_e,FilePenLine:$e,FilePieChart:R0,FilePlus:O0,FilePlus2:F0,FileQuestion:N0,FileScan:U0,FileSearch:j0,FileSearch2:Z0,FileSignature:$e,FileSliders:G0,FileSpreadsheet:J0,FileStack:W0,FileSymlink:K0,FileTerminal:Y0,FileText:X0,FileType:tc,FileType2:Q0,FileUp:ec,FileVideo:oc,FileVideo2:ac,FileVolume:sc,FileVolume2:ic,FileWarning:dc,FileX:nc,FileX2:rc,Files:cc,Film:pc,Filter:vc,FilterX:hc,Fingerprint:uc,FireExtinguisher:mc,Fish:fc,FishOff:gc,FishSymbol:yc,Flag:wc,FlagOff:bc,FlagTriangleLeft:Mc,FlagTriangleRight:xc,Flame:Sc,FlameKindling:kc,Flashlight:Hc,FlashlightOff:Cc,FlaskConical:Lc,FlaskConicalOff:Ac,FlaskRound:$c,FlipHorizontal:Vc,FlipHorizontal2:_c,FlipVertical:Tc,FlipVertical2:Pc,Flower:zc,Flower2:qc,Focus:Ec,FoldHorizontal:Bc,FoldVertical:Ic,Folder:pp,FolderArchive:Dc,FolderCheck:Rc,FolderClock:Fc,FolderClosed:Oc,FolderCog:Ve,FolderCog2:Ve,FolderDot:Nc,FolderDown:Uc,FolderEdit:Pe,FolderGit:jc,FolderGit2:Zc,FolderHeart:Gc,FolderInput:Jc,FolderKanban:Wc,FolderKey:Kc,FolderLock:Yc,FolderMinus:Xc,FolderOpen:tp,FolderOpenDot:Qc,FolderOutput:ep,FolderPen:Pe,FolderPlus:ap,FolderRoot:op,FolderSearch:sp,FolderSearch2:ip,FolderSymlink:dp,FolderSync:rp,FolderTree:np,FolderUp:lp,FolderX:cp,Folders:hp,Footprints:vp,Forklift:up,FormInput:da,Forward:mp,Frame:gp,Framer:yp,Frown:fp,Fuel:bp,Fullscreen:Mp,FunctionSquare:Oa,GalleryHorizontal:wp,GalleryHorizontalEnd:xp,GalleryThumbnails:kp,GalleryVertical:Cp,GalleryVerticalEnd:Sp,Gamepad:Ap,Gamepad2:Hp,GanttChart:Lp,GanttChartSquare:Na,Gauge:$p,GaugeCircle:te,Gavel:_p,Gem:Vp,Ghost:Pp,Gift:Tp,GitBranch:zp,GitBranchPlus:qp,GitCommit:Te,GitCommitHorizontal:Te,GitCommitVertical:Ep,GitCompare:Ip,GitCompareArrows:Bp,GitFork:Dp,GitGraph:Rp,GitMerge:Fp,GitPullRequest:Gp,GitPullRequestArrow:Op,GitPullRequestClosed:Np,GitPullRequestCreate:Zp,GitPullRequestCreateArrow:Up,GitPullRequestDraft:jp,Github:Jp,Gitlab:Wp,GlassWater:Kp,Glasses:Yp,Globe:Qp,Globe2:Se,GlobeLock:Xp,Goal:th,Grab:eh,GraduationCap:ah,Grape:oh,Grid:yt,Grid2X2:qe,Grid2x2:qe,Grid2x2Check:ih,Grid2x2X:sh,Grid3X3:yt,Grid3x3:yt,Grip:nh,GripHorizontal:dh,GripVertical:rh,Group:lh,Guitar:ch,Ham:ph,Hammer:hh,Hand:yh,HandCoins:vh,HandHeart:uh,HandHelping:ze,HandMetal:mh,HandPlatter:gh,Handshake:fh,HardDrive:xh,HardDriveDownload:bh,HardDriveUpload:Mh,HardHat:wh,Hash:kh,Haze:Sh,HdmiPort:Ch,Heading:Ph,Heading1:Hh,Heading2:Ah,Heading3:Lh,Heading4:$h,Heading5:_h,Heading6:Vh,Headphones:Th,Headset:qh,Heart:Dh,HeartCrack:zh,HeartHandshake:Eh,HeartOff:Bh,HeartPulse:Ih,Heater:Rh,HelpCircle:ee,HelpingHand:ze,Hexagon:Fh,Highlighter:Oh,History:Nh,Home:Uh,Hop:jh,HopOff:Zh,Hospital:Gh,Hotel:Jh,Hourglass:Wh,IceCream:Be,IceCream2:Ee,IceCreamBowl:Ee,IceCreamCone:Be,Image:av,ImageDown:Kh,ImageMinus:Yh,ImageOff:Xh,ImagePlay:Qh,ImagePlus:tv,ImageUp:ev,Images:ov,Import:iv,Inbox:sv,Indent:De,IndentDecrease:Ie,IndentIncrease:De,IndianRupee:dv,Infinity:rv,Info:nv,Inspect:Wa,InspectionPanel:lv,Instagram:cv,Italic:pv,IterationCcw:hv,IterationCw:vv,JapaneseYen:uv,Joystick:mv,Kanban:gv,KanbanSquare:Ua,KanbanSquareDashed:Ba,Key:bv,KeyRound:yv,KeySquare:fv,Keyboard:wv,KeyboardMusic:Mv,KeyboardOff:xv,Lamp:Lv,LampCeiling:kv,LampDesk:Sv,LampFloor:Cv,LampWallDown:Hv,LampWallUp:Av,LandPlot:$v,Landmark:_v,Languages:Vv,Laptop:Pv,Laptop2:Re,LaptopMinimal:Re,Lasso:qv,LassoSelect:Tv,Laugh:zv,Layers:Iv,Layers2:Ev,Layers3:Bv,Layout:oa,LayoutDashboard:Dv,LayoutGrid:Rv,LayoutList:Fv,LayoutPanelLeft:Ov,LayoutPanelTop:Nv,LayoutTemplate:Uv,Leaf:Zv,LeafyGreen:jv,Lectern:Gv,Library:Wv,LibraryBig:Jv,LibrarySquare:Za,LifeBuoy:Kv,Ligature:Yv,Lightbulb:Qv,LightbulbOff:Xv,LineChart:tu,Link:ou,Link2:au,Link2Off:eu,Linkedin:iu,List:bu,ListChecks:su,ListCollapse:du,ListEnd:ru,ListFilter:nu,ListMinus:lu,ListMusic:cu,ListOrdered:pu,ListPlus:hu,ListRestart:vu,ListStart:uu,ListTodo:mu,ListTree:gu,ListVideo:yu,ListX:fu,Loader:xu,Loader2:Fe,LoaderCircle:Fe,LoaderPinwheel:Mu,Locate:Su,LocateFixed:wu,LocateOff:ku,Lock:Hu,LockKeyhole:Cu,LockKeyholeOpen:Oe,LockOpen:Ne,LogIn:Au,LogOut:Lu,Lollipop:$u,Luggage:_u,MSquare:ja,Magnet:Vu,Mail:Ru,MailCheck:Pu,MailMinus:Tu,MailOpen:qu,MailPlus:zu,MailQuestion:Eu,MailSearch:Bu,MailWarning:Iu,MailX:Du,Mailbox:Fu,Mails:Ou,Map:ju,MapPin:Uu,MapPinOff:Nu,MapPinned:Zu,Martini:Gu,Maximize:Wu,Maximize2:Ju,Medal:Ku,Megaphone:Xu,MegaphoneOff:Yu,Meh:Qu,MemoryStick:tm,Menu:em,MenuSquare:Ga,Merge:am,MessageCircle:vm,MessageCircleCode:om,MessageCircleDashed:im,MessageCircleHeart:sm,MessageCircleMore:dm,MessageCircleOff:rm,MessageCirclePlus:nm,MessageCircleQuestion:lm,MessageCircleReply:cm,MessageCircleWarning:pm,MessageCircleX:hm,MessageSquare:Lm,MessageSquareCode:um,MessageSquareDashed:mm,MessageSquareDiff:gm,MessageSquareDot:ym,MessageSquareHeart:fm,MessageSquareMore:bm,MessageSquareOff:Mm,MessageSquarePlus:xm,MessageSquareQuote:wm,MessageSquareReply:km,MessageSquareShare:Sm,MessageSquareText:Cm,MessageSquareWarning:Hm,MessageSquareX:Am,MessagesSquare:$m,Mic:Vm,Mic2:Ue,MicOff:_m,MicVocal:Ue,Microscope:Pm,Microwave:Tm,Milestone:qm,Milk:Em,MilkOff:zm,Minimize:Im,Minimize2:Bm,Minus:Dm,MinusCircle:ae,MinusSquare:Ja,Monitor:Ym,MonitorCheck:Rm,MonitorDot:Fm,MonitorDown:Om,MonitorOff:Nm,MonitorPause:Um,MonitorPlay:Zm,MonitorSmartphone:jm,MonitorSpeaker:Gm,MonitorStop:Jm,MonitorUp:Wm,MonitorX:Km,Moon:Qm,MoonStar:Xm,MoreHorizontal:He,MoreVertical:Ce,Mountain:e4,MountainSnow:t4,Mouse:r4,MouseOff:a4,MousePointer:d4,MousePointer2:o4,MousePointerBan:i4,MousePointerClick:s4,MousePointerSquareDashed:Ia,Move:M4,Move3D:Ze,Move3d:Ze,MoveDiagonal:l4,MoveDiagonal2:n4,MoveDown:h4,MoveDownLeft:c4,MoveDownRight:p4,MoveHorizontal:v4,MoveLeft:u4,MoveRight:m4,MoveUp:f4,MoveUpLeft:g4,MoveUpRight:y4,MoveVertical:b4,Music:S4,Music2:x4,Music3:w4,Music4:k4,Navigation:L4,Navigation2:H4,Navigation2Off:C4,NavigationOff:A4,Network:$4,Newspaper:_4,Nfc:V4,Notebook:z4,NotebookPen:P4,NotebookTabs:T4,NotebookText:q4,NotepadText:B4,NotepadTextDashed:E4,Nut:D4,NutOff:I4,Octagon:R4,OctagonAlert:je,OctagonPause:Ge,OctagonX:Je,Option:F4,Orbit:O4,Origami:N4,Outdent:Ie,Package:Y4,Package2:U4,PackageCheck:Z4,PackageMinus:j4,PackageOpen:G4,PackagePlus:J4,PackageSearch:W4,PackageX:K4,PaintBucket:X4,PaintRoller:Q4,Paintbrush:tg,Paintbrush2:We,PaintbrushVertical:We,Palette:eg,Palmtree:g1,PanelBottom:ig,PanelBottomClose:ag,PanelBottomDashed:Ke,PanelBottomInactive:Ke,PanelBottomOpen:og,PanelLeft:ta,PanelLeftClose:Ye,PanelLeftDashed:Xe,PanelLeftInactive:Xe,PanelLeftOpen:Qe,PanelRight:rg,PanelRightClose:sg,PanelRightDashed:ea,PanelRightInactive:ea,PanelRightOpen:dg,PanelTop:cg,PanelTopClose:ng,PanelTopDashed:aa,PanelTopInactive:aa,PanelTopOpen:lg,PanelsLeftBottom:pg,PanelsLeftRight:xe,PanelsRightBottom:hg,PanelsTopBottom:la,PanelsTopLeft:oa,Paperclip:vg,Parentheses:ug,ParkingCircle:ie,ParkingCircleOff:oe,ParkingMeter:mg,ParkingSquare:Ya,ParkingSquareOff:Ka,PartyPopper:gg,Pause:yg,PauseCircle:se,PauseOctagon:Ge,PawPrint:fg,PcCase:bg,Pen:sa,PenBox:vt,PenLine:ia,PenOff:Mg,PenSquare:vt,PenTool:xg,Pencil:Cg,PencilLine:wg,PencilOff:kg,PencilRuler:Sg,Pentagon:Hg,Percent:Ag,PercentCircle:de,PercentDiamond:ke,PercentSquare:Xa,PersonStanding:Lg,Phone:zg,PhoneCall:$g,PhoneForwarded:_g,PhoneIncoming:Vg,PhoneMissed:Pg,PhoneOff:Tg,PhoneOutgoing:qg,Pi:Eg,PiSquare:Qa,Piano:Bg,Pickaxe:Ig,PictureInPicture:Rg,PictureInPicture2:Dg,PieChart:Fg,PiggyBank:Og,Pilcrow:Zg,PilcrowLeft:Ng,PilcrowRight:Ug,PilcrowSquare:t1,Pill:Gg,PillBottle:jg,Pin:Wg,PinOff:Jg,Pipette:Kg,Pizza:Yg,Plane:t5,PlaneLanding:Xg,PlaneTakeoff:Qg,Play:e5,PlayCircle:re,PlaySquare:e1,Plug:s5,Plug2:a5,PlugZap:i5,PlugZap2:o5,Plus:d5,PlusCircle:ne,PlusSquare:a1,Pocket:n5,PocketKnife:r5,Podcast:l5,Pointer:p5,PointerOff:c5,Popcorn:h5,Popsicle:v5,PoundSterling:u5,Power:g5,PowerCircle:le,PowerOff:m5,PowerSquare:o1,Presentation:y5,Printer:f5,Projector:b5,Proportions:M5,Puzzle:x5,Pyramid:w5,QrCode:k5,Quote:S5,Rabbit:C5,Radar:H5,Radiation:A5,Radical:L5,Radio:V5,RadioReceiver:$5,RadioTower:_5,Radius:P5,RailSymbol:T5,Rainbow:q5,Rat:z5,Ratio:E5,Receipt:Z5,ReceiptCent:B5,ReceiptEuro:I5,ReceiptIndianRupee:D5,ReceiptJapaneseYen:R5,ReceiptPoundSterling:F5,ReceiptRussianRuble:O5,ReceiptSwissFranc:N5,ReceiptText:U5,RectangleEllipsis:da,RectangleHorizontal:j5,RectangleVertical:G5,Recycle:J5,Redo:Y5,Redo2:W5,RedoDot:K5,RefreshCcw:Q5,RefreshCcwDot:X5,RefreshCw:ey,RefreshCwOff:ty,Refrigerator:ay,Regex:oy,RemoveFormatting:iy,Repeat:ry,Repeat1:sy,Repeat2:dy,Replace:ly,ReplaceAll:ny,Reply:py,ReplyAll:cy,Rewind:hy,Ribbon:vy,Rocket:uy,RockingChair:my,RollerCoaster:gy,Rotate3D:ra,Rotate3d:ra,RotateCcw:fy,RotateCcwSquare:yy,RotateCw:My,RotateCwSquare:by,Route:wy,RouteOff:xy,Router:ky,Rows:na,Rows2:na,Rows3:la,Rows4:Sy,Rss:Cy,Ruler:Hy,RussianRuble:Ay,Sailboat:Ly,Salad:$y,Sandwich:_y,Satellite:Py,SatelliteDish:Vy,Save:qy,SaveAll:Ty,Scale:zy,Scale3D:ca,Scale3d:ca,Scaling:Ey,Scan:Ny,ScanBarcode:By,ScanEye:Iy,ScanFace:Dy,ScanLine:Ry,ScanSearch:Fy,ScanText:Oy,ScatterChart:Uy,School:Zy,School2:b1,Scissors:Gy,ScissorsLineDashed:jy,ScissorsSquare:i1,ScissorsSquareDashedBottom:$a,ScreenShare:Wy,ScreenShareOff:Jy,Scroll:Yy,ScrollText:Ky,Search:a3,SearchCheck:Xy,SearchCode:Qy,SearchSlash:t3,SearchX:e3,Section:o3,Send:s3,SendHorizonal:pa,SendHorizontal:pa,SendToBack:i3,SeparatorHorizontal:d3,SeparatorVertical:r3,Server:p3,ServerCog:n3,ServerCrash:l3,ServerOff:c3,Settings:v3,Settings2:h3,Shapes:u3,Share:g3,Share2:m3,Sheet:y3,Shell:f3,Shield:L3,ShieldAlert:b3,ShieldBan:M3,ShieldCheck:x3,ShieldClose:ha,ShieldEllipsis:w3,ShieldHalf:k3,ShieldMinus:S3,ShieldOff:C3,ShieldPlus:H3,ShieldQuestion:A3,ShieldX:ha,Ship:_3,ShipWheel:$3,Shirt:V3,ShoppingBag:P3,ShoppingBasket:T3,ShoppingCart:q3,Shovel:z3,ShowerHead:E3,Shrink:B3,Shrub:I3,Shuffle:D3,Sidebar:ta,SidebarClose:Ye,SidebarOpen:Qe,Sigma:R3,SigmaSquare:s1,Signal:Z3,SignalHigh:F3,SignalLow:O3,SignalMedium:N3,SignalZero:U3,Signpost:G3,SignpostBig:j3,Siren:J3,SkipBack:W3,SkipForward:K3,Skull:Y3,Slack:X3,Slash:Q3,SlashSquare:d1,Slice:t6,Sliders:va,SlidersHorizontal:e6,SlidersVertical:va,Smartphone:i6,SmartphoneCharging:a6,SmartphoneNfc:o6,Smile:d6,SmilePlus:s6,Snail:r6,Snowflake:n6,Sofa:l6,SortAsc:$t,SortDesc:Ht,Soup:c6,Space:p6,Spade:h6,Sparkle:v6,Sparkles:ua,Speaker:u6,Speech:m6,SpellCheck:y6,SpellCheck2:g6,Spline:f6,Split:b6,SplitSquareHorizontal:r1,SplitSquareVertical:n1,SprayCan:M6,Sprout:x6,Square:H6,SquareActivity:ma,SquareArrowDown:fa,SquareArrowDownLeft:ga,SquareArrowDownRight:ya,SquareArrowLeft:ba,SquareArrowOutDownLeft:Ma,SquareArrowOutDownRight:xa,SquareArrowOutUpLeft:wa,SquareArrowOutUpRight:ka,SquareArrowRight:Sa,SquareArrowUp:Aa,SquareArrowUpLeft:Ca,SquareArrowUpRight:Ha,SquareAsterisk:La,SquareBottomDashedScissors:$a,SquareCheck:Va,SquareCheckBig:_a,SquareChevronDown:Pa,SquareChevronLeft:Ta,SquareChevronRight:qa,SquareChevronUp:za,SquareCode:Ea,SquareDashedBottom:k6,SquareDashedBottomCode:w6,SquareDashedKanban:Ba,SquareDashedMousePointer:Ia,SquareDivide:Da,SquareDot:Ra,SquareEqual:Fa,SquareFunction:Oa,SquareGanttChart:Na,SquareKanban:Ua,SquareLibrary:Za,SquareM:ja,SquareMenu:Ga,SquareMinus:Ja,SquareMousePointer:Wa,SquareParking:Ya,SquareParkingOff:Ka,SquarePen:vt,SquarePercent:Xa,SquarePi:Qa,SquarePilcrow:t1,SquarePlay:e1,SquarePlus:a1,SquarePower:o1,SquareRadical:S6,SquareScissors:i1,SquareSigma:s1,SquareSlash:d1,SquareSplitHorizontal:r1,SquareSplitVertical:n1,SquareStack:C6,SquareTerminal:l1,SquareUser:p1,SquareUserRound:c1,SquareX:h1,Squircle:A6,Squirrel:L6,Stamp:$6,Star:P6,StarHalf:_6,StarOff:V6,Stars:ua,StepBack:T6,StepForward:q6,Stethoscope:z6,Sticker:E6,StickyNote:B6,StopCircle:pe,Store:I6,StretchHorizontal:D6,StretchVertical:R6,Strikethrough:F6,Subscript:O6,Subtitles:Bt,Sun:G6,SunDim:N6,SunMedium:U6,SunMoon:Z6,SunSnow:j6,Sunrise:J6,Sunset:W6,Superscript:K6,SwatchBook:Y6,SwissFranc:X6,SwitchCamera:Q6,Sword:t8,Swords:e8,Syringe:a8,Table:l8,Table2:o8,TableCellsMerge:i8,TableCellsSplit:s8,TableColumnsSplit:d8,TableProperties:r8,TableRowsSplit:n8,Tablet:p8,TabletSmartphone:c8,Tablets:h8,Tag:v8,Tags:u8,Tally1:m8,Tally2:g8,Tally3:y8,Tally4:f8,Tally5:b8,Tangent:M8,Target:x8,Telescope:w8,Tent:S8,TentTree:k8,Terminal:C8,TerminalSquare:l1,TestTube:H8,TestTube2:v1,TestTubeDiagonal:v1,TestTubes:A8,Text:P8,TextCursor:$8,TextCursorInput:L8,TextQuote:_8,TextSearch:V8,TextSelect:u1,TextSelection:u1,Theater:T8,Thermometer:E8,ThermometerSnowflake:q8,ThermometerSun:z8,ThumbsDown:B8,ThumbsUp:I8,Ticket:Z8,TicketCheck:D8,TicketMinus:R8,TicketPercent:F8,TicketPlus:O8,TicketSlash:N8,TicketX:U8,Timer:J8,TimerOff:j8,TimerReset:G8,ToggleLeft:W8,ToggleRight:K8,Tornado:Y8,Torus:X8,Touchpad:t7,TouchpadOff:Q8,TowerControl:e7,ToyBrick:a7,Tractor:o7,TrafficCone:i7,Train:m1,TrainFront:d7,TrainFrontTunnel:s7,TrainTrack:r7,TramFront:m1,Trash:l7,Trash2:n7,TreeDeciduous:c7,TreePalm:g1,TreePine:p7,Trees:h7,Trello:v7,TrendingDown:u7,TrendingUp:m7,Triangle:y7,TriangleAlert:y1,TriangleRight:g7,Trophy:f7,Truck:b7,Turtle:M7,Tv:w7,Tv2:f1,TvMinimal:f1,TvMinimalPlay:x7,Twitch:k7,Twitter:S7,Type:C7,Umbrella:A7,UmbrellaOff:H7,Underline:L7,Undo:V7,Undo2:$7,UndoDot:_7,UnfoldHorizontal:P7,UnfoldVertical:T7,Ungroup:q7,University:b1,Unlink:E7,Unlink2:z7,Unlock:Ne,UnlockKeyhole:Oe,Unplug:B7,Upload:I7,UploadCloud:fe,Usb:D7,User:G7,User2:C1,UserCheck:R7,UserCheck2:M1,UserCircle:ve,UserCircle2:he,UserCog:F7,UserCog2:x1,UserMinus:O7,UserMinus2:w1,UserPlus:N7,UserPlus2:k1,UserRound:C1,UserRoundCheck:M1,UserRoundCog:x1,UserRoundMinus:w1,UserRoundPlus:k1,UserRoundSearch:U7,UserRoundX:S1,UserSearch:Z7,UserSquare:p1,UserSquare2:c1,UserX:j7,UserX2:S1,Users:J7,Users2:H1,UsersRound:H1,Utensils:K7,UtensilsCrossed:W7,UtilityPole:Y7,Variable:X7,Vault:Q7,Vegan:tf,VenetianMask:ef,Verified:Pt,Vibrate:of,VibrateOff:af,Video:df,VideoOff:sf,Videotape:rf,View:nf,Voicemail:lf,Volume:vf,Volume1:cf,Volume2:pf,VolumeX:hf,Vote:uf,Wallet:gf,Wallet2:A1,WalletCards:mf,WalletMinimal:A1,Wallpaper:yf,Wand:ff,Wand2:L1,WandSparkles:L1,Warehouse:bf,WashingMachine:Mf,Watch:xf,Waves:wf,Waypoints:kf,Webcam:Sf,Webhook:Hf,WebhookOff:Cf,Weight:Af,Wheat:$f,WheatOff:Lf,WholeWord:_f,Wifi:Pf,WifiOff:Vf,Wind:Tf,Wine:zf,WineOff:qf,Workflow:Ef,Worm:Bf,WrapText:If,Wrench:Df,X:Rf,XCircle:ue,XOctagon:Je,XSquare:h1,Youtube:Ff,Zap:Nf,ZapOff:Of,ZoomIn:Uf,ZoomOut:Zf},Symbol.toStringTag,{value:"Module"}));/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7476,7 +7476,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         </div>
       </div>
     </div>
-  `,window.lucide&&window.lucide.createIcons();const e=o.querySelector("#login-password"),a=o.querySelector("#btn-toggle-pwd");a&&e&&a.addEventListener("click",i=>{i.preventDefault(),e.type==="password"?(e.type="text",a.textContent="Hide"):(e.type="password",a.textContent="Show")});const r=o.querySelector("#unified-login-form"),s=o.querySelector("#login-alert"),l=o.querySelector("#btn-submit-unified-login"),d=o.querySelector("#btn-submit-text");function n(i,h="danger"){s&&(s.style.display="block",h==="danger"?(s.style.background="var(--status-danger-bg)",s.style.border="1px solid var(--status-danger-border)",s.style.color="var(--status-danger)"):(s.style.background="var(--status-success-bg)",s.style.border="1px solid var(--status-success-border)",s.style.color="var(--status-success)"),s.innerHTML=i)}r&&r.addEventListener("submit",async i=>{var v,b;i.preventDefault(),i.stopPropagation();const h=(v=o.querySelector("#login-email"))==null?void 0:v.value.trim(),c=(b=o.querySelector("#login-password"))==null?void 0:b.value;if(!h||!c){n("Please enter both email and password.");return}s.style.display="none",l.disabled=!0,d.textContent="Signing in...";try{const f=await k.login(h,c);if(!f.success||!f.token)throw new Error(f.message||"Authentication failed. Please verify credentials.");const p=f.user||{},u=p.role;if(u==="customer"){k.clearSession(),n("Customer accounts are for the HotelHub Mobile App. Please use the mobile application to manage guest bookings.","danger"),l.disabled=!1,d.textContent="Sign In";return}n(`Welcome back, <strong>${p.name||"User"}</strong>! Redirecting to workspace...`,"success"),setTimeout(()=>{let x="/admin/dashboard";u==="hotel_admin"||u==="owner"?x="/hotel-admin/dashboard":u==="support_admin"?x="/admin/support":u==="finance_admin"&&(x="/admin/payments"),typeof window.navigateTo=="function"?window.navigateTo(x):window.location.hash=`#${x}`},350)}catch(f){console.error("Unified login error:",f),n(f.message||"Invalid email or password."),l.disabled=!1,d.textContent="Sign In",window.lucide&&window.lucide.createIcons()}})}function Jf(o){o.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();const e=o.querySelector("#login-password"),a=o.querySelector("#btn-toggle-pwd");a&&e&&a.addEventListener("click",i=>{i.preventDefault(),e.type==="password"?(e.type="text",a.textContent="Hide"):(e.type="password",a.textContent="Show")});const r=o.querySelector("#unified-login-form"),s=o.querySelector("#login-alert"),l=o.querySelector("#btn-submit-unified-login"),d=o.querySelector("#btn-submit-text");function n(i,h="danger"){s&&(s.style.display="block",h==="danger"?(s.style.background="var(--status-danger-bg)",s.style.border="1px solid var(--status-danger-border)",s.style.color="var(--status-danger)"):(s.style.background="var(--status-success-bg)",s.style.border="1px solid var(--status-success-border)",s.style.color="var(--status-success)"),s.innerHTML=i)}r&&r.addEventListener("submit",async i=>{var v,b;i.preventDefault(),i.stopPropagation();const h=(v=o.querySelector("#login-email"))==null?void 0:v.value.trim(),c=(b=o.querySelector("#login-password"))==null?void 0:b.value;if(!h||!c){n("Please enter both email and password.");return}s.style.display="none",l.disabled=!0,d.textContent="Signing in...";try{const f=await S.login(h,c);if(!f.success||!f.token)throw new Error(f.message||"Authentication failed. Please verify credentials.");const p=f.user||{},m=p.role;if(m==="customer"){S.clearSession(),n("Customer accounts are for the HotelHub Mobile App. Please use the mobile application to manage guest bookings.","danger"),l.disabled=!1,d.textContent="Sign In";return}n(`Welcome back, <strong>${p.name||"User"}</strong>! Redirecting to workspace...`,"success"),setTimeout(()=>{let M="/admin/dashboard";m==="hotel_admin"||m==="owner"?M="/hotel-admin/dashboard":m==="support_admin"?M="/admin/support":m==="finance_admin"&&(M="/admin/payments"),typeof window.navigateTo=="function"?window.navigateTo(M):window.location.hash=`#${M}`},350)}catch(f){console.error("Unified login error:",f),n(f.message||"Invalid email or password."),l.disabled=!1,d.textContent="Sign In",window.lucide&&window.lucide.createIcons()}})}function Jf(o){o.innerHTML=`
     <div style="min-height: 90vh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; background-color: var(--bg-app);">
       <div style="width: 100%; max-width: 520px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-md); box-shadow: var(--shadow-md); overflow: hidden;">
         
@@ -7629,7 +7629,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         </div>
       </div>
     </div>
-  `,window.lucide&&window.lucide.createIcons();const e=o.querySelector("#partner-register-form"),a=o.querySelector("#register-alert"),r=o.querySelector("#btn-submit-register"),s=o.querySelector("#btn-register-text");function l(d,n="danger"){a&&(a.style.display="block",n==="danger"?(a.style.background="var(--status-danger-bg)",a.style.border="1px solid var(--status-danger-border)",a.style.color="var(--status-danger)"):(a.style.background="var(--status-success-bg)",a.style.border="1px solid var(--status-success-border)",a.style.color="var(--status-success)"),a.innerHTML=d)}e&&e.addEventListener("submit",async d=>{var p,u,x,L,w,M,g;d.preventDefault(),d.stopPropagation();const n=(p=o.querySelector("#reg-name"))==null?void 0:p.value.trim(),i=(u=o.querySelector("#reg-phone"))==null?void 0:u.value.trim(),h=(x=o.querySelector("#reg-email"))==null?void 0:x.value.trim(),c=(L=o.querySelector("#reg-hotel-name"))==null?void 0:L.value.trim(),v=(w=o.querySelector("#reg-hotel-address"))==null?void 0:w.value.trim(),b=(M=o.querySelector("#reg-password"))==null?void 0:M.value,f=(g=o.querySelector("#reg-confirm-password"))==null?void 0:g.value;if(!n||!h||!b||!c){l("Please fill in all required fields.");return}if(b!==f){l("Passwords do not match. Please re-enter.");return}a.style.display="none",r.disabled=!0,s.textContent="Registering property...";try{const H=await k.register({name:n,phone:i,email:h,password:b,role:"hotel_admin",hotel_name:c,hotel_address:v});if(!H.success)throw new Error(H.message||"Registration failed.");l("<strong>Registration submitted!</strong> Your hotel partner dossier is under administrative review. Redirecting to login...","success"),setTimeout(()=>{typeof window.navigateTo=="function"?window.navigateTo("/login"):window.location.hash="#/login"},1200)}catch(H){console.error("Registration error:",H),l(H.message||"Registration failed. Please try again."),r.disabled=!1,s.textContent="Submit Partner Registration",window.lucide&&window.lucide.createIcons()}})}function nt(o,e="Administrator"){o.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();const e=o.querySelector("#partner-register-form"),a=o.querySelector("#register-alert"),r=o.querySelector("#btn-submit-register"),s=o.querySelector("#btn-register-text");function l(d,n="danger"){a&&(a.style.display="block",n==="danger"?(a.style.background="var(--status-danger-bg)",a.style.border="1px solid var(--status-danger-border)",a.style.color="var(--status-danger)"):(a.style.background="var(--status-success-bg)",a.style.border="1px solid var(--status-success-border)",a.style.color="var(--status-success)"),a.innerHTML=d)}e&&e.addEventListener("submit",async d=>{var p,m,M,A,k,w,g;d.preventDefault(),d.stopPropagation();const n=(p=o.querySelector("#reg-name"))==null?void 0:p.value.trim(),i=(m=o.querySelector("#reg-phone"))==null?void 0:m.value.trim(),h=(M=o.querySelector("#reg-email"))==null?void 0:M.value.trim(),c=(A=o.querySelector("#reg-hotel-name"))==null?void 0:A.value.trim(),v=(k=o.querySelector("#reg-hotel-address"))==null?void 0:k.value.trim(),b=(w=o.querySelector("#reg-password"))==null?void 0:w.value,f=(g=o.querySelector("#reg-confirm-password"))==null?void 0:g.value;if(!n||!h||!b||!c){l("Please fill in all required fields.");return}if(b!==f){l("Passwords do not match. Please re-enter.");return}a.style.display="none",r.disabled=!0,s.textContent="Registering property...";try{const C=await S.register({name:n,phone:i,email:h,password:b,role:"hotel_admin",hotel_name:c,hotel_address:v});if(!C.success)throw new Error(C.message||"Registration failed.");l("<strong>Registration submitted!</strong> Your hotel partner dossier is under administrative review. Redirecting to login...","success"),setTimeout(()=>{typeof window.navigateTo=="function"?window.navigateTo("/login"):window.location.hash="#/login"},1200)}catch(C){console.error("Registration error:",C),l(C.message||"Registration failed. Please try again."),r.disabled=!1,s.textContent="Submit Partner Registration",window.lucide&&window.lucide.createIcons()}})}function ct(o,e="Administrator"){o.innerHTML=`
     <div style="min-height: 70vh; display: flex; align-items: center; justify-content: center; padding: 2rem;">
       <div style="width: 100%; max-width: 540px; background: var(--bg-surface); border: 1px solid var(--border-light); border-radius: var(--radius-lg); padding: 3rem 2rem; text-align: center; box-shadow: var(--shadow-md);">
         
@@ -7667,7 +7667,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
       <p style="margin-top: 12px; color: var(--text-muted); font-size: 0.85rem;">Loading live platform metrics...</p>
     </div>
-  `,window.lucide&&window.lucide.createIcons();try{const[e,a,r,s,l]=await Promise.all([k.getAdminKpis(),k.getAdminBookings(),k.getAdminRefunds(),k.getOwnersKyc(),k.getSupportTickets()]),d=(e==null?void 0:e.kpis)||(e==null?void 0:e.data)||{total_hotels:0,verified_hotels:0,pending_hotels:0,total_bookings:0,todays_bookings:0,upcoming_checkins_count:0,checked_in_bookings_count:0,upcoming_checkouts_count:0,cancelled_bookings_count:0,total_gmv:0,platform_revenue:0,pending_refunds_count:0,pending_kyc_count:0},n=((a==null?void 0:a.bookings)||[]).slice(0,6),i=((r==null?void 0:r.refunds)||[]).filter(v=>v.status==="pending"),h=((s==null?void 0:s.owners)||[]).filter(v=>v.kyc_status==="pending"),c=((l==null?void 0:l.tickets)||[]).filter(v=>v.status==="open"||v.status==="in_progress");o.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();try{const[e,a,r,s,l]=await Promise.all([S.getAdminKpis(),S.getAdminBookings(),S.getAdminRefunds(),S.getOwnersKyc(),S.getSupportTickets()]),d=(e==null?void 0:e.kpis)||(e==null?void 0:e.data)||{total_hotels:0,verified_hotels:0,pending_hotels:0,total_bookings:0,todays_bookings:0,upcoming_checkins_count:0,checked_in_bookings_count:0,upcoming_checkouts_count:0,cancelled_bookings_count:0,total_gmv:0,platform_revenue:0,pending_refunds_count:0,pending_kyc_count:0},n=((a==null?void 0:a.bookings)||[]).slice(0,6),i=((r==null?void 0:r.refunds)||[]).filter(v=>v.status==="pending"),h=((s==null?void 0:s.owners)||[]).filter(v=>v.kyc_status==="pending"),c=((l==null?void 0:l.tickets)||[]).filter(v=>v.status==="open"||v.status==="in_progress");o.innerHTML=`
       <!-- 1. TOP 4-COLUMN KPI CARDS (Desktop: 4 cols, Tablet: 2 cols, Mobile: 1 col) -->
       <div class="metrics-grid">
         <!-- TOTAL HOTELS -->
@@ -7942,7 +7942,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading hotels...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getAdminHotels()).hotels,d()}catch(h){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getAdminHotels()).hotels,d()}catch(h){o.innerHTML=`
         <div style="background: var(--status-danger-bg); border: 1px solid var(--status-danger-border); padding: 20px; border-radius: var(--radius-sm); color: var(--status-danger);">
           <strong>Error loading hotels:</strong> ${h.message}
         </div>
@@ -8043,7 +8043,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       </div>
 
       <div id="hotel-modal-root"></div>
-    `,n(),window.lucide&&window.lucide.createIcons()}function n(){var h,c,v;(h=o.querySelector("#hotel-search-input"))==null||h.addEventListener("input",b=>{s=b.target.value,d()}),(c=o.querySelector("#city-filter"))==null||c.addEventListener("change",b=>{a=b.target.value,d()}),(v=o.querySelector("#status-filter"))==null||v.addEventListener("change",b=>{r=b.target.value,d()}),o.querySelectorAll(".btn-set-status").forEach(b=>{b.addEventListener("click",async()=>{const f=b.getAttribute("data-hotel-id"),p=b.getAttribute("data-status");try{await k.updateHotelStatus(f,p),window.showToast(`Hotel status updated to ${p.toUpperCase()}`,"success"),l()}catch(u){window.showToast(u.message,"error")}})}),o.querySelectorAll(".btn-inspect-hotel").forEach(b=>{b.addEventListener("click",()=>{const f=b.getAttribute("data-hotel-id");i(f)})})}function i(h){var f,p,u,x;const c=e.find(L=>L.id===h);if(!c)return;const v=o.querySelector("#hotel-modal-root");v.innerHTML=`
+    `,n(),window.lucide&&window.lucide.createIcons()}function n(){var h,c,v;(h=o.querySelector("#hotel-search-input"))==null||h.addEventListener("input",b=>{s=b.target.value,d()}),(c=o.querySelector("#city-filter"))==null||c.addEventListener("change",b=>{a=b.target.value,d()}),(v=o.querySelector("#status-filter"))==null||v.addEventListener("change",b=>{r=b.target.value,d()}),o.querySelectorAll(".btn-set-status").forEach(b=>{b.addEventListener("click",async()=>{const f=b.getAttribute("data-hotel-id"),p=b.getAttribute("data-status");try{await S.updateHotelStatus(f,p),window.showToast(`Hotel status updated to ${p.toUpperCase()}`,"success"),l()}catch(m){window.showToast(m.message,"error")}})}),o.querySelectorAll(".btn-inspect-hotel").forEach(b=>{b.addEventListener("click",()=>{const f=b.getAttribute("data-hotel-id");i(f)})})}function i(h){var f,p,m,M;const c=e.find(A=>A.id===h);if(!c)return;const v=o.querySelector("#hotel-modal-root");v.innerHTML=`
       <div class="modal-overlay active">
         <div class="modal-container">
           <div class="modal-header">
@@ -8085,9 +8085,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <div>
               <div style="font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px;">Configured Amenities</div>
               <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-                ${c.amenities.map(L=>`
+                ${c.amenities.map(A=>`
                   <span style="background: var(--bg-surface-secondary); border: 1px solid var(--border-light); font-size: 0.72rem; padding: 3px 8px; border-radius: var(--radius-full); color: var(--text-main);">
-                    ✓ ${L}
+                    ✓ ${A}
                   </span>
                 `).join("")}
               </div>
@@ -8107,12 +8107,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </div>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const b=()=>{v.innerHTML=""};(f=v.querySelector("#modal-close"))==null||f.addEventListener("click",b),(p=v.querySelector("#modal-close-action"))==null||p.addEventListener("click",b),(u=v.querySelector("#modal-suspend-btn"))==null||u.addEventListener("click",async()=>{await k.updateHotelStatus(h,"suspended"),window.showToast("Hotel suspended from customer application.","warning"),b(),l()}),(x=v.querySelector("#modal-approve-btn"))==null||x.addEventListener("click",async()=>{await k.updateHotelStatus(h,"active"),window.showToast("Hotel is now LIVE on customer app!","success"),b(),l()})}l()}async function Yf(o){let e=[];async function a(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const b=()=>{v.innerHTML=""};(f=v.querySelector("#modal-close"))==null||f.addEventListener("click",b),(p=v.querySelector("#modal-close-action"))==null||p.addEventListener("click",b),(m=v.querySelector("#modal-suspend-btn"))==null||m.addEventListener("click",async()=>{await S.updateHotelStatus(h,"suspended"),window.showToast("Hotel suspended from customer application.","warning"),b(),l()}),(M=v.querySelector("#modal-approve-btn"))==null||M.addEventListener("click",async()=>{await S.updateHotelStatus(h,"active"),window.showToast("Hotel is now LIVE on customer app!","success"),b(),l()})}l()}async function Yf(o){let e=[];async function a(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading owner KYC applications...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getOwnersKyc()).owners,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getOwnersKyc()).owners,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){o.innerHTML=`
       <div class="panel-card" style="padding: 0; overflow: hidden;">
         <div class="table-responsive">
           <table class="commercial-table">
@@ -8205,12 +8205,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </div>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const h=()=>{i.innerHTML=""};(c=i.querySelector("#modal-close"))==null||c.addEventListener("click",h),(v=i.querySelector("#modal-close-action"))==null||v.addEventListener("click",h),(b=i.querySelector("#modal-approve-btn"))==null||b.addEventListener("click",async()=>{const p=i.querySelector("#modal-approve-btn");p&&(p.disabled=!0);try{await k.updateOwnerKyc(d,"verified"),window.showToast(`Owner ${n.name} verified successfully! Associated hotel is now active.`,"success"),h(),a()}catch(u){p&&(p.disabled=!1),window.showToast(u.message||"Failed to approve owner KYC.","error")}}),(f=i.querySelector("#modal-reject-btn"))==null||f.addEventListener("click",async()=>{const p=i.querySelector("#reject-box"),u=i.querySelector("#modal-reject-btn");if(p.style.display==="none")p.style.display="block",u&&(u.textContent="Confirm Rejection");else{const x=i.querySelector("#reject-reason").value||"Documentation incomplete.";u&&(u.disabled=!0);try{await k.updateOwnerKyc(d,"rejected",x),window.showToast(`KYC application for ${n.name} rejected.`,"error"),h(),a()}catch(L){u&&(u.disabled=!1),window.showToast(L.message||"Failed to reject owner KYC.","error")}}})}a()}async function Xf(o){let e=[],a="",r="all";async function s(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const h=()=>{i.innerHTML=""};(c=i.querySelector("#modal-close"))==null||c.addEventListener("click",h),(v=i.querySelector("#modal-close-action"))==null||v.addEventListener("click",h),(b=i.querySelector("#modal-approve-btn"))==null||b.addEventListener("click",async()=>{const p=i.querySelector("#modal-approve-btn");p&&(p.disabled=!0);try{await S.updateOwnerKyc(d,"verified"),window.showToast(`Owner ${n.name} verified successfully! Associated hotel is now active.`,"success"),h(),a()}catch(m){p&&(p.disabled=!1),window.showToast(m.message||"Failed to approve owner KYC.","error")}}),(f=i.querySelector("#modal-reject-btn"))==null||f.addEventListener("click",async()=>{const p=i.querySelector("#reject-box"),m=i.querySelector("#modal-reject-btn");if(p.style.display==="none")p.style.display="block",m&&(m.textContent="Confirm Rejection");else{const M=i.querySelector("#reject-reason").value||"Documentation incomplete.";m&&(m.disabled=!0);try{await S.updateOwnerKyc(d,"rejected",M),window.showToast(`KYC application for ${n.name} rejected.`,"error"),h(),a()}catch(A){m&&(m.disabled=!1),window.showToast(A.message||"Failed to reject owner KYC.","error")}}})}a()}async function Xf(o){let e=[],a="",r="all";async function s(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading bookings...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getAdminBookings()).bookings,l()}catch(i){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${i.message}</div>`}}function l(){const i=e.filter(h=>{const c=h.booking_code.toLowerCase().includes(a.toLowerCase())||h.customer_name.toLowerCase().includes(a.toLowerCase())||h.hotel_name.toLowerCase().includes(a.toLowerCase()),v=r==="all"||h.booking_status===r;return c&&v});o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getAdminBookings()).bookings,l()}catch(i){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${i.message}</div>`}}function l(){const i=e.filter(h=>{const c=h.booking_code.toLowerCase().includes(a.toLowerCase())||h.customer_name.toLowerCase().includes(a.toLowerCase())||h.hotel_name.toLowerCase().includes(a.toLowerCase()),v=r==="all"||h.booking_status===r;return c&&v});o.innerHTML=`
       <div class="filter-bar">
         <div class="filter-group">
           <div class="search-input-box">
@@ -8356,7 +8356,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading payment transactions...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getAdminPayments()).payments,r()}catch(s){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${s.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getAdminPayments()).payments,r()}catch(s){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${s.message}</div>`}}function r(){o.innerHTML=`
       <div class="panel-card" style="padding: 0; overflow: hidden;">
         <div class="table-responsive">
           <table class="commercial-table">
@@ -8411,7 +8411,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading refund requests...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getAdminRefunds()).refunds,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getAdminRefunds()).refunds,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){o.innerHTML=`
       <div class="panel-card" style="padding: 0; overflow: hidden;">
         <div class="table-responsive">
           <table class="commercial-table">
@@ -8517,12 +8517,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </div>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const h=()=>{i.innerHTML=""};(c=i.querySelector("#modal-close"))==null||c.addEventListener("click",h),(v=i.querySelector("#modal-close-action"))==null||v.addEventListener("click",h),(b=i.querySelector("#modal-approve-refund"))==null||b.addEventListener("click",async()=>{const p=i.querySelector("#refund-admin-notes").value||"Approved under cancellation policy.";await k.processRefund(d,"approved",p),window.showToast(`Refund of ₹${n.refund_amount.toLocaleString("en-IN")} approved successfully.`,"success"),h(),a()}),(f=i.querySelector("#modal-reject-refund"))==null||f.addEventListener("click",async()=>{const p=i.querySelector("#refund-admin-notes").value||"Refund rejected.";await k.processRefund(d,"rejected",p),window.showToast("Refund rejected.","error"),h(),a()})}a()}async function eb(o){let e=null;async function a(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const h=()=>{i.innerHTML=""};(c=i.querySelector("#modal-close"))==null||c.addEventListener("click",h),(v=i.querySelector("#modal-close-action"))==null||v.addEventListener("click",h),(b=i.querySelector("#modal-approve-refund"))==null||b.addEventListener("click",async()=>{const p=i.querySelector("#refund-admin-notes").value||"Approved under cancellation policy.";await S.processRefund(d,"approved",p),window.showToast(`Refund of ₹${n.refund_amount.toLocaleString("en-IN")} approved successfully.`,"success"),h(),a()}),(f=i.querySelector("#modal-reject-refund"))==null||f.addEventListener("click",async()=>{const p=i.querySelector("#refund-admin-notes").value||"Refund rejected.";await S.processRefund(d,"rejected",p),window.showToast("Refund rejected.","error"),h(),a()})}a()}async function eb(o){let e=null;async function a(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading commission ledger...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=await k.getCommissionLedger(),r()}catch(l){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${l.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=await S.getCommissionLedger(),r()}catch(l){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${l.message}</div>`}}function r(){o.innerHTML=`
       <!-- Top Overview Metrics -->
       <div class="metrics-grid">
         <div class="metric-card">
@@ -8616,12 +8616,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </table>
         </div>
       </div>
-    `,s(),window.lucide&&window.lucide.createIcons()}function s(){var l;(l=o.querySelector("#btn-save-commission-rate"))==null||l.addEventListener("click",async()=>{const d=Number(o.querySelector("#input-commission-rate").value);try{await k.updateCommissionRate(d),window.showToast(`Platform Commission Rate set to ${d}%.`,"success"),a()}catch(n){window.showToast(n.message,"error")}})}a()}async function ab(o){o.innerHTML=`
+    `,s(),window.lucide&&window.lucide.createIcons()}function s(){var l;(l=o.querySelector("#btn-save-commission-rate"))==null||l.addEventListener("click",async()=>{const d=Number(o.querySelector("#input-commission-rate").value);try{await S.updateCommissionRate(d),window.showToast(`Platform Commission Rate set to ${d}%.`,"success"),a()}catch(n){window.showToast(n.message,"error")}})}a()}async function ab(o){o.innerHTML=`
     <div style="text-align: center; padding: 40px;">
       <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
       <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading customer accounts...</p>
     </div>
-  `,window.lucide&&window.lucide.createIcons();try{const a=(await k.getAdminBookings()).bookings,r={};a.forEach(l=>{r[l.customer_email]||(r[l.customer_email]={name:l.customer_name,email:l.customer_email,phone:l.customer_phone,bookings_count:0,total_spent:0,last_booking_date:l.created_at}),r[l.customer_email].bookings_count+=1,r[l.customer_email].total_spent+=l.total_amount||0});const s=Object.values(r);o.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();try{const a=(await S.getAdminBookings()).bookings,r={};a.forEach(l=>{r[l.customer_email]||(r[l.customer_email]={name:l.customer_name,email:l.customer_email,phone:l.customer_phone,bookings_count:0,total_spent:0,last_booking_date:l.created_at}),r[l.customer_email].bookings_count+=1,r[l.customer_email].total_spent+=l.total_amount||0});const s=Object.values(r);o.innerHTML=`
       <div class="panel-card" style="padding: 0; overflow: hidden;">
         <div class="table-responsive">
           <table class="commercial-table">
@@ -8655,7 +8655,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading support desk tickets...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getSupportTickets()).tickets,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getSupportTickets()).tickets,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){o.innerHTML=`
       <div class="panel-card" style="padding: 0; overflow: hidden;">
         <div class="table-responsive">
           <table class="commercial-table">
@@ -8752,12 +8752,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </div>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const h=()=>{i.innerHTML=""};(c=i.querySelector("#modal-close"))==null||c.addEventListener("click",h),(v=i.querySelector("#modal-close-action"))==null||v.addEventListener("click",h),(b=i.querySelector("#btn-send-reply"))==null||b.addEventListener("click",async()=>{const p=i.querySelector("#reply-input"),u=p?p.value.trim():"";if(u)try{await k.replySupportTicket(d,u),window.showToast("Reply dispatched to ticket.","success"),e=(await k.getSupportTickets()).tickets||[],l(d)}catch(x){window.showToast(x.message||"Failed to dispatch reply.","error")}}),(f=i.querySelector("#btn-resolve-ticket"))==null||f.addEventListener("click",async()=>{try{await k.updateTicketStatus(d,"resolved"),window.showToast("Ticket marked as RESOLVED.","success"),h(),a()}catch(p){window.showToast(p.message||"Failed to update ticket status.","error")}})}a()}async function ib(o){let e="daily",a=[],r=[];async function s(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const h=()=>{i.innerHTML=""};(c=i.querySelector("#modal-close"))==null||c.addEventListener("click",h),(v=i.querySelector("#modal-close-action"))==null||v.addEventListener("click",h),(b=i.querySelector("#btn-send-reply"))==null||b.addEventListener("click",async()=>{const p=i.querySelector("#reply-input"),m=p?p.value.trim():"";if(m)try{await S.replySupportTicket(d,m),window.showToast("Reply dispatched to ticket.","success"),e=(await S.getSupportTickets()).tickets||[],l(d)}catch(M){window.showToast(M.message||"Failed to dispatch reply.","error")}}),(f=i.querySelector("#btn-resolve-ticket"))==null||f.addEventListener("click",async()=>{try{await S.updateTicketStatus(d,"resolved"),window.showToast("Ticket marked as RESOLVED.","success"),h(),a()}catch(p){window.showToast(p.message||"Failed to update ticket status.","error")}})}a()}async function ib(o){let e="daily",a=[],r=[];async function s(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading financial statements...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{const[n,i]=await Promise.all([k.getDailyReport(),k.getMonthlyReport()]);a=n.daily_report,r=i.monthly_report,l()}catch(n){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${n.message}</div>`}}function l(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{const[n,i]=await Promise.all([S.getDailyReport(),S.getMonthlyReport()]);a=n.daily_report,r=i.monthly_report,l()}catch(n){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${n.message}</div>`}}function l(){o.innerHTML=`
       <div class="filter-bar">
         <div class="filter-group">
           <div style="background: var(--bg-surface-secondary); padding: 3px; border-radius: var(--radius-sm); display: flex;">
@@ -8816,13 +8816,13 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </table>
         </div>
       </div>
-    `,d(),window.lucide&&window.lucide.createIcons()}function d(){var n,i,h;(n=o.querySelector("#tab-daily"))==null||n.addEventListener("click",()=>{e="daily",l()}),(i=o.querySelector("#tab-monthly"))==null||i.addEventListener("click",()=>{e="monthly",l()}),(h=o.querySelector("#btn-export-csv"))==null||h.addEventListener("click",()=>{const c=e==="daily",v=[c?"Date":"Month","Bookings Count","Gross Volume","Platform Commission","Owner Payout","Refunds"],b=c?a.map(x=>[x.date,x.bookings_count,x.gross_amount,x.commission_earned,x.owner_payout,x.refunds_amount]):r.map(x=>[x.month,x.bookings_count,x.gross_amount,x.commission_earned,x.owner_payout,x.refunds_amount]),f="data:text/csv;charset=utf-8,"+[v.join(","),...b.map(x=>x.join(","))].join(`
-`),p=encodeURI(f),u=document.createElement("a");u.setAttribute("href",p),u.setAttribute("download",`hotelhub_${e}_report_${new Date().toISOString().slice(0,10)}.csv`),document.body.appendChild(u),u.click(),document.body.removeChild(u),window.showToast("Financial CSV report exported successfully.","success")})}s()}function q1(){if(k.currentUser)return k.currentUser;try{const o=localStorage.getItem("hotelhub_current_user");if(o)return JSON.parse(o)}catch{}return null}function sb(){const o=q1();if(!o||!o.role)return!1;const e=String(o.role).trim().toLowerCase();return e==="super_admin"||e==="superadmin"}async function db(o){let e=null,a=null,r=null,s=null,l=null,d=!0,n=50,i=50,h="cover",c=.35,v=null,b=[],f=null;async function p(){if(o.innerHTML=`
+    `,d(),window.lucide&&window.lucide.createIcons()}function d(){var n,i,h;(n=o.querySelector("#tab-daily"))==null||n.addEventListener("click",()=>{e="daily",l()}),(i=o.querySelector("#tab-monthly"))==null||i.addEventListener("click",()=>{e="monthly",l()}),(h=o.querySelector("#btn-export-csv"))==null||h.addEventListener("click",()=>{const c=e==="daily",v=[c?"Date":"Month","Bookings Count","Gross Volume","Platform Commission","Owner Payout","Refunds"],b=c?a.map(M=>[M.date,M.bookings_count,M.gross_amount,M.commission_earned,M.owner_payout,M.refunds_amount]):r.map(M=>[M.month,M.bookings_count,M.gross_amount,M.commission_earned,M.owner_payout,M.refunds_amount]),f="data:text/csv;charset=utf-8,"+[v.join(","),...b.map(M=>M.join(","))].join(`
+`),p=encodeURI(f),m=document.createElement("a");m.setAttribute("href",p),m.setAttribute("download",`hotelhub_${e}_report_${new Date().toISOString().slice(0,10)}.csv`),document.body.appendChild(m),m.click(),document.body.removeChild(m),window.showToast("Financial CSV report exported successfully.","success")})}s()}function q1(){if(S.currentUser)return S.currentUser;try{const o=localStorage.getItem("hotelhub_current_user");if(o)return JSON.parse(o)}catch{}return null}function sb(){const o=q1();if(!o||!o.role)return!1;const e=String(o.role).trim().toLowerCase();return e==="super_admin"||e==="superadmin"}async function db(o){let e=null,a=null,r=null,s=null,l=null,d=!0,n=50,i=50,h="cover",c=.35,v=null,b=[],f=null;async function p(){if(o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading settings...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons(),k.token)try{const w=await k.getMe();w&&(k.currentUser=w)}catch(w){console.warn("[AdminSettingsView] Session hydration from /api/auth/me notice:",w.message)}try{const[w,M,g]=await Promise.all([k.getSettings().catch(()=>({settings:{}})),k.getHomeHero().catch(()=>({image_url:null,public_id:null})),k.getGlobalFoodBanners().catch(H=>(f=H.message||"Failed to load global food banners.",{banners:[]}))]);e=w.settings||{},g&&g.success!==!1&&Array.isArray(g.banners)?(f=null,b=g.banners):b=Array.isArray(g==null?void 0:g.banners)?g.banners:[],a=(M==null?void 0:M.image_url)||(M==null?void 0:M.hero_image)||e.home_hero_bg_image||null,r=(M==null?void 0:M.public_id)||e.home_hero_bg_public_id||null,s=a,l=r,d=(M==null?void 0:M.enabled)!==void 0?!!M.enabled:e.home_hero_bg_enabled!==!1,n=Number.isFinite(Number(M==null?void 0:M.position_x))?Number(M.position_x):e.home_hero_bg_position_x??50,i=Number.isFinite(Number(M==null?void 0:M.position_y))?Number(M.position_y):e.home_hero_bg_position_y??50,h=((M==null?void 0:M.background_size)||e.home_hero_bg_size)==="contain"?"contain":"cover",c=Number.isFinite(Number(M==null?void 0:M.overlay_opacity))?Number(M.overlay_opacity):e.home_hero_bg_overlay_opacity??.35,u()}catch(w){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${w.message}</div>`}}function u(){const w=sb(),M=q1(),g=(M==null?void 0:M.role)||"admin",H=s||a;if(o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons(),S.token)try{const k=await S.getMe();k&&(S.currentUser=k)}catch(k){console.warn("[AdminSettingsView] Session hydration from /api/auth/me notice:",k.message)}try{const[k,w,g]=await Promise.all([S.getSettings().catch(()=>({settings:{}})),S.getHomeHero().catch(()=>({image_url:null,public_id:null})),S.getGlobalFoodBanners().catch(C=>(f=C.message||"Failed to load global food banners.",{banners:[]}))]);e=k.settings||{},g&&g.success!==!1&&Array.isArray(g.banners)?(f=null,b=g.banners):b=Array.isArray(g==null?void 0:g.banners)?g.banners:[],a=(w==null?void 0:w.image_url)||(w==null?void 0:w.hero_image)||e.home_hero_bg_image||null,r=(w==null?void 0:w.public_id)||e.home_hero_bg_public_id||null,s=a,l=r,d=(w==null?void 0:w.enabled)!==void 0?!!w.enabled:e.home_hero_bg_enabled!==!1,n=Number.isFinite(Number(w==null?void 0:w.position_x))?Number(w.position_x):e.home_hero_bg_position_x??50,i=Number.isFinite(Number(w==null?void 0:w.position_y))?Number(w.position_y):e.home_hero_bg_position_y??50,h=((w==null?void 0:w.background_size)||e.home_hero_bg_size)==="contain"?"contain":"cover",c=Number.isFinite(Number(w==null?void 0:w.overlay_opacity))?Number(w.overlay_opacity):e.home_hero_bg_overlay_opacity??.35,m()}catch(k){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${k.message}</div>`}}function m(){const k=sb(),w=q1(),g=(w==null?void 0:w.role)||"admin",C=s||a;if(o.innerHTML=`
       <div style="max-width: 760px; display: flex; flex-direction: column; gap: 24px;">
         <!-- Prominent Customer App Home Hero Background Management Card -->
         <div class="panel-card" id="hero-settings-card">
@@ -8830,8 +8830,8 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <div class="card-title-group">
               <div style="display: flex; align-items: center; gap: 8px;">
                 <h2 style="margin: 0;">Customer App Home Hero Background</h2>
-                <span class="badge ${w?"badge-primary":"badge-warning"}" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; font-weight: 600;">
-                  ${w?"Super Admin Only":"Restricted (Super Admin)"}
+                <span class="badge ${k?"badge-primary":"badge-warning"}" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; font-weight: 600;">
+                  ${k?"Super Admin Only":"Restricted (Super Admin)"}
                 </span>
               </div>
               <p style="margin-top: 4px; color: var(--text-muted); font-size: 0.85rem;">
@@ -8840,15 +8840,15 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </div>
           </div>
 
-          ${w?`
+          ${k?`
             <div style="margin-top: 18px;">
               <input type="file" id="hero-file-input" accept="image/jpeg,image/jpg,image/png,image/webp" style="display: none;">
 
-              <div class="upload-dropzone ${H?"has-preview":""}" id="hero-dropzone">
-                ${H?`
+              <div class="upload-dropzone ${C?"has-preview":""}" id="hero-dropzone">
+                ${C?`
                   <div class="upload-preview-wrapper" style="position: relative; width: 100%; border-radius: var(--radius-md); overflow: hidden; height: 220px; background: #FFFBF8;">
                     <img
-                      src="${H}"
+                      src="${C}"
                       alt="Customer App Hero Background"
                       id="hero-preview-img"
                       style="width: 100%; height: 100%; object-fit: ${h}; object-position: ${n}% ${i}%; display: ${d?"block":"none"}; border-radius: var(--radius-md);"
@@ -9066,21 +9066,21 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,L(),w&&(x(),v)){const{msg:y,type:S}=v;v=null;const T=o.querySelector("#hero-status-box");T&&(T.style.display="flex",T.style.background=S==="error"?"rgba(239, 68, 68, 0.1)":"rgba(34, 197, 94, 0.1)",T.style.color=S==="error"?"#dc2626":"#16a34a",T.style.border=S==="error"?"1px solid rgba(239, 68, 68, 0.25)":"1px solid rgba(34, 197, 94, 0.25)",T.innerHTML=`<i data-lucide="${S==="error"?"alert-triangle":"check-circle-2"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${y}</span>`)}window.lucide&&window.lucide.createIcons()}function x(){const w=o.querySelector("#hero-file-input"),M=o.querySelector("#hero-dropzone");o.querySelector("#hero-progress-box"),o.querySelector("#hero-progress-fill"),o.querySelector("#hero-progress-percent"),o.querySelector("#hero-progress-label");const g=o.querySelector("#hero-status-box"),H=o.querySelector("#btn-remove-hero"),y=o.querySelector("#btn-submit-hero");function S(A,B="info"){g&&(g.style.display="flex",B==="error"?(g.style.background="rgba(239, 68, 68, 0.1)",g.style.color="#dc2626",g.style.border="1px solid rgba(239, 68, 68, 0.25)"):B==="success"?(g.style.background="rgba(34, 197, 94, 0.1)",g.style.color="#16a34a",g.style.border="1px solid rgba(34, 197, 94, 0.25)"):(g.style.background="var(--bg-surface-secondary)",g.style.color="var(--text-main)",g.style.border="1px solid var(--border-light)"),g.innerHTML=`
-        <i data-lucide="${B==="error"?"alert-triangle":B==="success"?"check-circle-2":"info"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
-        <span>${A}</span>
-      `,window.lucide&&window.lucide.createIcons())}function T(){g&&(g.style.display="none",g.innerHTML="")}const z=M==null?void 0:M.querySelector("#btn-upload-hero-trigger");z&&(z.onclick=A=>{A.stopPropagation(),w==null||w.click()});const D=M==null?void 0:M.querySelector("#btn-change-hero");D&&(D.onclick=A=>{A.stopPropagation(),w==null||w.click()});const N=o.querySelector("#hero-enabled-toggle"),U=o.querySelector("#hero-bg-size"),m=o.querySelector("#hero-pos-x"),C=o.querySelector("#hero-pos-y"),P=o.querySelector("#hero-overlay-opacity");function $(){const A=o.querySelector("#hero-preview-img"),B=o.querySelector("#hero-preview-readability"),O=o.querySelector("#hero-pos-x-val"),_=o.querySelector("#hero-pos-y-val"),q=o.querySelector("#hero-overlay-opacity-val");O&&(O.textContent=`${n}%`),_&&(_.textContent=`${i}%`),q&&(q.textContent=`${Math.round(c*100)}%`),A&&(A.style.display=d?"block":"none",A.style.objectFit=h,A.style.objectPosition=`${n}% ${i}%`),B&&(B.style.background=`rgba(255, 248, 240, ${d?c:1})`)}N==null||N.addEventListener("change",A=>{d=!!A.target.checked,$()}),U==null||U.addEventListener("change",A=>{h=A.target.value==="contain"?"contain":"cover",$()}),m==null||m.addEventListener("input",A=>{n=Number(A.target.value)||0,$()}),C==null||C.addEventListener("input",A=>{i=Number(A.target.value)||0,$()}),P==null||P.addEventListener("input",A=>{c=Number(A.target.value)||0,$()});async function V(A){var B,O;if(A&&A.stopPropagation(),!!confirm("Reset the customer app home hero background to the default sunset beach?")){H&&(H.disabled=!0,H.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Resetting...'),y&&(y.disabled=!0),window.lucide&&window.lucide.createIcons();try{await k.removeHomeHero(),a=null,r=null,s=null,l=null,d=!0,n=50,i=50,h="cover",c=.35,(B=window.showToast)==null||B.call(window,"Hero background reset to default.","success"),u(),S("Home hero background reset to default successfully.","success")}catch(_){console.error("Failed to reset hero image:",_),S(_.message||"Failed to reset hero image. Please try again.","error"),(O=window.showToast)==null||O.call(window,_.message||"Failed to reset hero image.","error"),H&&(H.disabled=!1,H.innerHTML='<i data-lucide="rotate-ccw"></i> Reset to Default'),y&&(y.disabled=!1),window.lucide&&window.lucide.createIcons()}}}async function R(A){var _,q;A&&A.stopPropagation();const B=s||a||null,O=l||r||null;y&&(y.disabled=!0,y.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...'),H&&(H.disabled=!0),window.lucide&&window.lucide.createIcons();try{const E=await k.updateHomeHero({image_url:B,public_id:O,enabled:d,position_x:n,position_y:i,background_size:h,overlay_opacity:c});a=E.image_url??B,r=E.public_id??O,s=a,l=r,S("Customer app home hero background settings saved and active!","success"),(_=window.showToast)==null||_.call(window,"Hero background updated successfully.","success"),y&&(y.disabled=!1,y.innerHTML='<i data-lucide="check"></i> Saved'),H&&(H.disabled=!1),window.lucide&&window.lucide.createIcons(),setTimeout(()=>{y&&(y.innerHTML='<i data-lucide="save"></i> Save Changes',window.lucide&&window.lucide.createIcons())},2200)}catch(E){console.error("Failed to submit hero settings:",E),S(E.message||"Failed to save home hero background settings.","error"),(q=window.showToast)==null||q.call(window,E.message||"Failed to save hero background.","error"),y&&(y.disabled=!1,y.innerHTML='<i data-lucide="save"></i> Save Changes'),H&&(H.disabled=!1),window.lucide&&window.lucide.createIcons()}}H&&(H.onclick=V),y&&(y.onclick=R),M&&(M.onclick=()=>{!M.classList.contains("has-preview")&&w&&w.click()},M.ondragover=A=>{A.preventDefault(),A.stopPropagation(),M.classList.add("drag-over")},M.ondragleave=A=>{A.preventDefault(),A.stopPropagation(),M.classList.remove("drag-over")},M.ondrop=A=>{var B,O;A.preventDefault(),A.stopPropagation(),M.classList.remove("drag-over"),(O=(B=A.dataTransfer)==null?void 0:B.files)!=null&&O.length&&W(A.dataTransfer.files[0])}),w==null||w.addEventListener("change",A=>{var B;(B=A.target.files)!=null&&B.length&&W(A.target.files[0])});async function W(A){var st;if(!A)return;const B=["image/jpeg","image/jpg","image/png","image/webp"],O=A.name?A.name.split(".").pop().toLowerCase():"",_=["jpg","jpeg","png","webp"],q=B.includes((A.type||"").toLowerCase()),E=_.includes(O);if(!q&&!E){S("Invalid file format. Please upload a JPG, JPEG, PNG, or WebP image.","error");return}const F=5*1024*1024;if(A.size>F){S(`File size exceeds 5 MB limit (${(A.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}T();const Y=s;let K=null;try{K=URL.createObjectURL(A),s=K,u()}catch{}const J=o.querySelector("#hero-progress-box"),Z=o.querySelector("#hero-progress-fill"),X=o.querySelector("#hero-progress-percent"),G=o.querySelector("#hero-progress-label");J&&(J.style.display="block"),Z&&(Z.style.width="5%"),X&&(X.textContent="5%"),G&&(G.textContent=`Uploading ${A.name} to Cloudinary...`);try{const Q=await k.uploadHeroImage(A,dt=>{const pt=o.querySelector("#hero-progress-fill"),et=o.querySelector("#hero-progress-percent");pt&&(pt.style.width=`${dt}%`),et&&(et.textContent=`${dt}%`)}),at=Q.secure_url||Q.url;if(!at)throw new Error("Cloudinary upload succeeded but no image URL was returned.");s=at,l=Q.public_id||null,a=at,r=l,(st=window.showToast)==null||st.call(window,"Image uploaded to Cloudinary. Click Save Changes to confirm.","info"),v={msg:'Image uploaded to Cloudinary successfully! Preview updated — click "Save Changes" to confirm.',type:"success"},u()}catch(Q){console.error("Hero background upload failed:",Q),s=Y,v={msg:Q.message||"Hero background upload failed. Please verify Cloudinary configuration.",type:"error"},u()}finally{if(K)try{URL.revokeObjectURL(K)}catch{}const Q=o.querySelector("#hero-progress-box");Q&&(Q.style.display="none");const at=o.querySelector("#hero-file-input");at&&(at.value="")}}}function L(){var g,H,y;const w=o.querySelector("#gfb-modal-root");function M(S=null){if(!w)return;const T=!!S;let z=(S==null?void 0:S.image)||"",D=(S==null?void 0:S.imagePublicId)||null,N=!1;w.innerHTML=`
+    `,A(),k&&(M(),v)){const{msg:y,type:x}=v;v=null;const P=o.querySelector("#hero-status-box");P&&(P.style.display="flex",P.style.background=x==="error"?"rgba(239, 68, 68, 0.1)":"rgba(34, 197, 94, 0.1)",P.style.color=x==="error"?"#dc2626":"#16a34a",P.style.border=x==="error"?"1px solid rgba(239, 68, 68, 0.25)":"1px solid rgba(34, 197, 94, 0.25)",P.innerHTML=`<i data-lucide="${x==="error"?"alert-triangle":"check-circle-2"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${y}</span>`)}window.lucide&&window.lucide.createIcons()}function M(){const k=o.querySelector("#hero-file-input"),w=o.querySelector("#hero-dropzone");o.querySelector("#hero-progress-box"),o.querySelector("#hero-progress-fill"),o.querySelector("#hero-progress-percent"),o.querySelector("#hero-progress-label");const g=o.querySelector("#hero-status-box"),C=o.querySelector("#btn-remove-hero"),y=o.querySelector("#btn-submit-hero");function x(L,E="info"){g&&(g.style.display="flex",E==="error"?(g.style.background="rgba(239, 68, 68, 0.1)",g.style.color="#dc2626",g.style.border="1px solid rgba(239, 68, 68, 0.25)"):E==="success"?(g.style.background="rgba(34, 197, 94, 0.1)",g.style.color="#16a34a",g.style.border="1px solid rgba(34, 197, 94, 0.25)"):(g.style.background="var(--bg-surface-secondary)",g.style.color="var(--text-main)",g.style.border="1px solid var(--border-light)"),g.innerHTML=`
+        <i data-lucide="${E==="error"?"alert-triangle":E==="success"?"check-circle-2":"info"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+        <span>${L}</span>
+      `,window.lucide&&window.lucide.createIcons())}function P(){g&&(g.style.display="none",g.innerHTML="")}const q=w==null?void 0:w.querySelector("#btn-upload-hero-trigger");q&&(q.onclick=L=>{L.stopPropagation(),k==null||k.click()});const I=w==null?void 0:w.querySelector("#btn-change-hero");I&&(I.onclick=L=>{L.stopPropagation(),k==null||k.click()});const D=o.querySelector("#hero-enabled-toggle"),K=o.querySelector("#hero-bg-size"),u=o.querySelector("#hero-pos-x"),H=o.querySelector("#hero-pos-y"),T=o.querySelector("#hero-overlay-opacity");function $(){const L=o.querySelector("#hero-preview-img"),E=o.querySelector("#hero-preview-readability"),N=o.querySelector("#hero-pos-x-val"),G=o.querySelector("#hero-pos-y-val"),X=o.querySelector("#hero-overlay-opacity-val");N&&(N.textContent=`${n}%`),G&&(G.textContent=`${i}%`),X&&(X.textContent=`${Math.round(c*100)}%`),L&&(L.style.display=d?"block":"none",L.style.objectFit=h,L.style.objectPosition=`${n}% ${i}%`),E&&(E.style.background=`rgba(255, 248, 240, ${d?c:1})`)}D==null||D.addEventListener("change",L=>{d=!!L.target.checked,$()}),K==null||K.addEventListener("change",L=>{h=L.target.value==="contain"?"contain":"cover",$()}),u==null||u.addEventListener("input",L=>{n=Number(L.target.value)||0,$()}),H==null||H.addEventListener("input",L=>{i=Number(L.target.value)||0,$()}),T==null||T.addEventListener("input",L=>{c=Number(L.target.value)||0,$()});async function _(L){var E,N;if(L&&L.stopPropagation(),!!confirm("Reset the customer app home hero background to the default sunset beach?")){C&&(C.disabled=!0,C.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Resetting...'),y&&(y.disabled=!0),window.lucide&&window.lucide.createIcons();try{await S.removeHomeHero(),a=null,r=null,s=null,l=null,d=!0,n=50,i=50,h="cover",c=.35,(E=window.showToast)==null||E.call(window,"Hero background reset to default.","success"),m(),x("Home hero background reset to default successfully.","success")}catch(G){console.error("Failed to reset hero image:",G),x(G.message||"Failed to reset hero image. Please try again.","error"),(N=window.showToast)==null||N.call(window,G.message||"Failed to reset hero image.","error"),C&&(C.disabled=!1,C.innerHTML='<i data-lucide="rotate-ccw"></i> Reset to Default'),y&&(y.disabled=!1),window.lucide&&window.lucide.createIcons()}}}async function R(L){var G,X;L&&L.stopPropagation();const E=s||a||null,N=l||r||null;y&&(y.disabled=!0,y.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...'),C&&(C.disabled=!0),window.lucide&&window.lucide.createIcons();try{const U=await S.updateHomeHero({image_url:E,public_id:N,enabled:d,position_x:n,position_y:i,background_size:h,overlay_opacity:c});a=U.image_url??E,r=U.public_id??N,s=a,l=r,x("Customer app home hero background settings saved and active!","success"),(G=window.showToast)==null||G.call(window,"Hero background updated successfully.","success"),y&&(y.disabled=!1,y.innerHTML='<i data-lucide="check"></i> Saved'),C&&(C.disabled=!1),window.lucide&&window.lucide.createIcons(),setTimeout(()=>{y&&(y.innerHTML='<i data-lucide="save"></i> Save Changes',window.lucide&&window.lucide.createIcons())},2200)}catch(U){console.error("Failed to submit hero settings:",U),x(U.message||"Failed to save home hero background settings.","error"),(X=window.showToast)==null||X.call(window,U.message||"Failed to save hero background.","error"),y&&(y.disabled=!1,y.innerHTML='<i data-lucide="save"></i> Save Changes'),C&&(C.disabled=!1),window.lucide&&window.lucide.createIcons()}}C&&(C.onclick=_),y&&(y.onclick=R),w&&(w.onclick=()=>{!w.classList.contains("has-preview")&&k&&k.click()},w.ondragover=L=>{L.preventDefault(),L.stopPropagation(),w.classList.add("drag-over")},w.ondragleave=L=>{L.preventDefault(),L.stopPropagation(),w.classList.remove("drag-over")},w.ondrop=L=>{var E,N;L.preventDefault(),L.stopPropagation(),w.classList.remove("drag-over"),(N=(E=L.dataTransfer)==null?void 0:E.files)!=null&&N.length&&j(L.dataTransfer.files[0])}),k==null||k.addEventListener("change",L=>{var E;(E=L.target.files)!=null&&E.length&&j(L.target.files[0])});async function j(L){var dt;if(!L)return;const E=["image/jpeg","image/jpg","image/png","image/webp"],N=L.name?L.name.split(".").pop().toLowerCase():"",G=["jpg","jpeg","png","webp"],X=E.includes((L.type||"").toLowerCase()),U=G.includes(N);if(!X&&!U){x("Invalid file format. Please upload a JPG, JPEG, PNG, or WebP image.","error");return}const Z=5*1024*1024;if(L.size>Z){x(`File size exceeds 5 MB limit (${(L.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}P();const it=s;let st=null;try{st=URL.createObjectURL(L),s=st,m()}catch{}const et=o.querySelector("#hero-progress-box"),V=o.querySelector("#hero-progress-fill"),z=o.querySelector("#hero-progress-percent"),F=o.querySelector("#hero-progress-label");et&&(et.style.display="block"),V&&(V.style.width="5%"),z&&(z.textContent="5%"),F&&(F.textContent=`Uploading ${L.name} to Cloudinary...`);try{const Y=await S.uploadHeroImage(L,ot=>{const rt=o.querySelector("#hero-progress-fill"),J=o.querySelector("#hero-progress-percent");rt&&(rt.style.width=`${ot}%`),J&&(J.textContent=`${ot}%`)}),Q=Y.secure_url||Y.url;if(!Q)throw new Error("Cloudinary upload succeeded but no image URL was returned.");s=Q,l=Y.public_id||null,a=Q,r=l,(dt=window.showToast)==null||dt.call(window,"Image uploaded to Cloudinary. Click Save Changes to confirm.","info"),v={msg:'Image uploaded to Cloudinary successfully! Preview updated — click "Save Changes" to confirm.',type:"success"},m()}catch(Y){console.error("Hero background upload failed:",Y),s=it,v={msg:Y.message||"Hero background upload failed. Please verify Cloudinary configuration.",type:"error"},m()}finally{if(st)try{URL.revokeObjectURL(st)}catch{}const Y=o.querySelector("#hero-progress-box");Y&&(Y.style.display="none");const Q=o.querySelector("#hero-file-input");Q&&(Q.value="")}}}function A(){var g,C,y;const k=o.querySelector("#gfb-modal-root");function w(x=null){if(!k)return;const P=!!x;let q=(x==null?void 0:x.image)||"",I=(x==null?void 0:x.imagePublicId)||null,D=!1;k.innerHTML=`
         <div style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;">
           <div class="panel-card" style="width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;">
             <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-              <h3 style="margin: 0;">${T?"Edit Global Food Banner":"Add Global Food Banner"}</h3>
+              <h3 style="margin: 0;">${P?"Edit Global Food Banner":"Add Global Food Banner"}</h3>
               <button type="button" id="close-gfb-modal" class="btn btn-sm btn-secondary">✕</button>
             </div>
             <form id="gfb-form" style="display: grid; gap: 12px; margin-top: 12px;">
               <div>
                 <label class="form-label">Banner Image (Cloudinary Upload or URL) *</label>
                 <div style="display: flex; gap: 8px; align-items: center;">
-                  <input type="url" name="image" id="gfb-img-input" class="form-input" placeholder="https://..." value="${z}" style="flex: 1;" />
+                  <input type="url" name="image" id="gfb-img-input" class="form-input" placeholder="https://..." value="${q}" style="flex: 1;" />
                   <label class="btn btn-secondary" style="cursor: pointer; margin: 0; display: inline-flex; align-items: center; gap: 6px;">
                     <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload
                     <input type="file" id="gfb-file-input" accept="image/png,image/jpeg,image/webp" style="display: none;" />
@@ -9100,15 +9100,15 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <div>
                 <label class="form-label">Live Banner Preview</label>
                 <div id="gfb-preview-card" style="position: relative; height: 128px; border-radius: 12px; overflow: hidden; background: #0f172a; border: 1px solid #e2e8f0;">
-                  <img id="gfb-preview-img" src="${z}" alt="Banner Preview" style="width: 100%; height: 100%; object-fit: cover; display: ${z?"block":"none"};" />
+                  <img id="gfb-preview-img" src="${q}" alt="Banner Preview" style="width: 100%; height: 100%; object-fit: cover; display: ${q?"block":"none"};" />
                   <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,23,42,0.75) 0%, rgba(15,23,42,0.2) 100%); padding: 12px; display: flex; flex-direction: column; justify-content: space-between;">
-                    <span id="gfb-preview-offer" style="align-self: flex-start; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: ${S!=null&&S.offerText?"inline-block":"none"};">${(S==null?void 0:S.offerText)||""}</span>
+                    <span id="gfb-preview-offer" style="align-self: flex-start; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: ${x!=null&&x.offerText?"inline-block":"none"};">${(x==null?void 0:x.offerText)||""}</span>
                     <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;">
                       <div>
-                        <div id="gfb-preview-title" style="color: #fff; font-weight: 800; font-size: 15px;">${(S==null?void 0:S.title)||"Banner Title"}</div>
-                        <div id="gfb-preview-sub" style="color: #e2e8f0; font-size: 12px;">${(S==null?void 0:S.subtitle)||""}</div>
+                        <div id="gfb-preview-title" style="color: #fff; font-weight: 800; font-size: 15px;">${(x==null?void 0:x.title)||"Banner Title"}</div>
+                        <div id="gfb-preview-sub" style="color: #e2e8f0; font-size: 12px;">${(x==null?void 0:x.subtitle)||""}</div>
                       </div>
-                      <span id="gfb-preview-cta" style="background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px; display: ${S!=null&&S.ctaLabel?"inline-block":"none"};">${(S==null?void 0:S.ctaLabel)||""}</span>
+                      <span id="gfb-preview-cta" style="background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 5px 10px; border-radius: 8px; display: ${x!=null&&x.ctaLabel?"inline-block":"none"};">${(x==null?void 0:x.ctaLabel)||""}</span>
                     </div>
                   </div>
                 </div>
@@ -9116,39 +9116,63 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div>
                   <label class="form-label">Title</label>
-                  <input type="text" name="title" id="gfb-title-input" class="form-input" value="${(S==null?void 0:S.title)||""}" placeholder="Weekend Feast" />
+                  <input type="text" name="title" id="gfb-title-input" class="form-input" value="${(x==null?void 0:x.title)||""}" placeholder="Weekend Feast" />
                 </div>
                 <div>
                   <label class="form-label">Offer Badge</label>
-                  <input type="text" name="offerText" id="gfb-offer-input" class="form-input" value="${(S==null?void 0:S.offerText)||""}" placeholder="20% OFF" />
+                  <input type="text" name="offerText" id="gfb-offer-input" class="form-input" value="${(x==null?void 0:x.offerText)||""}" placeholder="20% OFF" />
                 </div>
               </div>
               <div>
                 <label class="form-label">Subtitle</label>
-                <input type="text" name="subtitle" id="gfb-sub-input" class="form-input" value="${(S==null?void 0:S.subtitle)||""}" placeholder="Explore dishes across all hotels" />
+                <input type="text" name="subtitle" id="gfb-sub-input" class="form-input" value="${(x==null?void 0:x.subtitle)||""}" placeholder="Explore dishes across all hotels" />
               </div>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
                 <div>
                   <label class="form-label">CTA Label</label>
-                  <input type="text" name="ctaLabel" id="gfb-cta-input" class="form-input" value="${(S==null?void 0:S.ctaLabel)||""}" placeholder="Order Now" />
+                  <input type="text" name="ctaLabel" id="gfb-cta-input" class="form-input" value="${(x==null?void 0:x.ctaLabel)||""}" placeholder="Order Now" />
                 </div>
                 <div>
                   <label class="form-label">Display Order</label>
-                  <input type="number" name="displayOrder" class="form-input" value="${(S==null?void 0:S.displayOrder)??0}" />
+                  <input type="number" name="displayOrder" class="form-input" value="${(x==null?void 0:x.displayOrder)??0}" />
                 </div>
               </div>
               <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                <input type="checkbox" name="isActive" ${(S==null?void 0:S.isActive)!==!1?"checked":""} />
+                <input type="checkbox" name="isActive" ${(x==null?void 0:x.isActive)!==!1?"checked":""} />
                 <span>Active (Published in Customer App)</span>
               </label>
+              <div style="padding: 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: grid; gap: 10px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+                  <input type="checkbox" name="discountEnabled" ${x!=null&&x.discountEnabled?"checked":""} />
+                  <span>Enable Real Food Percentage Discount</span>
+                </label>
+                <div style="display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px;">
+                  <div>
+                    <label class="form-label" style="font-size: 12px;">Discount (%)</label>
+                    <input type="number" name="discountPercentage" class="form-input" min="0" max="90" value="${(x==null?void 0:x.discountPercentage)??0}" />
+                  </div>
+                  <div>
+                    <label class="form-label" style="font-size: 12px;">Valid From</label>
+                    <input type="date" name="offerValidFrom" class="form-input" value="${x!=null&&x.offerValidFrom?String(x.offerValidFrom).slice(0,10):""}" />
+                  </div>
+                  <div>
+                    <label class="form-label" style="font-size: 12px;">Valid Until</label>
+                    <input type="date" name="offerValidUntil" class="form-input" value="${x!=null&&x.offerValidUntil?String(x.offerValidUntil).slice(0,10):""}" />
+                  </div>
+                </div>
+                <div>
+                  <label class="form-label" style="font-size: 12px;">Eligible Food IDs (Optional, comma-separated; leave blank for all items)</label>
+                  <input type="text" name="eligibleFoodIds" class="form-input" placeholder="e.g. FD-001, FD-002" value="${Array.isArray(x==null?void 0:x.eligibleFoodIds)?x.eligibleFoodIds.join(", "):""}" />
+                </div>
+              </div>
               <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
                 <button type="button" id="cancel-gfb-modal" class="btn btn-secondary">Cancel</button>
-                <button type="submit" id="gfb-submit-btn" class="btn btn-primary">${T?"Save Banner":"Publish Banner"}</button>
+                <button type="submit" id="gfb-submit-btn" class="btn btn-primary">${P?"Save Banner":"Publish Banner"}</button>
               </div>
             </form>
           </div>
         </div>
-      `,window.lucide&&window.lucide.createIcons();const U=()=>{w.innerHTML=""};w.querySelector("#close-gfb-modal").addEventListener("click",U),w.querySelector("#cancel-gfb-modal").addEventListener("click",U);const m=w.querySelector("#gfb-img-input"),C=w.querySelector("#gfb-preview-img"),P=w.querySelector("#gfb-title-input"),$=w.querySelector("#gfb-sub-input"),V=w.querySelector("#gfb-offer-input"),R=w.querySelector("#gfb-cta-input"),W=w.querySelector("#gfb-progress-box"),A=w.querySelector("#gfb-progress-fill"),B=w.querySelector("#gfb-progress-percent"),O=w.querySelector("#gfb-upload-status"),_=w.querySelector("#gfb-submit-btn"),q=()=>{const E=m.value.trim();C.src=E,C.style.display=E?"block":"none",w.querySelector("#gfb-preview-title").textContent=P.value.trim()||"Banner Title",w.querySelector("#gfb-preview-sub").textContent=$.value.trim();const F=w.querySelector("#gfb-preview-offer");F.textContent=V.value.trim(),F.style.display=V.value.trim()?"inline-block":"none";const Y=w.querySelector("#gfb-preview-cta");Y.textContent=R.value.trim(),Y.style.display=R.value.trim()?"inline-block":"none"};[m,P,$,V,R].forEach(E=>E.addEventListener("input",q)),w.querySelector("#gfb-file-input").addEventListener("change",async E=>{var K;const F=(K=E.target.files)==null?void 0:K[0];if(!F)return;if(!["image/jpeg","image/jpg","image/png","image/webp"].includes(F.type.toLowerCase())){O.style.color="#dc2626",O.textContent="Invalid file type. Please choose JPG, PNG, or WEBP.";return}if(F.size>5*1024*1024){O.style.color="#dc2626",O.textContent="Image must be 5 MB or smaller.";return}try{N=!0,_.disabled=!0,W.style.display="block",A.style.width="10%",B.textContent="10%",O.style.color="#64748b",O.textContent="Uploading to Cloudinary...";const J=await k.uploadBannerImage(F,null,Z=>{A.style.width=`${Z}%`,B.textContent=`${Z}%`});z=J.secure_url||J.url,D=J.public_id||null,m.value=z,q(),O.style.color="#16a34a",O.textContent="Image uploaded to Cloudinary!"}catch(J){O.style.color="#dc2626",O.textContent=J.message||"Upload failed."}finally{N=!1,_.disabled=!1,W.style.display="none"}}),w.querySelector("#gfb-form").addEventListener("submit",async E=>{var J,Z,X;if(E.preventDefault(),N)return;const F=new FormData(E.target),Y=String(F.get("image")||"").trim();if(!Y){(J=window.showToast)==null||J.call(window,"Banner image is required.","error");return}const K={title:String(F.get("title")||"").trim(),subtitle:String(F.get("subtitle")||"").trim(),offerText:String(F.get("offerText")||"").trim(),ctaLabel:String(F.get("ctaLabel")||"").trim(),displayOrder:Number(F.get("displayOrder"))||0,isActive:F.get("isActive")==="on",image:Y,imagePublicId:D};try{_.disabled=!0,_.textContent=T?"Saving...":"Publishing...",T?await k.updateGlobalFoodBanner(S.id,K):await k.createGlobalFoodBanner(K),U(),(Z=window.showToast)==null||Z.call(window,"Global food banner saved.","success"),p()}catch(G){(X=window.showToast)==null||X.call(window,G.message||"Failed to save global food banner.","error"),_.disabled=!1,_.textContent=T?"Save Banner":"Publish Banner"}})}(g=o.querySelector("#btn-retry-gfb"))==null||g.addEventListener("click",()=>p()),(H=o.querySelector("#btn-add-global-food-banner"))==null||H.addEventListener("click",()=>M()),o.querySelectorAll(".btn-edit-gfb").forEach(S=>{S.addEventListener("click",()=>{const T=b.find(z=>z.id===S.dataset.id);T&&M(T)})}),o.querySelectorAll(".btn-toggle-gfb").forEach(S=>{S.addEventListener("click",async()=>{var z;const T=b.find(D=>D.id===S.dataset.id);if(T)try{await k.updateGlobalFoodBanner(T.id,{isActive:T.isActive===!1}),p()}catch(D){(z=window.showToast)==null||z.call(window,D.message||"Failed to toggle banner","error")}})}),o.querySelectorAll(".btn-delete-gfb").forEach(S=>{S.addEventListener("click",async()=>{var T;if(confirm("Delete this global food banner?"))try{await k.deleteGlobalFoodBanner(S.dataset.id),p()}catch(z){(T=window.showToast)==null||T.call(window,z.message||"Failed to delete banner","error")}})}),(y=o.querySelector("#settings-form"))==null||y.addEventListener("submit",async S=>{S.preventDefault();const T={app_mode:o.querySelector("#setting-app-mode").value,payment_mode:o.querySelector("#setting-payment-mode").value,commission_rate:Number(o.querySelector("#setting-commission-rate").value),cancel_fee_pct:Number(o.querySelector("#setting-cancel-fee").value),support_email:o.querySelector("#setting-support-email").value,support_phone:o.querySelector("#setting-support-phone").value};try{await k.updateSettings(T),window.showToast("Platform configurations saved successfully.","success"),p()}catch(z){window.showToast(z.message,"error")}})}p()}async function rb(o){o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons();const K=()=>{k.innerHTML=""};k.querySelector("#close-gfb-modal").addEventListener("click",K),k.querySelector("#cancel-gfb-modal").addEventListener("click",K);const u=k.querySelector("#gfb-img-input"),H=k.querySelector("#gfb-preview-img"),T=k.querySelector("#gfb-title-input"),$=k.querySelector("#gfb-sub-input"),_=k.querySelector("#gfb-offer-input"),R=k.querySelector("#gfb-cta-input"),j=k.querySelector("#gfb-progress-box"),L=k.querySelector("#gfb-progress-fill"),E=k.querySelector("#gfb-progress-percent"),N=k.querySelector("#gfb-upload-status"),G=k.querySelector("#gfb-submit-btn"),X=()=>{const U=u.value.trim();H.src=U,H.style.display=U?"block":"none",k.querySelector("#gfb-preview-title").textContent=T.value.trim()||"Banner Title",k.querySelector("#gfb-preview-sub").textContent=$.value.trim();const Z=k.querySelector("#gfb-preview-offer");Z.textContent=_.value.trim(),Z.style.display=_.value.trim()?"inline-block":"none";const it=k.querySelector("#gfb-preview-cta");it.textContent=R.value.trim(),it.style.display=R.value.trim()?"inline-block":"none"};[u,T,$,_,R].forEach(U=>U.addEventListener("input",X)),k.querySelector("#gfb-file-input").addEventListener("change",async U=>{var st;const Z=(st=U.target.files)==null?void 0:st[0];if(!Z)return;if(!["image/jpeg","image/jpg","image/png","image/webp"].includes(Z.type.toLowerCase())){N.style.color="#dc2626",N.textContent="Invalid file type. Please choose JPG, PNG, or WEBP.";return}if(Z.size>5*1024*1024){N.style.color="#dc2626",N.textContent="Image must be 5 MB or smaller.";return}try{D=!0,G.disabled=!0,j.style.display="block",L.style.width="10%",E.textContent="10%",N.style.color="#64748b",N.textContent="Uploading to Cloudinary...";const et=await S.uploadBannerImage(Z,null,V=>{L.style.width=`${V}%`,E.textContent=`${V}%`});q=et.secure_url||et.url,I=et.public_id||null,u.value=q,X(),N.style.color="#16a34a",N.textContent="Image uploaded to Cloudinary!"}catch(et){N.style.color="#dc2626",N.textContent=et.message||"Upload failed."}finally{D=!1,G.disabled=!1,j.style.display="none"}}),k.querySelector("#gfb-form").addEventListener("submit",async U=>{var et,V,z;if(U.preventDefault(),D)return;const Z=new FormData(U.target),it=String(Z.get("image")||"").trim();if(!it){(et=window.showToast)==null||et.call(window,"Banner image is required.","error");return}const st={title:String(Z.get("title")||"").trim(),subtitle:String(Z.get("subtitle")||"").trim(),offerText:String(Z.get("offerText")||"").trim(),ctaLabel:String(Z.get("ctaLabel")||"").trim(),displayOrder:Number(Z.get("displayOrder"))||0,isActive:Z.get("isActive")==="on",discountEnabled:Z.get("discountEnabled")==="on",discountPercentage:Math.min(90,Math.max(0,Number(Z.get("discountPercentage"))||0)),offerValidFrom:String(Z.get("offerValidFrom")||"").trim()||null,offerValidUntil:String(Z.get("offerValidUntil")||"").trim()||null,eligibleFoodIds:String(Z.get("eligibleFoodIds")||"").split(",").map(F=>F.trim()).filter(Boolean),image:it,imagePublicId:I};try{G.disabled=!0,G.textContent=P?"Saving...":"Publishing...",P?await S.updateGlobalFoodBanner(x.id,st):await S.createGlobalFoodBanner(st),K(),(V=window.showToast)==null||V.call(window,"Global food banner saved.","success"),p()}catch(F){(z=window.showToast)==null||z.call(window,F.message||"Failed to save global food banner.","error"),G.disabled=!1,G.textContent=P?"Save Banner":"Publish Banner"}})}(g=o.querySelector("#btn-retry-gfb"))==null||g.addEventListener("click",()=>p()),(C=o.querySelector("#btn-add-global-food-banner"))==null||C.addEventListener("click",()=>w()),o.querySelectorAll(".btn-edit-gfb").forEach(x=>{x.addEventListener("click",()=>{const P=b.find(q=>q.id===x.dataset.id);P&&w(P)})}),o.querySelectorAll(".btn-toggle-gfb").forEach(x=>{x.addEventListener("click",async()=>{var q;const P=b.find(I=>I.id===x.dataset.id);if(P)try{await S.updateGlobalFoodBanner(P.id,{isActive:P.isActive===!1}),p()}catch(I){(q=window.showToast)==null||q.call(window,I.message||"Failed to toggle banner","error")}})}),o.querySelectorAll(".btn-delete-gfb").forEach(x=>{x.addEventListener("click",async()=>{var P;if(confirm("Delete this global food banner?"))try{await S.deleteGlobalFoodBanner(x.dataset.id),p()}catch(q){(P=window.showToast)==null||P.call(window,q.message||"Failed to delete banner","error")}})}),(y=o.querySelector("#settings-form"))==null||y.addEventListener("submit",async x=>{x.preventDefault();const P={app_mode:o.querySelector("#setting-app-mode").value,payment_mode:o.querySelector("#setting-payment-mode").value,commission_rate:Number(o.querySelector("#setting-commission-rate").value),cancel_fee_pct:Number(o.querySelector("#setting-cancel-fee").value),support_email:o.querySelector("#setting-support-email").value,support_phone:o.querySelector("#setting-support-phone").value};try{await S.updateSettings(P),window.showToast("Platform configurations saved successfully.","success"),p()}catch(q){window.showToast(q.message,"error")}})}p()}async function rb(o){o.innerHTML=`
     <div style="display: flex; flex-direction: column; gap: 1.75rem;">
       
       <!-- Top Action Bar -->
@@ -9246,7 +9270,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         </form>
       </div>
     </div>
-  `,window.lucide&&window.lucide.createIcons();const e=document.getElementById("admin-users-table-body"),a=document.getElementById("users-action-alert"),r=document.getElementById("audit-logs-container");async function s(){try{const[d,n]=await Promise.all([k.getAdminUsers(),k.getAuditLogs()]),i=d.users,h=n.logs;i.length===0?e.innerHTML='<tr><td colspan="7" style="text-align: center; padding: 2rem;">No administrator accounts found.</td></tr>':e.innerHTML=i.map(c=>{const v={super_admin:"background: #0B192C; color: #C5A880; font-weight: 700;",admin:"background: rgba(59, 130, 246, 0.15); color: #1D4ED8;",finance_admin:"background: rgba(16, 185, 129, 0.15); color: #065F46;",support_admin:"background: rgba(245, 158, 11, 0.15); color: #92400E;",hotel_admin:"background: rgba(139, 92, 246, 0.15); color: #5B21B6;"}[c.role]||"background: var(--bg-surface-secondary); color: var(--text-secondary);",b={active:'<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #065F46;">Active</span>',suspended:'<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #991B1B;">Suspended</span>',inactive:'<span class="badge" style="background: rgba(100, 116, 139, 0.15); color: #475569;">Inactive</span>',pending:'<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #92400E;">Pending</span>'}[c.status]||`<span class="badge">${c.status}</span>`,f=c.permissions?c.permissions.length:0;return`
+  `,window.lucide&&window.lucide.createIcons();const e=document.getElementById("admin-users-table-body"),a=document.getElementById("users-action-alert"),r=document.getElementById("audit-logs-container");async function s(){try{const[d,n]=await Promise.all([S.getAdminUsers(),S.getAuditLogs()]),i=d.users,h=n.logs;i.length===0?e.innerHTML='<tr><td colspan="7" style="text-align: center; padding: 2rem;">No administrator accounts found.</td></tr>':e.innerHTML=i.map(c=>{const v={super_admin:"background: #0B192C; color: #C5A880; font-weight: 700;",admin:"background: rgba(59, 130, 246, 0.15); color: #1D4ED8;",finance_admin:"background: rgba(16, 185, 129, 0.15); color: #065F46;",support_admin:"background: rgba(245, 158, 11, 0.15); color: #92400E;",hotel_admin:"background: rgba(139, 92, 246, 0.15); color: #5B21B6;"}[c.role]||"background: var(--bg-surface-secondary); color: var(--text-secondary);",b={active:'<span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #065F46;">Active</span>',suspended:'<span class="badge" style="background: rgba(239, 68, 68, 0.15); color: #991B1B;">Suspended</span>',inactive:'<span class="badge" style="background: rgba(100, 116, 139, 0.15); color: #475569;">Inactive</span>',pending:'<span class="badge" style="background: rgba(245, 158, 11, 0.15); color: #92400E;">Pending</span>'}[c.status]||`<span class="badge">${c.status}</span>`,f=c.permissions?c.permissions.length:0;return`
             <tr>
               <td>
                 <div style="display: flex; align-items: center; gap: 0.75rem;">
@@ -9312,7 +9336,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <span>${new Date(c.timestamp).toLocaleTimeString()}</span>
             </div>
           </div>
-        `).join(""),window.lucide&&window.lucide.createIcons()}catch(d){e.innerHTML=`<tr><td colspan="7" style="text-align: center; color: #DC2626; padding: 2rem;">${d.message||"Error loading administrators"}</td></tr>`}}window.openRoleModal=(d,n,i)=>{document.getElementById("modal-target-admin-id").value=d,document.getElementById("role-modal-target-info").textContent=`Modifying role permissions for ${n}`,document.getElementById("modal-select-role").value=i,document.getElementById("edit-role-modal").style.display="flex"};const l=()=>{document.getElementById("edit-role-modal").style.display="none"};document.getElementById("btn-close-role-modal").addEventListener("click",l),document.getElementById("btn-cancel-role-modal").addEventListener("click",l),document.getElementById("edit-role-form").addEventListener("submit",async d=>{d.preventDefault();const n=document.getElementById("modal-target-admin-id").value,i=document.getElementById("modal-select-role").value;try{await k.updateAdminUserRole(n,i),l(),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Admin role updated to ${i} successfully.`,s(),setTimeout(()=>{a.style.display="none"},3e3)}catch(h){alert(h.message||"Failed to update role")}}),window.toggleAdminStatus=async(d,n,i)=>{if(confirm(`Are you sure you want to ${n==="suspended"?"suspend":"activate"} administrator '${i}'?`))try{await k.updateAdminUserStatus(d,n),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Admin status updated to ${n}.`,s(),setTimeout(()=>{a.style.display="none"},3e3)}catch(c){alert(c.message||"Failed to change status")}},window.deleteAdmin=async(d,n)=>{if(confirm(`CAUTION: Permanently delete administrator '${n}'? This action cannot be undone.`))try{await k.deleteAdminUser(d),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Administrator '${n}' deleted successfully.`,s(),setTimeout(()=>{a.style.display="none"},3e3)}catch(i){alert(i.message||"Failed to delete administrator")}},s()}function nb(o){o.innerHTML=`
+        `).join(""),window.lucide&&window.lucide.createIcons()}catch(d){e.innerHTML=`<tr><td colspan="7" style="text-align: center; color: #DC2626; padding: 2rem;">${d.message||"Error loading administrators"}</td></tr>`}}window.openRoleModal=(d,n,i)=>{document.getElementById("modal-target-admin-id").value=d,document.getElementById("role-modal-target-info").textContent=`Modifying role permissions for ${n}`,document.getElementById("modal-select-role").value=i,document.getElementById("edit-role-modal").style.display="flex"};const l=()=>{document.getElementById("edit-role-modal").style.display="none"};document.getElementById("btn-close-role-modal").addEventListener("click",l),document.getElementById("btn-cancel-role-modal").addEventListener("click",l),document.getElementById("edit-role-form").addEventListener("submit",async d=>{d.preventDefault();const n=document.getElementById("modal-target-admin-id").value,i=document.getElementById("modal-select-role").value;try{await S.updateAdminUserRole(n,i),l(),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Admin role updated to ${i} successfully.`,s(),setTimeout(()=>{a.style.display="none"},3e3)}catch(h){alert(h.message||"Failed to update role")}}),window.toggleAdminStatus=async(d,n,i)=>{if(confirm(`Are you sure you want to ${n==="suspended"?"suspend":"activate"} administrator '${i}'?`))try{await S.updateAdminUserStatus(d,n),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Admin status updated to ${n}.`,s(),setTimeout(()=>{a.style.display="none"},3e3)}catch(c){alert(c.message||"Failed to change status")}},window.deleteAdmin=async(d,n)=>{if(confirm(`CAUTION: Permanently delete administrator '${n}'? This action cannot be undone.`))try{await S.deleteAdminUser(d),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Administrator '${n}' deleted successfully.`,s(),setTimeout(()=>{a.style.display="none"},3e3)}catch(i){alert(i.message||"Failed to delete administrator")}},s()}function nb(o){o.innerHTML=`
     <div style="display: flex; justify-content: center; padding: 2rem 0;">
       <div style="width: 100%; max-width: 740px; display: flex; flex-direction: column; gap: 1.5rem;">
         
@@ -9456,7 +9480,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
       </div>
     </div>
-  `,window.lucide&&window.lucide.createIcons();const e=document.getElementById("create-admin-form"),a=document.getElementById("create-admin-alert"),r=document.getElementById("btn-submit-create");e.addEventListener("submit",async s=>{s.preventDefault();const l=document.getElementById("admin-name").value.trim(),d=document.getElementById("admin-email").value.trim(),n=document.getElementById("admin-phone").value.trim(),i=document.getElementById("admin-password").value,h=document.getElementById("admin-role-select").value,c=document.getElementById("admin-status-select").value,v=Array.from(document.querySelectorAll('input[name="perm"]:checked')).map(b=>b.value);r.disabled=!0,r.innerHTML="<span>Creating...</span>",a.style.display="none";try{await k.adminCreate({name:l,email:d,phone:n,password:i,role:h,status:c,permissions:v}),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Administrator '${l}' created successfully! Redirecting...`,setTimeout(()=>{window.navigateTo?window.navigateTo("/admin/admins"):window.location.hash="#/admin/admins"},1200)}catch(b){a.style.display="block",a.style.background="rgba(239, 68, 68, 0.15)",a.style.color="#991B1B",a.style.border="1px solid #EF4444",a.textContent=b.message||"Failed to create administrator.",r.disabled=!1,r.innerHTML='<i data-lucide="shield-check" style="width: 16px; height: 16px;"></i><span>Provision Administrator</span>',window.lucide&&window.lucide.createIcons()}})}async function lb(o){o.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();const e=document.getElementById("create-admin-form"),a=document.getElementById("create-admin-alert"),r=document.getElementById("btn-submit-create");e.addEventListener("submit",async s=>{s.preventDefault();const l=document.getElementById("admin-name").value.trim(),d=document.getElementById("admin-email").value.trim(),n=document.getElementById("admin-phone").value.trim(),i=document.getElementById("admin-password").value,h=document.getElementById("admin-role-select").value,c=document.getElementById("admin-status-select").value,v=Array.from(document.querySelectorAll('input[name="perm"]:checked')).map(b=>b.value);r.disabled=!0,r.innerHTML="<span>Creating...</span>",a.style.display="none";try{await S.adminCreate({name:l,email:d,phone:n,password:i,role:h,status:c,permissions:v}),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent=`Administrator '${l}' created successfully! Redirecting...`,setTimeout(()=>{window.navigateTo?window.navigateTo("/admin/admins"):window.location.hash="#/admin/admins"},1200)}catch(b){a.style.display="block",a.style.background="rgba(239, 68, 68, 0.15)",a.style.color="#991B1B",a.style.border="1px solid #EF4444",a.textContent=b.message||"Failed to create administrator.",r.disabled=!1,r.innerHTML='<i data-lucide="shield-check" style="width: 16px; height: 16px;"></i><span>Provision Administrator</span>',window.lucide&&window.lucide.createIcons()}})}async function lb(o){o.innerHTML=`
     <div style="display: flex; justify-content: center; padding: 2rem 0;">
       <div style="width: 100%; max-width: 860px; display: flex; flex-direction: column; gap: 2rem;">
         
@@ -9579,17 +9603,17 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
       </div>
     </div>
-  `,window.lucide&&window.lucide.createIcons();try{const d=(await k.getAdminProfile()).user,n=d.name.split(" ").map(h=>h[0]).join("").toUpperCase().slice(0,2)||"AD";document.getElementById("profile-avatar-display").textContent=n,document.getElementById("profile-name-header").textContent=d.name,document.getElementById("profile-email-header").textContent=d.email,document.getElementById("profile-role-badge").textContent=d.role.replace("_"," ").toUpperCase(),document.getElementById("profile-status-badge").textContent=d.status.toUpperCase(),document.getElementById("profile-last-login").textContent=`Last Login: ${d.lastLoginAt?new Date(d.lastLoginAt).toLocaleString():"Just now"}`,document.getElementById("edit-profile-name").value=d.name,document.getElementById("edit-profile-email").value=d.email,document.getElementById("edit-profile-phone").value=d.phone||"";const i=document.getElementById("permissions-chips-container");d.permissions&&d.permissions.length>0?i.innerHTML=d.permissions.map(h=>`
+  `,window.lucide&&window.lucide.createIcons();try{const d=(await S.getAdminProfile()).user,n=d.name.split(" ").map(h=>h[0]).join("").toUpperCase().slice(0,2)||"AD";document.getElementById("profile-avatar-display").textContent=n,document.getElementById("profile-name-header").textContent=d.name,document.getElementById("profile-email-header").textContent=d.email,document.getElementById("profile-role-badge").textContent=d.role.replace("_"," ").toUpperCase(),document.getElementById("profile-status-badge").textContent=d.status.toUpperCase(),document.getElementById("profile-last-login").textContent=`Last Login: ${d.lastLoginAt?new Date(d.lastLoginAt).toLocaleString():"Just now"}`,document.getElementById("edit-profile-name").value=d.name,document.getElementById("edit-profile-email").value=d.email,document.getElementById("edit-profile-phone").value=d.phone||"";const i=document.getElementById("permissions-chips-container");d.permissions&&d.permissions.length>0?i.innerHTML=d.permissions.map(h=>`
         <span style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--bg-surface-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-sm); font-size: 0.75rem; font-family: monospace; color: var(--text-secondary);">
           <i data-lucide="check" style="width: 12px; height: 12px; color: #10B981;"></i>
           ${h}
         </span>
-      `).join(""):i.innerHTML='<span style="font-size: 0.8rem; color: var(--text-muted);">Full system access enabled.</span>',window.lucide&&window.lucide.createIcons()}catch(l){console.error("Failed to load profile:",l)}const e=document.getElementById("edit-profile-form"),a=document.getElementById("profile-info-alert");e.addEventListener("submit",async l=>{l.preventDefault();const d=document.getElementById("edit-profile-name").value.trim(),n=document.getElementById("edit-profile-phone").value.trim();try{await k.updateAdminProfile(d,n),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent="Profile updated successfully!",document.getElementById("profile-name-header").textContent=d;const i=document.getElementById("user-name-display");i&&(i.textContent=d),setTimeout(()=>{a.style.display="none"},3e3)}catch(i){a.style.display="block",a.style.background="rgba(239, 68, 68, 0.15)",a.style.color="#991B1B",a.style.border="1px solid #EF4444",a.textContent=i.message||"Failed to update profile."}});const r=document.getElementById("change-pwd-form"),s=document.getElementById("pwd-change-alert");r.addEventListener("submit",async l=>{l.preventDefault();const d=document.getElementById("current-pwd").value,n=document.getElementById("new-pwd").value,i=document.getElementById("confirm-pwd").value;if(n!==i){s.style.display="block",s.style.background="rgba(239, 68, 68, 0.15)",s.style.color="#991B1B",s.style.border="1px solid #EF4444",s.textContent="New passwords do not match.";return}try{await k.changeAdminPassword(d,n),s.style.display="block",s.style.background="rgba(16, 185, 129, 0.15)",s.style.color="#065F46",s.style.border="1px solid #10B981",s.textContent="Password changed successfully!",r.reset(),setTimeout(()=>{s.style.display="none"},3e3)}catch(h){s.style.display="block",s.style.background="rgba(239, 68, 68, 0.15)",s.style.color="#991B1B",s.style.border="1px solid #EF4444",s.textContent=h.message||"Failed to change password."}})}async function cb(o){let e=[],a=[],r="",s="all",l="all",d="all";async function n(){o.innerHTML=`
+      `).join(""):i.innerHTML='<span style="font-size: 0.8rem; color: var(--text-muted);">Full system access enabled.</span>',window.lucide&&window.lucide.createIcons()}catch(l){console.error("Failed to load profile:",l)}const e=document.getElementById("edit-profile-form"),a=document.getElementById("profile-info-alert");e.addEventListener("submit",async l=>{l.preventDefault();const d=document.getElementById("edit-profile-name").value.trim(),n=document.getElementById("edit-profile-phone").value.trim();try{await S.updateAdminProfile(d,n),a.style.display="block",a.style.background="rgba(16, 185, 129, 0.15)",a.style.color="#065F46",a.style.border="1px solid #10B981",a.textContent="Profile updated successfully!",document.getElementById("profile-name-header").textContent=d;const i=document.getElementById("user-name-display");i&&(i.textContent=d),setTimeout(()=>{a.style.display="none"},3e3)}catch(i){a.style.display="block",a.style.background="rgba(239, 68, 68, 0.15)",a.style.color="#991B1B",a.style.border="1px solid #EF4444",a.textContent=i.message||"Failed to update profile."}});const r=document.getElementById("change-pwd-form"),s=document.getElementById("pwd-change-alert");r.addEventListener("submit",async l=>{l.preventDefault();const d=document.getElementById("current-pwd").value,n=document.getElementById("new-pwd").value,i=document.getElementById("confirm-pwd").value;if(n!==i){s.style.display="block",s.style.background="rgba(239, 68, 68, 0.15)",s.style.color="#991B1B",s.style.border="1px solid #EF4444",s.textContent="New passwords do not match.";return}try{await S.changeAdminPassword(d,n),s.style.display="block",s.style.background="rgba(16, 185, 129, 0.15)",s.style.color="#065F46",s.style.border="1px solid #10B981",s.textContent="Password changed successfully!",r.reset(),setTimeout(()=>{s.style.display="none"},3e3)}catch(h){s.style.display="block",s.style.background="rgba(239, 68, 68, 0.15)",s.style.color="#991B1B",s.style.border="1px solid #EF4444",s.textContent=h.message||"Failed to change password."}})}async function cb(o){let e=[],a=[],r="",s="all",l="all",d="all";async function n(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading platform-wide pickup transfers...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{const[c,v]=await Promise.all([k.getPickups(),k.getAdminHotels()]);e=c.pickups||[],a=v.hotels||[],i()}catch(c){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error loading pickups: ${c.message}</div>`}}function i(){const c=e.filter(p=>{var g,H,y,S;const u=p.pickup||{},x=((g=p.booking_code)==null?void 0:g.toLowerCase().includes(r.toLowerCase()))||((H=p.customer_name)==null?void 0:H.toLowerCase().includes(r.toLowerCase()))||((y=p.hotel_name)==null?void 0:y.toLowerCase().includes(r.toLowerCase()))||((S=u.location_name)==null?void 0:S.toLowerCase().includes(r.toLowerCase())),L=s==="all"||u.status===s,w=l==="all"||p.hotel_id===l,M=d==="all"||u.type===d;return x&&L&&w&&M}),v=e.reduce((p,u)=>{var x;return p+(((x=u.pickup)==null?void 0:x.pickup_charge)||0)},0),b=e.filter(p=>{var u;return["confirmed","assigned","driver_on_way"].includes((u=p.pickup)==null?void 0:u.status)}).length,f=e.filter(p=>{var u;return((u=p.pickup)==null?void 0:u.status)==="completed"}).length;o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{const[c,v]=await Promise.all([S.getPickups(),S.getAdminHotels()]);e=c.pickups||[],a=v.hotels||[],i()}catch(c){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error loading pickups: ${c.message}</div>`}}function i(){const c=e.filter(p=>{var g,C,y,x;const m=p.pickup||{},M=((g=p.booking_code)==null?void 0:g.toLowerCase().includes(r.toLowerCase()))||((C=p.customer_name)==null?void 0:C.toLowerCase().includes(r.toLowerCase()))||((y=p.hotel_name)==null?void 0:y.toLowerCase().includes(r.toLowerCase()))||((x=m.location_name)==null?void 0:x.toLowerCase().includes(r.toLowerCase())),A=s==="all"||m.status===s,k=l==="all"||p.hotel_id===l,w=d==="all"||m.type===d;return M&&A&&k&&w}),v=e.reduce((p,m)=>{var M;return p+(((M=m.pickup)==null?void 0:M.pickup_charge)||0)},0),b=e.filter(p=>{var m;return["confirmed","assigned","driver_on_way"].includes((m=p.pickup)==null?void 0:m.status)}).length,f=e.filter(p=>{var m;return((m=p.pickup)==null?void 0:m.status)==="completed"}).length;o.innerHTML=`
       <!-- TOP METRIC CARDS -->
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
         <div class="panel-card" style="padding: 16px;">
@@ -9668,7 +9692,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <tbody>
               ${c.length===0?`
                 <tr><td colspan="8" style="text-align: center; padding: 36px; color: var(--text-muted);">No transfer activity found matching criteria.</td></tr>
-              `:c.map(p=>{const u=p.pickup||{},x=u.driver||{};return`
+              `:c.map(p=>{const m=p.pickup||{},M=m.driver||{};return`
                   <tr>
                     <td>
                       <span style="font-family: monospace; font-weight: 700; color: var(--color-primary);">${p.booking_code}</span>
@@ -9683,32 +9707,32 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                     </td>
                     <td>
                       <div style="font-weight: 700; color: var(--color-primary-dark); text-transform: capitalize;">
-                        ${u.type==="airport"?"✈️ Airport":u.type==="railway"?"🚆 Railway":u.type==="bus"?"🚌 Bus":"📍 Custom"}
+                        ${m.type==="airport"?"✈️ Airport":m.type==="railway"?"🚆 Railway":m.type==="bus"?"🚌 Bus":"📍 Custom"}
                       </div>
                       <div style="font-size: 0.75rem; color: var(--text-muted); max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                        ${u.location_name||"Designated Point"}
+                        ${m.location_name||"Designated Point"}
                       </div>
-                      ${u.flight_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Flight: ${u.flight_number}</div>`:""}
-                      ${u.train_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Train: ${u.train_number}</div>`:""}
+                      ${m.flight_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Flight: ${m.flight_number}</div>`:""}
+                      ${m.train_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Train: ${m.train_number}</div>`:""}
                     </td>
                     <td>
-                      <div style="font-weight: 600;">${u.pickup_time||"10:30 AM"}</div>
-                      <div style="font-size: 0.72rem; color: var(--text-muted);">${u.pickup_date||p.check_in_date}</div>
+                      <div style="font-weight: 600;">${m.pickup_time||"10:30 AM"}</div>
+                      <div style="font-size: 0.72rem; color: var(--text-muted);">${m.pickup_date||p.check_in_date}</div>
                     </td>
                     <td>
-                      <div style="font-weight: 700; color: #2E7D32;">${u.pickup_charge===0||u.pickup_service==="FREE"||u.service==="FREE"?"FREE (₹0)":`₹${(u.pickup_charge||0).toLocaleString("en-IN")}`}</div>
-                      <div style="font-size: 0.72rem; color: var(--text-muted);">${u.location_name||"Station Transfer"}</div>
+                      <div style="font-weight: 700; color: #2E7D32;">${m.pickup_charge===0||m.pickup_service==="FREE"||m.service==="FREE"?"FREE (₹0)":`₹${(m.pickup_charge||0).toLocaleString("en-IN")}`}</div>
+                      <div style="font-size: 0.72rem; color: var(--text-muted);">${m.location_name||"Station Transfer"}</div>
                     </td>
                     <td>
-                      ${x.name?`
-                        <div style="font-weight: 700; font-size: 0.8rem; color: var(--text-dark);">👤 ${x.name}</div>
-                        <div style="font-size: 0.7rem; color: var(--text-muted);">${x.phone?"📞 "+x.phone:""} ${x.vehicle_number?`(${x.vehicle_number})`:""}</div>
+                      ${M.name?`
+                        <div style="font-weight: 700; font-size: 0.8rem; color: var(--text-dark);">👤 ${M.name}</div>
+                        <div style="font-size: 0.7rem; color: var(--text-muted);">${M.phone?"📞 "+M.phone:""} ${M.vehicle_number?`(${M.vehicle_number})`:""}</div>
                       `:`
                         <span style="font-size: 0.72rem; color: var(--text-muted); font-style: italic;">Unassigned</span>
                       `}
                     </td>
                     <td>
-                      <span class="status-pill ${u.status||"confirmed"}">${(u.status||"confirmed").replace("_"," ")}</span>
+                      <span class="status-pill ${m.status||"confirmed"}">${(m.status||"confirmed").replace("_"," ")}</span>
                     </td>
                   </tr>
                 `}).join("")}
@@ -9721,7 +9745,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
       <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading hotel dashboard...</p>
     </div>
-  `,window.lucide&&window.lucide.createIcons();try{const[e,a,r]=await Promise.all([k.getHotelAdminDashboard().catch(()=>({})),k.getHotelAdminBookings().catch(()=>k.getOwnerBookings().catch(()=>({}))),k.getHotelAdminHotel().catch(()=>k.getOwnerHotels().catch(()=>({})))]),s=(e==null?void 0:e.kpis)||(e==null?void 0:e.data)||{total_rooms:0,available_rooms:0,occupied_rooms:0,upcoming_checkins_count:0,todays_arrivals:0,todays_departures:0,hotel_revenue:0},l=(a==null?void 0:a.bookings)||[],d=(e==null?void 0:e.hotel)||(r==null?void 0:r.hotel)||(r!=null&&r.hotels?r.hotels[0]:null)||{},n=new Date().toISOString().slice(0,10),i=l.filter(b=>b.check_in_date===n&&b.booking_status==="confirmed"),h=l.filter(b=>b.check_out_date===n&&b.booking_status==="checked_in"),c=l.reduce((b,f)=>b+(f.total_amount||0),0),v=l.reduce((b,f)=>b+(f.owner_payout||Math.round(f.total_amount*.85)),0);o.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();try{const[e,a,r]=await Promise.all([S.getHotelAdminDashboard().catch(()=>({})),S.getHotelAdminBookings().catch(()=>S.getOwnerBookings().catch(()=>({}))),S.getHotelAdminHotel().catch(()=>S.getOwnerHotels().catch(()=>({})))]),s=(e==null?void 0:e.kpis)||(e==null?void 0:e.data)||{total_rooms:0,available_rooms:0,occupied_rooms:0,upcoming_checkins_count:0,todays_arrivals:0,todays_departures:0,hotel_revenue:0},l=(a==null?void 0:a.bookings)||[],d=(e==null?void 0:e.hotel)||(r==null?void 0:r.hotel)||(r!=null&&r.hotels?r.hotels[0]:null)||{},n=new Date().toISOString().slice(0,10),i=l.filter(b=>b.check_in_date===n&&b.booking_status==="confirmed"),h=l.filter(b=>b.check_out_date===n&&b.booking_status==="checked_in"),c=l.reduce((b,f)=>b+(f.total_amount||0),0),v=l.reduce((b,f)=>b+(f.owner_payout||Math.round(f.total_amount*.85)),0);o.innerHTML=`
       <!-- Top Metrics Overview -->
       <div class="metrics-grid">
         <div class="metric-card">
@@ -9863,12 +9887,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
       <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading hotel details...</p>
     </div>
-  `,window.lucide&&window.lucide.createIcons();try{let y=function(m,C="info"){g&&(g.className=`upload-status-msg ${C}`,g.innerHTML=`
-        <i data-lucide="${C==="error"?"alert-triangle":C==="success"?"check-circle-2":"info"}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
-        <span>${m}</span>
-      `,g.style.display="flex",window.lucide&&window.lucide.createIcons())},S=function(){g&&(g.style.display="none",g.innerHTML="")},T=function(m){c=m,u.className="upload-dropzone has-preview",u.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();try{let y=function(u,H="info"){g&&(g.className=`upload-status-msg ${H}`,g.innerHTML=`
+        <i data-lucide="${H==="error"?"alert-triangle":H==="success"?"check-circle-2":"info"}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+        <span>${u}</span>
+      `,g.style.display="flex",window.lucide&&window.lucide.createIcons())},x=function(){g&&(g.style.display="none",g.innerHTML="")},P=function(u){c=u,m.className="upload-dropzone has-preview",m.innerHTML=`
         <div class="upload-preview-wrapper" id="upload-preview-container" style="max-height: 240px;">
-          <img src="${m}" alt="Property Cover" class="upload-preview-img" id="hotel-cover-preview-img" style="height: 240px; object-fit: cover;">
+          <img src="${u}" alt="Property Cover" class="upload-preview-img" id="hotel-cover-preview-img" style="height: 240px; object-fit: cover;">
           <div class="upload-preview-badge">
             <i data-lucide="check" style="width: 12px; height: 12px;"></i> Ready
           </div>
@@ -9881,7 +9905,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </button>
           </div>
         </div>
-      `,window.lucide&&window.lucide.createIcons(),U()},z=function(){c="",u.className="upload-dropzone",u.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),K()},q=function(){c="",m.className="upload-dropzone",m.innerHTML=`
         <div class="upload-dropzone-content" id="upload-empty-content">
           <div class="upload-dropzone-icon">
             <i data-lucide="cloud-upload" style="width: 26px; height: 26px;"></i>
@@ -9892,14 +9916,14 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload Photo
           </button>
         </div>
-      `,window.lucide&&window.lucide.createIcons(),N()},N=function(){const m=u.querySelector("#btn-upload-cover-trigger");m&&(m.onclick=C=>{C.stopPropagation(),p&&p.click()}),u.onclick=()=>{!u.classList.contains("has-preview")&&p&&p.click()},u.ondragover=C=>{C.preventDefault(),u.classList.add("drag-over")},u.ondragleave=()=>{u.classList.remove("drag-over")},u.ondrop=C=>{C.preventDefault(),u.classList.remove("drag-over"),C.dataTransfer&&C.dataTransfer.files&&C.dataTransfer.files.length>0&&D(C.dataTransfer.files[0])}},U=function(){const m=u.querySelector("#btn-change-cover"),C=u.querySelector("#btn-remove-cover");m&&(m.onclick=P=>{P.stopPropagation(),p&&p.click()}),C&&(C.onclick=P=>{P.stopPropagation(),z(),y('Cover photo removed. Click "Save Property Changes" to apply.',"info")})};var e=y,a=S,r=T,s=z,l=N,d=U;const i=(await k.getOwnerHotels()).hotels;if(!i||i.length===0){o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),D()},D=function(){const u=m.querySelector("#btn-upload-cover-trigger");u&&(u.onclick=H=>{H.stopPropagation(),p&&p.click()}),m.onclick=()=>{!m.classList.contains("has-preview")&&p&&p.click()},m.ondragover=H=>{H.preventDefault(),m.classList.add("drag-over")},m.ondragleave=()=>{m.classList.remove("drag-over")},m.ondrop=H=>{H.preventDefault(),m.classList.remove("drag-over"),H.dataTransfer&&H.dataTransfer.files&&H.dataTransfer.files.length>0&&I(H.dataTransfer.files[0])}},K=function(){const u=m.querySelector("#btn-change-cover"),H=m.querySelector("#btn-remove-cover");u&&(u.onclick=T=>{T.stopPropagation(),p&&p.click()}),H&&(H.onclick=T=>{T.stopPropagation(),q(),y('Cover photo removed. Click "Save Property Changes" to apply.',"info")})};var e=y,a=x,r=P,s=q,l=D,d=K;const i=(await S.getOwnerHotels()).hotels;if(!i||i.length===0){o.innerHTML=`
         <div class="panel-card" style="text-align: center; padding: 40px;">
           <i data-lucide="building" style="width: 48px; height: 48px; color: var(--text-muted); margin-bottom: 12px;"></i>
           <h3 style="font-size: 1.1rem; color: var(--text-main);">No Hotel Registered Yet</h3>
           <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 16px;">Complete our multi-step onboarding wizard to register your property for admin review.</p>
           <a href="#/owner/onboard" class="btn btn-primary">Start Hotel Onboarding Wizard</a>
         </div>
-      `,window.lucide&&window.lucide.createIcons();return}const h=i[0];let c=h.cover_image||"",v=!1,b=!1,f=null;try{const m=await k.get("/hotel-admin/banners");if(m&&Array.isArray(m.banners)){const C=m.banners.filter(P=>P.is_active!==!1&&(P.image_url||P.cover_image)).sort((P,$)=>{const V=(Number(P.sort_order)||0)-(Number($.sort_order)||0);return V!==0?V:new Date(P.created_at||0)-new Date($.created_at||0)});if(C.length>0){b=!0,f=C[0];const P=f.image_url||f.cover_image;P&&(c=P)}}}catch{}o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons();return}const h=i[0];let c=h.cover_image||"",v=!1,b=!1,f=null;try{const u=await S.get("/hotel-admin/banners");if(u&&Array.isArray(u.banners)){const H=u.banners.filter(T=>T.is_active!==!1&&(T.image_url||T.cover_image)).sort((T,$)=>{const _=(Number(T.sort_order)||0)-(Number($.sort_order)||0);return _!==0?_:new Date(T.created_at||0)-new Date($.created_at||0)});if(H.length>0){b=!0,f=H[0];const T=f.image_url||f.cover_image;T&&(c=T)}}}catch{}o.innerHTML=`
       <div style="max-width: 820px;">
         <div class="panel-card">
           <div class="card-header">
@@ -10022,10 +10046,10 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <div style="margin-top: 18px;">
               <label class="form-label">Active Hotel Amenities</label>
               <div style="display: flex; flex-wrap: wrap; gap: 8px;">
-                ${["Free Wi-Fi","Swimming Pool","Spa & Wellness","Fine Dining Restaurant","24/7 Room Service","Valet Parking","Airport Shuttle","Gym & Fitness"].map(m=>`
+                ${["Free Wi-Fi","Swimming Pool","Spa & Wellness","Fine Dining Restaurant","24/7 Room Service","Valet Parking","Airport Shuttle","Gym & Fitness"].map(u=>`
                   <label style="display: inline-flex; align-items: center; gap: 6px; background: var(--bg-surface-secondary); padding: 5px 10px; border-radius: var(--radius-sm); border: 1px solid var(--border-light); font-size: 0.78rem; cursor: pointer;">
-                    <input type="checkbox" class="amenity-checkbox" value="${m}" ${h.amenities&&h.amenities.includes(m)?"checked":""}>
-                    <span>${m}</span>
+                    <input type="checkbox" class="amenity-checkbox" value="${u}" ${h.amenities&&h.amenities.includes(u)?"checked":""}>
+                    <span>${u}</span>
                   </label>
                 `).join("")}
               </div>
@@ -10033,7 +10057,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const p=o.querySelector("#hotel-cover-file-input"),u=o.querySelector("#hotel-cover-dropzone"),x=o.querySelector("#hotel-cover-progress-box"),L=o.querySelector("#hotel-cover-progress-fill"),w=o.querySelector("#hotel-cover-progress-percent"),M=o.querySelector("#hotel-cover-progress-label"),g=o.querySelector("#hotel-cover-status-box"),H=o.querySelector("#btn-save-hotel");async function D(m){if(!m)return;const C=["image/jpeg","image/jpg","image/png","image/webp"],P=m.name?m.name.split(".").pop().toLowerCase():"",$=["jpg","jpeg","png","webp"],V=C.includes((m.type||"").toLowerCase()),R=$.includes(P);if(!V&&!R){y("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const W=5*1024*1024;if(m.size>W){y(`File size exceeds 5 MB limit (${(m.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}S(),v=!0,H&&(H.disabled=!0),x.style.display="flex",L.style.width="0%",w.textContent="0%",M.textContent=`Uploading ${m.name}...`;try{const A=await k.uploadCoverImage(m,h.id,B=>{L.style.width=`${B}%`,w.textContent=`${B}%`});c=A.secure_url||A.url,T(c),y('Cover photo uploaded to Cloudinary! Click "Save Property Changes" to persist.',"success")}catch(A){console.error("Hotel cover upload failed:",A),y(A.message||"Cover photo upload failed. Please verify network or Cloudinary configuration.","error")}finally{v=!1,x.style.display="none",H&&(H.disabled=!1),p&&(p.value="")}}p&&(p.onchange=m=>{m.target.files&&m.target.files.length>0&&D(m.target.files[0])}),c?U():N(),H==null||H.addEventListener("click",async()=>{var $;if(v){($=window.showToast)==null||$.call(window,"Please wait until image upload completes before saving.","error");return}const m=Array.from(o.querySelectorAll(".amenity-checkbox:checked")).map(V=>V.value),C={name:o.querySelector("#edit-hotel-name").value,hotel_type:o.querySelector("#edit-hotel-type").value,city:o.querySelector("#edit-hotel-city").value,state:o.querySelector("#edit-hotel-state").value,address:o.querySelector("#edit-hotel-address").value,description:o.querySelector("#edit-hotel-desc").value,cover_image:c,amenities:m},P=H.innerHTML;H.disabled=!0,H.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...',window.lucide&&window.lucide.createIcons();try{await k.updateHotel(h.id,C),h.cover_image=c,h.name=C.name,y("Property details and cover photo saved successfully.","success"),window.showToast&&window.showToast("Hotel details and cover photo saved successfully.","success")}catch(V){console.error("Save hotel failed:",V),y(V.message||"Failed to save property changes. You can retry saving without re-uploading.","error"),window.showToast&&window.showToast(V.message||"Failed to save hotel details.","error")}finally{H.disabled=!1,H.innerHTML=P,window.lucide&&window.lucide.createIcons()}})}catch(n){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${n.message}</div>`}}async function vb(o){let e=null,a=[];o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const p=o.querySelector("#hotel-cover-file-input"),m=o.querySelector("#hotel-cover-dropzone"),M=o.querySelector("#hotel-cover-progress-box"),A=o.querySelector("#hotel-cover-progress-fill"),k=o.querySelector("#hotel-cover-progress-percent"),w=o.querySelector("#hotel-cover-progress-label"),g=o.querySelector("#hotel-cover-status-box"),C=o.querySelector("#btn-save-hotel");async function I(u){if(!u)return;const H=["image/jpeg","image/jpg","image/png","image/webp"],T=u.name?u.name.split(".").pop().toLowerCase():"",$=["jpg","jpeg","png","webp"],_=H.includes((u.type||"").toLowerCase()),R=$.includes(T);if(!_&&!R){y("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const j=5*1024*1024;if(u.size>j){y(`File size exceeds 5 MB limit (${(u.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}x(),v=!0,C&&(C.disabled=!0),M.style.display="flex",A.style.width="0%",k.textContent="0%",w.textContent=`Uploading ${u.name}...`;try{const L=await S.uploadCoverImage(u,h.id,E=>{A.style.width=`${E}%`,k.textContent=`${E}%`});c=L.secure_url||L.url,P(c),y('Cover photo uploaded to Cloudinary! Click "Save Property Changes" to persist.',"success")}catch(L){console.error("Hotel cover upload failed:",L),y(L.message||"Cover photo upload failed. Please verify network or Cloudinary configuration.","error")}finally{v=!1,M.style.display="none",C&&(C.disabled=!1),p&&(p.value="")}}p&&(p.onchange=u=>{u.target.files&&u.target.files.length>0&&I(u.target.files[0])}),c?K():D(),C==null||C.addEventListener("click",async()=>{var $;if(v){($=window.showToast)==null||$.call(window,"Please wait until image upload completes before saving.","error");return}const u=Array.from(o.querySelectorAll(".amenity-checkbox:checked")).map(_=>_.value),H={name:o.querySelector("#edit-hotel-name").value,hotel_type:o.querySelector("#edit-hotel-type").value,city:o.querySelector("#edit-hotel-city").value,state:o.querySelector("#edit-hotel-state").value,address:o.querySelector("#edit-hotel-address").value,description:o.querySelector("#edit-hotel-desc").value,cover_image:c,amenities:u},T=C.innerHTML;C.disabled=!0,C.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...',window.lucide&&window.lucide.createIcons();try{await S.updateHotel(h.id,H),h.cover_image=c,h.name=H.name,y("Property details and cover photo saved successfully.","success"),window.showToast&&window.showToast("Hotel details and cover photo saved successfully.","success")}catch(_){console.error("Save hotel failed:",_),y(_.message||"Failed to save property changes. You can retry saving without re-uploading.","error"),window.showToast&&window.showToast(_.message||"Failed to save hotel details.","error")}finally{C.disabled=!1,C.innerHTML=T,window.lucide&&window.lucide.createIcons()}})}catch(n){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${n.message}</div>`}}async function vb(o){let e=null,a=[];o.innerHTML=`
     <div class="card fade-in">
       <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
@@ -10064,7 +10088,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
     <!-- Modal container root -->
     <div id="banner-modal-root"></div>
-  `,window.lucide&&window.lucide.createIcons();const r=o.querySelector("#banners-grid"),s=o.querySelector("#banners-loading"),l=o.querySelector("#banners-error"),d=o.querySelector("#banners-subtitle"),n=o.querySelector("#btn-add-banner"),i=o.querySelector("#banner-modal-root");try{const v=await k.getOwnerHotels();v&&v.hotels&&v.hotels.length>0&&(e=v.hotels[0],d.textContent=`Manage promotional slider images for ${e.name}.`)}catch(v){console.warn("Could not fetch hotel details:",v.message)}async function h(){var v;try{s.style.display="block",r.style.display="none",l.style.display="none";const b=await k.get("/hotel-admin/banners");if(s.style.display="none",!b.success){l.textContent=b.message||"Failed to load banners.",l.style.display="block";return}if(a=b.banners||[],r.innerHTML="",a.length===0)r.style.display="block",r.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();const r=o.querySelector("#banners-grid"),s=o.querySelector("#banners-loading"),l=o.querySelector("#banners-error"),d=o.querySelector("#banners-subtitle"),n=o.querySelector("#btn-add-banner"),i=o.querySelector("#banner-modal-root");try{const v=await S.getOwnerHotels();v&&v.hotels&&v.hotels.length>0&&(e=v.hotels[0],d.textContent=`Manage promotional slider images for ${e.name}.`)}catch(v){console.warn("Could not fetch hotel details:",v.message)}async function h(){var v;try{s.style.display="block",r.style.display="none",l.style.display="none";const b=await S.get("/hotel-admin/banners");if(s.style.display="none",!b.success){l.textContent=b.message||"Failed to load banners.",l.style.display="block";return}if(a=b.banners||[],r.innerHTML="",a.length===0)r.style.display="block",r.innerHTML=`
           <div style="text-align: center; padding: 40px; color: #64748b; grid-column: 1 / -1; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1;">
             <i data-lucide="image" style="width: 48px; height: 48px; margin-bottom: 16px; opacity: 0.5;"></i>
             <p style="font-weight: 500; font-size: 16px; margin-bottom: 8px;">No Banners Found</p>
@@ -10073,44 +10097,44 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <i data-lucide="plus" style="width: 14px; height: 14px;"></i> Add Banner Now
             </button>
           </div>
-        `,window.lucide&&window.lucide.createIcons(),(v=r.querySelector("#btn-empty-add-banner"))==null||v.addEventListener("click",()=>c());else{r.style.display="grid";const f=a.filter(u=>u.is_active!==!1&&(u.image_url||u.cover_image)).slice().sort((u,x)=>{const L=(Number(u.sort_order)||0)-(Number(x.sort_order)||0);return L!==0?L:new Date(u.created_at||0)-new Date(x.created_at||0)}),p=f.length>0?f[0].id:null;a.forEach(u=>{const x=u.id===p,L=document.createElement("div");L.className="card",L.style.overflow="hidden",x&&(L.style.border="2px solid #800020",L.style.boxShadow="0 4px 14px rgba(128, 0, 32, 0.15)"),L.innerHTML=`
+        `,window.lucide&&window.lucide.createIcons(),(v=r.querySelector("#btn-empty-add-banner"))==null||v.addEventListener("click",()=>c());else{r.style.display="grid";const f=a.filter(m=>m.is_active!==!1&&(m.image_url||m.cover_image)).slice().sort((m,M)=>{const A=(Number(m.sort_order)||0)-(Number(M.sort_order)||0);return A!==0?A:new Date(m.created_at||0)-new Date(M.created_at||0)}),p=f.length>0?f[0].id:null;a.forEach(m=>{const M=m.id===p,A=document.createElement("div");A.className="card",A.style.overflow="hidden",M&&(A.style.border="2px solid #800020",A.style.boxShadow="0 4px 14px rgba(128, 0, 32, 0.15)"),A.innerHTML=`
             <div style="height: 160px; background: #e2e8f0; position: relative;">
-              <img src="${u.image_url}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://via.placeholder.com/400x200?text=Invalid+Image'" />
-              ${u.is_active?"":'<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; letter-spacing: 0.05em;">INACTIVE</div>'}
-              ${x?`
+              <img src="${m.image_url}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='https://via.placeholder.com/400x200?text=Invalid+Image'" />
+              ${m.is_active?"":'<div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; letter-spacing: 0.05em;">INACTIVE</div>'}
+              ${M?`
                 <div style="position: absolute; top: 8px; left: 8px; background: #800020; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 4px rgba(0,0,0,0.3); letter-spacing: 0.03em;">
                   <i data-lucide="star" style="width: 11px; height: 11px; fill: #fbbf24; stroke: #fbbf24;"></i> PRIMARY COVER PHOTO
                 </div>
               `:""}
-              <div style="position: absolute; top: 8px; right: 8px; background: ${u.is_active?"#10b981":"#64748b"}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
-                ${u.is_active?"ACTIVE":"INACTIVE"}
+              <div style="position: absolute; top: 8px; right: 8px; background: ${m.is_active?"#10b981":"#64748b"}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
+                ${m.is_active?"ACTIVE":"INACTIVE"}
               </div>
-              ${u.offer_badge_enabled&&u.offer_badge_text?`
-                <div style="position: absolute; bottom: 8px; right: 8px; background: ${u.offer_badge_color||"#FF6A00"}; color: #ffffff; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.28);">
-                  ${u.offer_badge_text}
+              ${m.offer_badge_enabled&&m.offer_badge_text?`
+                <div style="position: absolute; bottom: 8px; right: 8px; background: ${m.offer_badge_color||"#FF6A00"}; color: #ffffff; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.28);">
+                  ${m.offer_badge_text}
                 </div>
               `:""}
             </div>
             <div style="padding: 16px;">
-              <h4 style="margin: 0 0 4px 0; font-size: 15px; color: #0f172a; font-weight: 600;">${u.title||"Untitled Banner"}</h4>
+              <h4 style="margin: 0 0 4px 0; font-size: 15px; color: #0f172a; font-weight: 600;">${m.title||"Untitled Banner"}</h4>
               <p style="margin: 0 0 16px 0; font-size: 13px; color: #64748b;">
-                Display Order: <strong>${u.sort_order??0}</strong>
-                ${x?'<span style="margin-left: 6px; color: #800020; font-weight: 600;">(Syncs as Hotel Cover)</span>':""}
+                Display Order: <strong>${m.sort_order??0}</strong>
+                ${M?'<span style="margin-left: 6px; color: #800020; font-weight: 600;">(Syncs as Hotel Cover)</span>':""}
               </p>
               
               <div style="display: flex; justify-content: space-between; border-top: 1px solid #f1f5f9; padding-top: 12px;">
-                <button class="btn-edit" data-id="${u.id}" style="background: none; border: none; color: #3b82f6; font-weight: 500; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                <button class="btn-edit" data-id="${m.id}" style="background: none; border: none; color: #3b82f6; font-weight: 500; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; gap: 4px;">
                   <i data-lucide="edit-3" style="width: 14px; height: 14px;"></i> Edit
                 </button>
-                <button class="btn-toggle" data-id="${u.id}" data-active="${u.is_active}" style="background: none; border: none; color: ${u.is_active?"#f59e0b":"#10b981"}; font-weight: 500; cursor: pointer; padding: 4px;">
-                  ${u.is_active?"Disable":"Enable"}
+                <button class="btn-toggle" data-id="${m.id}" data-active="${m.is_active}" style="background: none; border: none; color: ${m.is_active?"#f59e0b":"#10b981"}; font-weight: 500; cursor: pointer; padding: 4px;">
+                  ${m.is_active?"Disable":"Enable"}
                 </button>
-                <button class="btn-delete" data-id="${u.id}" style="background: none; border: none; color: #ef4444; font-weight: 500; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; gap: 4px;">
+                <button class="btn-delete" data-id="${m.id}" style="background: none; border: none; color: #ef4444; font-weight: 500; cursor: pointer; padding: 4px; display: inline-flex; align-items: center; gap: 4px;">
                   <i data-lucide="trash-2" style="width: 14px; height: 14px;"></i> Delete
                 </button>
               </div>
             </div>
-          `,r.appendChild(L)}),r.querySelectorAll(".btn-edit").forEach(u=>{u.addEventListener("click",()=>{const x=a.find(L=>L.id===u.dataset.id);x&&c(x)})}),r.querySelectorAll(".btn-toggle").forEach(u=>{u.addEventListener("click",async()=>{const x=u.dataset.id,L=u.dataset.active==="true";if(confirm(`Are you sure you want to ${L?"disable":"enable"} this banner?`))try{u.textContent="...",await k.patch(`/hotel-admin/banners/${x}/status`,{is_active:!L}),window.showToast("Banner status updated","success"),h()}catch(w){window.showToast(w.message,"error"),h()}})}),r.querySelectorAll(".btn-delete").forEach(u=>{u.addEventListener("click",async()=>{if(confirm("Are you sure you want to delete this banner permanently?"))try{u.textContent="...",await k.delete(`/hotel-admin/banners/${u.dataset.id}`),window.showToast("Banner deleted successfully","success"),h()}catch(x){window.showToast(x.message,"error"),h()}})})}window.lucide&&window.lucide.createIcons()}catch(b){s.style.display="none",l.textContent=b.message,l.style.display="block"}}function c(v=null){var B,O;const b=!!v;let f=v?v.image_url:"",p=v?v.image_public_id:null,u=v?!!v.offer_badge_enabled:!1,x=v&&v.offer_badge_text||"",L=v&&v.offer_badge_color||"#FF6A00",w=!1;i.innerHTML=`
+          `,r.appendChild(A)}),r.querySelectorAll(".btn-edit").forEach(m=>{m.addEventListener("click",()=>{const M=a.find(A=>A.id===m.dataset.id);M&&c(M)})}),r.querySelectorAll(".btn-toggle").forEach(m=>{m.addEventListener("click",async()=>{const M=m.dataset.id,A=m.dataset.active==="true";if(confirm(`Are you sure you want to ${A?"disable":"enable"} this banner?`))try{m.textContent="...",await S.patch(`/hotel-admin/banners/${M}/status`,{is_active:!A}),window.showToast("Banner status updated","success"),h()}catch(k){window.showToast(k.message,"error"),h()}})}),r.querySelectorAll(".btn-delete").forEach(m=>{m.addEventListener("click",async()=>{if(confirm("Are you sure you want to delete this banner permanently?"))try{m.textContent="...",await S.delete(`/hotel-admin/banners/${m.dataset.id}`),window.showToast("Banner deleted successfully","success"),h()}catch(M){window.showToast(M.message,"error"),h()}})})}window.lucide&&window.lucide.createIcons()}catch(b){s.style.display="none",l.textContent=b.message,l.style.display="block"}}function c(v=null){var st,et;const b=!!v;let f=v?v.image_url:"",p=v?v.image_public_id:null,m=v?!!v.offer_badge_enabled:!1,M=v&&v.offer_badge_text||"",A=v&&v.offer_badge_color||"#FF6A00",k=v?!!v.discount_enabled:!1,w=v&&Number(v.discount_percentage)||0,g=v&&Array.isArray(v.eligible_room_ids)?v.eligible_room_ids.map(String):[],C=v!=null&&v.offer_valid_from?String(v.offer_valid_from).slice(0,10):"",y=v!=null&&v.offer_valid_until?String(v.offer_valid_until).slice(0,10):"";const x=Array.isArray(e==null?void 0:e.rooms)?e.rooms:[],P=x.length>0&&Number(x[0].price_per_night||x[0].price)||8500;let q=!1;i.innerHTML=`
       <div class="modal-overlay active" id="modal-banner-overlay" style="display: flex;">
         <div class="modal-container" style="max-width: 540px; max-height: calc(100vh - 32px);">
           <div class="modal-header">
@@ -10214,22 +10238,60 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 </div>
               </div>
 
-              <!-- Configurable Offer Badge -->
+              <!-- Configurable Offer Badge & Real Percentage Discount -->
               <div style="padding: 14px; border-radius: 10px; background: var(--bg-surface-secondary, #f8fafc); border: 1px solid var(--border-light, #e2e8f0); margin-bottom: 16px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; margin-bottom: 10px;">
-                  <input type="checkbox" id="banner-offer-enabled" ${u?"checked":""} />
+                  <input type="checkbox" id="banner-offer-enabled" ${m?"checked":""} />
                   <span>Enable Offer Badge</span>
                 </label>
 
-                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: end;">
+                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: end; margin-bottom: 14px;">
                   <div class="form-group" style="margin-bottom: 0;">
                     <label class="form-label" for="banner-offer-text" style="font-size: 0.78rem;">Offer Badge Text</label>
-                    <input type="text" id="banner-offer-text" class="form-input" maxlength="40" placeholder="e.g. Save 10%, Flat 20% OFF, Special Offer" value="${x}" />
+                    <input type="text" id="banner-offer-text" class="form-input" maxlength="40" placeholder="e.g. Save 10%, Flat 20% OFF, Special Offer" value="${M}" />
                   </div>
                   <div class="form-group" style="margin-bottom: 0;">
                     <label class="form-label" for="banner-offer-color" style="font-size: 0.78rem;">Badge Color</label>
-                    <input type="color" id="banner-offer-color" value="${L}" style="width: 100%; height: 38px; border: 1px solid var(--border-light, #cbd5e1); border-radius: 6px; padding: 2px; cursor: pointer; background: #fff;" />
+                    <input type="color" id="banner-offer-color" value="${A}" style="width: 100%; height: 38px; border: 1px solid var(--border-light, #cbd5e1); border-radius: 6px; padding: 2px; cursor: pointer; background: #fff;" />
                   </div>
+                </div>
+
+                <div style="border-top: 1px solid var(--border-light, #e2e8f0); padding-top: 12px;">
+                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; margin-bottom: 10px;">
+                    <input type="checkbox" id="banner-discount-enabled" ${k?"checked":""} />
+                    <span>Enable Real Percentage Room Discount</span>
+                  </label>
+
+                  <div style="display: grid; grid-template-columns: 120px 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="banner-discount-pct" style="font-size: 0.78rem;">Discount (%)</label>
+                      <input type="number" id="banner-discount-pct" class="form-input" min="0" max="90" step="1" value="${w}" placeholder="10" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="banner-valid-from" style="font-size: 0.78rem;">Valid From (Optional)</label>
+                      <input type="date" id="banner-valid-from" class="form-input" value="${C}" />
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                      <label class="form-label" for="banner-valid-until" style="font-size: 0.78rem;">Valid Until (Optional)</label>
+                      <input type="date" id="banner-valid-until" class="form-input" value="${y}" />
+                    </div>
+                  </div>
+
+                  ${x.length>0?`
+                    <div style="margin-bottom: 10px;">
+                      <label class="form-label" style="font-size: 0.78rem; margin-bottom: 6px; display: block;">Eligible Rooms (Leave unchecked for all rooms)</label>
+                      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+                        ${x.map(V=>`
+                          <label style="display: inline-flex; align-items: center; gap: 5px; font-size: 0.78rem; background: #fff; border: 1px solid #cbd5e1; border-radius: 6px; padding: 4px 8px; cursor: pointer;">
+                            <input type="checkbox" class="banner-eligible-room-cb" value="${V.id}" ${g.includes(String(V.id))?"checked":""} />
+                            <span>${V.room_name||V.name} (₹${V.price_per_night||V.price})</span>
+                          </label>
+                        `).join("")}
+                      </div>
+                    </div>
+                  `:""}
+
+                  <div id="live-discount-price-preview" style="font-size: 0.8rem; padding: 8px 10px; border-radius: 6px; background: #FFF3EB; color: #9A3412; border: 1px solid #FFD6BA;"></div>
                 </div>
               </div>
 
@@ -10242,8 +10304,8 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                     <div id="live-banner-preview-title" style="color: #fff; font-weight: 800; font-size: 16px; line-height: 1.25; font-family: Georgia, serif;">
                       ${(v==null?void 0:v.title)||"Your little Bengal escape"}
                     </div>
-                    <span id="live-banner-preview-badge" style="background: ${L}; color: #fff; font-size: 11px; font-weight: 800; padding: 5px 11px; border-radius: 999px; white-space: nowrap; display: ${u&&x?"inline-block":"none"};">
-                      ${x}
+                    <span id="live-banner-preview-badge" style="background: ${A}; color: #fff; font-size: 11px; font-weight: 800; padding: 5px 11px; border-radius: 999px; white-space: nowrap; display: ${m&&M?"inline-block":"none"};">
+                      ${M}
                     </span>
                   </div>
                 </div>
@@ -10260,12 +10322,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const M=i.querySelector("#banner-photo-file-input"),g=i.querySelector("#banner-photo-dropzone"),H=i.querySelector("#upload-progress-box"),y=i.querySelector("#upload-progress-fill"),S=i.querySelector("#upload-progress-percent"),T=i.querySelector("#upload-progress-label"),z=i.querySelector("#upload-status-box"),D=i.querySelector("#btn-save-banner"),N=i.querySelector("#form-banner");function U(_,q="info"){z&&(z.className=`upload-status-msg ${q}`,z.innerHTML=`
-        <i data-lucide="${q==="error"?"alert-triangle":q==="success"?"check-circle-2":"info"}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
-        <span>${_}</span>
-      `,z.style.display="flex",window.lucide&&window.lucide.createIcons())}function m(){z&&(z.style.display="none",z.innerHTML="")}function C(){const _=i.querySelector("#live-banner-preview-img"),q=i.querySelector("#live-banner-preview-title"),E=i.querySelector("#live-banner-preview-badge"),F=i.querySelector("#banner-title"),Y=i.querySelector("#banner-offer-enabled"),K=i.querySelector("#banner-offer-text"),J=i.querySelector("#banner-offer-color");if(u=!!(Y!=null&&Y.checked),x=((K==null?void 0:K.value)||"").trim(),L=(J==null?void 0:J.value)||"#FF6A00",_&&(_.src=f||"",_.style.display=f?"block":"none"),q&&(q.textContent=((F==null?void 0:F.value)||"").trim()||"Your little Bengal escape"),E){const Z=u&&x.length>0;E.style.display=Z?"inline-block":"none",E.style.background=L,E.textContent=x}}["#banner-title","#banner-offer-text","#banner-offer-color","#banner-offer-enabled"].forEach(_=>{const q=i.querySelector(_);q==null||q.addEventListener("input",C),q==null||q.addEventListener("change",C)});function P(_){f=_,g.className="upload-dropzone has-preview",g.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const I=i.querySelector("#banner-photo-file-input"),D=i.querySelector("#banner-photo-dropzone"),K=i.querySelector("#upload-progress-box"),u=i.querySelector("#upload-progress-fill"),H=i.querySelector("#upload-progress-percent"),T=i.querySelector("#upload-progress-label"),$=i.querySelector("#upload-status-box"),_=i.querySelector("#btn-save-banner"),R=i.querySelector("#form-banner");function j(V,z="info"){$&&($.className=`upload-status-msg ${z}`,$.innerHTML=`
+        <i data-lucide="${z==="error"?"alert-triangle":z==="success"?"check-circle-2":"info"}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+        <span>${V}</span>
+      `,$.style.display="flex",window.lucide&&window.lucide.createIcons())}function L(){$&&($.style.display="none",$.innerHTML="")}function E(){const V=i.querySelector("#live-banner-preview-img"),z=i.querySelector("#live-banner-preview-title"),F=i.querySelector("#live-banner-preview-badge"),dt=i.querySelector("#live-discount-price-preview"),Y=i.querySelector("#banner-title"),Q=i.querySelector("#banner-offer-enabled"),ot=i.querySelector("#banner-offer-text"),rt=i.querySelector("#banner-offer-color"),J=i.querySelector("#banner-discount-enabled"),W=i.querySelector("#banner-discount-pct");if(m=!!(Q!=null&&Q.checked),M=((ot==null?void 0:ot.value)||"").trim(),A=(rt==null?void 0:rt.value)||"#FF6A00",k=!!(J!=null&&J.checked),w=Math.min(90,Math.max(0,Number(W==null?void 0:W.value)||0)),V&&(V.src=f||"",V.style.display=f?"block":"none"),z&&(z.textContent=((Y==null?void 0:Y.value)||"").trim()||"Your little Bengal escape"),F){const at=m&&M.length>0;F.style.display=at?"inline-block":"none",F.style.background=A,F.textContent=M}if(dt)if(k&&w>0){const at=Math.round(P*w/100),O=Math.max(0,P-at);dt.innerHTML=`<strong>Price Preview:</strong> <s>₹${P.toLocaleString("en-IN")}</s> → <strong>₹${O.toLocaleString("en-IN")}/night</strong> (You Save ₹${at.toLocaleString("en-IN")} · ${w}% OFF)`}else dt.textContent=`No percentage discount active (Room base: ₹${P.toLocaleString("en-IN")}/night).`}["#banner-title","#banner-offer-text","#banner-offer-color","#banner-offer-enabled","#banner-discount-enabled","#banner-discount-pct"].forEach(V=>{const z=i.querySelector(V);z==null||z.addEventListener("input",E),z==null||z.addEventListener("change",E)}),E();function N(V){f=V,D.className="upload-dropzone has-preview",D.innerHTML=`
         <div class="upload-preview-wrapper" id="upload-preview-container">
-          <img src="${_}" alt="Banner Preview" class="upload-preview-img" id="upload-preview-img" style="height: 160px; object-fit: cover; width: 100%; border-radius: 6px;" />
+          <img src="${V}" alt="Banner Preview" class="upload-preview-img" id="upload-preview-img" style="height: 160px; object-fit: cover; width: 100%; border-radius: 6px;" />
           <div class="upload-preview-badge">
             <i data-lucide="check" style="width: 12px; height: 12px;"></i> Ready
           </div>
@@ -10278,7 +10340,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </button>
           </div>
         </div>
-      `,window.lucide&&window.lucide.createIcons(),W(),C()}function $(){f="",p=null,g.className="upload-dropzone",g.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),Z(),E()}function G(){f="",p=null,D.className="upload-dropzone",D.innerHTML=`
         <div class="upload-dropzone-content" id="upload-empty-content">
           <div class="upload-dropzone-icon">
             <i data-lucide="cloud-upload" style="width: 28px; height: 28px;"></i>
@@ -10289,7 +10351,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload Image
           </button>
         </div>
-      `,window.lucide&&window.lucide.createIcons(),R(),C()}async function V(_){if(!_)return;const q=["image/jpeg","image/jpg","image/png","image/webp"],E=_.name?_.name.split(".").pop().toLowerCase():"",F=["jpg","jpeg","png","webp"],Y=q.includes((_.type||"").toLowerCase()),K=F.includes(E);if(!Y&&!K){U("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const J=5*1024*1024;if(_.size>J){U(`File size exceeds 5 MB limit (${(_.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}m(),w=!0,D&&(D.disabled=!0);const Z=f;let X=null;try{X=URL.createObjectURL(_),P(X)}catch{}H.style.display="flex",y.style.width="5%",S.textContent="5%",T.textContent=`Uploading ${_.name}...`;try{const G=await k.uploadBannerImage(_,e?e.id:null,Q=>{y.style.width=`${Q}%`,S.textContent=`${Q}%`}),st=G.secure_url||G.url;if(!st)throw new Error("Upload succeeded but no Cloudinary image URL was returned.");f=st,p=G.public_id||null,P(f),U("Image uploaded securely to Cloudinary! Click Save Banner to publish.","success")}catch(G){console.error("Banner upload failed:",G),Z?P(Z):$(),U(G.message||"Image upload failed. Please check network or Cloudinary configuration.","error")}finally{if(X)try{URL.revokeObjectURL(X)}catch{}w=!1,H.style.display="none",D&&(D.disabled=!1),M&&(M.value="")}}function R(){const _=g.querySelector("#btn-browse-trigger");_==null||_.addEventListener("click",q=>{q.stopPropagation(),M==null||M.click()})}function W(){var _,q;(_=g.querySelector("#btn-replace-image"))==null||_.addEventListener("click",E=>{E.stopPropagation(),M==null||M.click()}),(q=g.querySelector("#btn-remove-image"))==null||q.addEventListener("click",E=>{E.stopPropagation(),$(),m()})}g.addEventListener("click",()=>{!f&&!w&&(M==null||M.click())}),M==null||M.addEventListener("change",_=>{_.target.files&&_.target.files[0]&&V(_.target.files[0])}),["dragenter","dragover"].forEach(_=>{g.addEventListener(_,q=>{q.preventDefault(),q.stopPropagation(),g.classList.add("drag-over")})}),["dragleave","drop"].forEach(_=>{g.addEventListener(_,q=>{q.preventDefault(),q.stopPropagation(),g.classList.remove("drag-over")})}),g.addEventListener("drop",_=>{var E;if(w)return;const q=(E=_.dataTransfer)==null?void 0:E.files;q&&q.length>0&&V(q[0])}),f?W():R();const A=()=>{i.innerHTML=""};(B=i.querySelector("#modal-close"))==null||B.addEventListener("click",A),(O=i.querySelector("#btn-cancel-banner"))==null||O.addEventListener("click",A),N==null||N.addEventListener("submit",async _=>{var Y,K,J;if(_.preventDefault(),w){window.showToast("Please wait for image upload to complete.","warning");return}if(!f){U("Banner image is required. Please upload an image first.","error"),window.showToast("Please upload a banner image before saving.","error");return}const q=i.querySelector("#banner-id").value,E={title:i.querySelector("#banner-title").value.trim(),image_url:f,image_public_id:p,sort_order:parseInt(i.querySelector("#banner-order").value)||0,is_active:i.querySelector("#banner-status").value==="true",offer_badge_enabled:!!((Y=i.querySelector("#banner-offer-enabled"))!=null&&Y.checked),offer_badge_text:(((K=i.querySelector("#banner-offer-text"))==null?void 0:K.value)||"").trim(),offer_badge_color:((J=i.querySelector("#banner-offer-color"))==null?void 0:J.value)||"#FF6A00"};e&&(E.hotel_id=e.id);const F=D.textContent;D.textContent="Saving...",D.disabled=!0;try{q?(await k.put(`/hotel-admin/banners/${q}`,E),window.showToast("Banner updated successfully","success")):(await k.post("/hotel-admin/banners",E),window.showToast("Banner created successfully","success")),A(),h()}catch(Z){window.showToast(Z.message,"error"),U(Z.message,"error")}finally{D.textContent=F,D.disabled=!1}})}n.addEventListener("click",()=>c()),h()}const V1=["Breakfast","Lunch","Dinner","Snacks","Beverages","Biryani","Indian","Chinese","Continental"],ub=["Pending","Accepted","Preparing","Ready","Completed","Cancelled"];async function mb(o){let e=null,a=[],r=[],s=[],l="menu";o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),U(),E()}async function X(V){if(!V)return;const z=["image/jpeg","image/jpg","image/png","image/webp"],F=V.name?V.name.split(".").pop().toLowerCase():"",dt=["jpg","jpeg","png","webp"],Y=z.includes((V.type||"").toLowerCase()),Q=dt.includes(F);if(!Y&&!Q){j("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const ot=5*1024*1024;if(V.size>ot){j(`File size exceeds 5 MB limit (${(V.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}L(),q=!0,_&&(_.disabled=!0);const rt=f;let J=null;try{J=URL.createObjectURL(V),N(J)}catch{}K.style.display="flex",u.style.width="5%",H.textContent="5%",T.textContent=`Uploading ${V.name}...`;try{const W=await S.uploadBannerImage(V,e?e.id:null,O=>{u.style.width=`${O}%`,H.textContent=`${O}%`}),at=W.secure_url||W.url;if(!at)throw new Error("Upload succeeded but no Cloudinary image URL was returned.");f=at,p=W.public_id||null,N(f),j("Image uploaded securely to Cloudinary! Click Save Banner to publish.","success")}catch(W){console.error("Banner upload failed:",W),rt?N(rt):G(),j(W.message||"Image upload failed. Please check network or Cloudinary configuration.","error")}finally{if(J)try{URL.revokeObjectURL(J)}catch{}q=!1,K.style.display="none",_&&(_.disabled=!1),I&&(I.value="")}}function U(){const V=D.querySelector("#btn-browse-trigger");V==null||V.addEventListener("click",z=>{z.stopPropagation(),I==null||I.click()})}function Z(){var V,z;(V=D.querySelector("#btn-replace-image"))==null||V.addEventListener("click",F=>{F.stopPropagation(),I==null||I.click()}),(z=D.querySelector("#btn-remove-image"))==null||z.addEventListener("click",F=>{F.stopPropagation(),G(),L()})}D.addEventListener("click",()=>{!f&&!q&&(I==null||I.click())}),I==null||I.addEventListener("change",V=>{V.target.files&&V.target.files[0]&&X(V.target.files[0])}),["dragenter","dragover"].forEach(V=>{D.addEventListener(V,z=>{z.preventDefault(),z.stopPropagation(),D.classList.add("drag-over")})}),["dragleave","drop"].forEach(V=>{D.addEventListener(V,z=>{z.preventDefault(),z.stopPropagation(),D.classList.remove("drag-over")})}),D.addEventListener("drop",V=>{var F;if(q)return;const z=(F=V.dataTransfer)==null?void 0:F.files;z&&z.length>0&&X(z[0])}),f?Z():U();const it=()=>{i.innerHTML=""};(st=i.querySelector("#modal-close"))==null||st.addEventListener("click",it),(et=i.querySelector("#btn-cancel-banner"))==null||et.addEventListener("click",it),R==null||R.addEventListener("submit",async V=>{var Q,ot,rt,J,W,at,O;if(V.preventDefault(),q){window.showToast("Please wait for image upload to complete.","warning");return}if(!f){j("Banner image is required. Please upload an image first.","error"),window.showToast("Please upload a banner image before saving.","error");return}const z=i.querySelector("#banner-id").value,F=Array.from(i.querySelectorAll(".banner-eligible-room-cb:checked")).map(B=>B.value),dt={title:i.querySelector("#banner-title").value.trim(),image_url:f,image_public_id:p,sort_order:parseInt(i.querySelector("#banner-order").value)||0,is_active:i.querySelector("#banner-status").value==="true",offer_badge_enabled:!!((Q=i.querySelector("#banner-offer-enabled"))!=null&&Q.checked),offer_badge_text:(((ot=i.querySelector("#banner-offer-text"))==null?void 0:ot.value)||"").trim(),offer_badge_color:((rt=i.querySelector("#banner-offer-color"))==null?void 0:rt.value)||"#FF6A00",discount_enabled:!!((J=i.querySelector("#banner-discount-enabled"))!=null&&J.checked),discount_percentage:Math.min(90,Math.max(0,Number((W=i.querySelector("#banner-discount-pct"))==null?void 0:W.value)||0)),eligible_room_ids:F,offer_valid_from:((at=i.querySelector("#banner-valid-from"))==null?void 0:at.value)||null,offer_valid_until:((O=i.querySelector("#banner-valid-until"))==null?void 0:O.value)||null};e&&(dt.hotel_id=e.id);const Y=_.textContent;_.textContent="Saving...",_.disabled=!0;try{z?(await S.put(`/hotel-admin/banners/${z}`,dt),window.showToast("Banner updated successfully","success")):(await S.post("/hotel-admin/banners",dt),window.showToast("Banner created successfully","success")),it(),h()}catch(B){window.showToast(B.message,"error"),j(B.message,"error")}finally{_.textContent=Y,_.disabled=!1}})}n.addEventListener("click",()=>c()),h()}const V1=["Breakfast","Lunch","Dinner","Snacks","Beverages","Biryani","Indian","Chinese","Continental"],ub=["Pending","Accepted","Preparing","Ready","Completed","Cancelled"];async function mb(o){let e=null,a=[],r=[],s=[],l="menu";o.innerHTML=`
     <div class="card fade-in">
       <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
@@ -10355,81 +10417,81 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       </div>
     </div>
     <div id="food-modal-root"></div>
-  `,window.lucide&&window.lucide.createIcons();const d=o.querySelector("#food-loading"),n=o.querySelector("#food-error"),i=o.querySelector("#food-table-wrap"),h=o.querySelector("#food-table-body"),c=o.querySelector("#food-orders-wrap"),v=o.querySelector("#food-orders-body"),b=o.querySelector("#food-banners-wrap"),f=o.querySelector("#food-banners-grid"),p=o.querySelector("#tab-food-menu"),u=o.querySelector("#tab-food-orders"),x=o.querySelector("#tab-food-banners"),L=o.querySelector("#pending-orders-badge"),w=o.querySelector("#toggle-room-billing"),M=o.querySelector("#food-subtitle"),g=o.querySelector("#btn-add-food"),H=o.querySelector("#btn-add-food-banner"),y=o.querySelector("#food-modal-root");try{const[m,C]=await Promise.all([k.getOwnerHotels(),k.getRoomBillingSetting().catch(()=>null)]);m&&m.hotels&&m.hotels.length>0&&(e=m.hotels[0],M.textContent=`Manage dishes and beverages for ${e.name}.`),C&&typeof C.room_billing_enabled=="boolean"&&(w.checked=C.room_billing_enabled)}catch(m){console.warn("Could not fetch owner hotel:",m.message)}w.addEventListener("change",async()=>{try{await k.updateRoomBillingSetting(w.checked,e==null?void 0:e.id)}catch(m){alert(m.message||"Failed to update Room Bill setting"),w.checked=!w.checked}});async function S(){try{d.style.display="block",i.style.display="none",c.style.display="none",b.style.display="none",n.style.display="none";const[m,C,P]=await Promise.all([k.getMyFoodItems(),k.getMyHotelFoodOrders().catch(()=>({success:!0,orders:[]})),k.getMyFoodBanners().catch(()=>({success:!0,banners:[]}))]);a=(m==null?void 0:m.data)||[],r=(C==null?void 0:C.orders)||[],s=(P==null?void 0:P.banners)||[];const $=r.filter(V=>V.orderStatus==="Pending").length;L.textContent=$>0?`(${$})`:"",l==="orders"?T():l==="banners"?N():z()}catch(m){n.textContent=m.message||"Failed to load food data.",n.style.display="block"}finally{d.style.display="none"}}function T(){if(i.style.display="none",b.style.display="none",c.style.display="block",!r.length){v.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();const d=o.querySelector("#food-loading"),n=o.querySelector("#food-error"),i=o.querySelector("#food-table-wrap"),h=o.querySelector("#food-table-body"),c=o.querySelector("#food-orders-wrap"),v=o.querySelector("#food-orders-body"),b=o.querySelector("#food-banners-wrap"),f=o.querySelector("#food-banners-grid"),p=o.querySelector("#tab-food-menu"),m=o.querySelector("#tab-food-orders"),M=o.querySelector("#tab-food-banners"),A=o.querySelector("#pending-orders-badge"),k=o.querySelector("#toggle-room-billing"),w=o.querySelector("#food-subtitle"),g=o.querySelector("#btn-add-food"),C=o.querySelector("#btn-add-food-banner"),y=o.querySelector("#food-modal-root");try{const[u,H]=await Promise.all([S.getOwnerHotels(),S.getRoomBillingSetting().catch(()=>null)]);u&&u.hotels&&u.hotels.length>0&&(e=u.hotels[0],w.textContent=`Manage dishes and beverages for ${e.name}.`),H&&typeof H.room_billing_enabled=="boolean"&&(k.checked=H.room_billing_enabled)}catch(u){console.warn("Could not fetch owner hotel:",u.message)}k.addEventListener("change",async()=>{try{await S.updateRoomBillingSetting(k.checked,e==null?void 0:e.id)}catch(u){alert(u.message||"Failed to update Room Bill setting"),k.checked=!k.checked}});async function x(){try{d.style.display="block",i.style.display="none",c.style.display="none",b.style.display="none",n.style.display="none";const[u,H,T]=await Promise.all([S.getMyFoodItems(),S.getMyHotelFoodOrders().catch(()=>({success:!0,orders:[]})),S.getMyFoodBanners().catch(()=>({success:!0,banners:[]}))]);a=(u==null?void 0:u.data)||[],r=(H==null?void 0:H.orders)||[],s=(T==null?void 0:T.banners)||[];const $=r.filter(_=>_.orderStatus==="Pending").length;A.textContent=$>0?`(${$})`:"",l==="orders"?P():l==="banners"?D():q()}catch(u){n.textContent=u.message||"Failed to load food data.",n.style.display="block"}finally{d.style.display="none"}}function P(){if(i.style.display="none",b.style.display="none",c.style.display="block",!r.length){v.innerHTML=`
         <tr>
           <td colspan="7" style="text-align: center; padding: 36px; color: #64748b;">
             No incoming food orders yet.
           </td>
         </tr>
-      `;return}v.innerHTML=r.map(m=>{var A;const C=(m.items||[]).map(B=>`${B.quantity}× ${B.name}`).join(", "),P=m.roomNumber||((A=m.deliveryDetails)==null?void 0:A.roomNumber)||"",$=m.orderType==="pickup"?"Pickup":`Room Delivery${P?` (${P})`:""}`,V=m.paymentMethod==="ROOM_BILL",R=m.paymentStatus||"Pending",W=R==="Paid"||R==="AddedToRoomBill"?"badge-success":R==="Failed"?"badge-danger":"badge-warning";return`
+      `;return}v.innerHTML=r.map(u=>{var L;const H=(u.items||[]).map(E=>`${E.quantity}× ${E.name}`).join(", "),T=u.roomNumber||((L=u.deliveryDetails)==null?void 0:L.roomNumber)||"",$=u.orderType==="pickup"?"Pickup":`Room Delivery${T?` (${T})`:""}`,_=u.paymentMethod==="ROOM_BILL",R=u.paymentStatus||"Pending",j=R==="Paid"||R==="AddedToRoomBill"?"badge-success":R==="Failed"?"badge-danger":"badge-warning";return`
         <tr>
           <td>
-            <div style="font-weight: 700; color: #0f172a;">${m.orderId}</div>
-            <div style="font-size: 11px; color: #64748b;">${m.createdAt?new Date(m.createdAt).toLocaleString("en-IN"):""}</div>
+            <div style="font-weight: 700; color: #0f172a;">${u.orderId}</div>
+            <div style="font-size: 11px; color: #64748b;">${u.createdAt?new Date(u.createdAt).toLocaleString("en-IN"):""}</div>
           </td>
           <td>
-            <div style="font-weight: 600;">${m.customerName||"Guest"}</div>
-            <div style="font-size: 12px; color: #64748b;">${m.customerPhone||""}</div>
+            <div style="font-weight: 600;">${u.customerName||"Guest"}</div>
+            <div style="font-size: 12px; color: #64748b;">${u.customerPhone||""}</div>
           </td>
-          <td style="max-width: 220px; font-size: 13px;">${C}</td>
+          <td style="max-width: 220px; font-size: 13px;">${H}</td>
           <td style="font-size: 12px;">
             <div>${$}</div>
-            ${V&&m.bookingCode?`<div style="color: #007A8C; font-weight: 600;">Stay: ${m.bookingCode}</div>`:""}
+            ${_&&u.bookingCode?`<div style="color: #007A8C; font-weight: 600;">Stay: ${u.bookingCode}</div>`:""}
           </td>
           <td>
-            <div style="font-size: 12px; font-weight: 700;">${V?"Room Bill":"Razorpay"}</div>
-            <span class="badge ${W}">${R}</span>
+            <div style="font-size: 12px; font-weight: 700;">${_?"Room Bill":"Razorpay"}</div>
+            <span class="badge ${j}">${R}</span>
           </td>
-          <td style="font-weight: 700;">₹${m.totalAmount}</td>
+          <td style="font-weight: 700;">₹${u.totalAmount}</td>
           <td>
-            <select class="form-input order-status-select" data-order-id="${m.orderId}" style="min-width: 130px;">
-              ${ub.map(B=>`<option value="${B}" ${m.orderStatus===B?"selected":""}>${B}</option>`).join("")}
+            <select class="form-input order-status-select" data-order-id="${u.orderId}" style="min-width: 130px;">
+              ${ub.map(E=>`<option value="${E}" ${u.orderStatus===E?"selected":""}>${E}</option>`).join("")}
             </select>
           </td>
         </tr>
-      `}).join(""),v.querySelectorAll(".order-status-select").forEach(m=>{m.addEventListener("change",async()=>{const C=m.dataset.orderId,P=m.value;try{await k.updateFoodOrderStatus(C,P),await S()}catch($){alert($.message||"Failed to update order status"),await S()}})})}function z(){if(c.style.display="none",b.style.display="none",i.style.display="block",!a.length){h.innerHTML=`
+      `}).join(""),v.querySelectorAll(".order-status-select").forEach(u=>{u.addEventListener("change",async()=>{const H=u.dataset.orderId,T=u.value;try{await S.updateFoodOrderStatus(H,T),await x()}catch($){alert($.message||"Failed to update order status"),await x()}})})}function q(){if(c.style.display="none",b.style.display="none",i.style.display="block",!a.length){h.innerHTML=`
         <tr>
           <td colspan="6" style="text-align: center; padding: 36px; color: #64748b;">
             No food items found. Click "Add Food Item" to create your hotel menu.
           </td>
         </tr>
-      `;return}h.innerHTML=a.map(m=>{const C=m.id||m._id;return`
+      `;return}h.innerHTML=a.map(u=>{const H=u.id||u._id;return`
         <tr>
           <td>
             <div style="display: flex; align-items: center; gap: 10px;">
-              ${m.image?`<img src="${m.image}" alt="${m.name}" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover;" />`:""}
+              ${u.image?`<img src="${u.image}" alt="${u.name}" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover;" />`:""}
               <div>
-                <div style="font-weight: 600; color: #0f172a;">${m.name}</div>
-                <div style="font-size: 12px; color: #64748b; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${m.description||""}</div>
+                <div style="font-weight: 600; color: #0f172a;">${u.name}</div>
+                <div style="font-size: 12px; color: #64748b; max-width: 260px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${u.description||""}</div>
               </div>
             </div>
           </td>
-          <td>${m.category||"Indian"}</td>
+          <td>${u.category||"Indian"}</td>
           <td>
-            <span class="badge ${m.isVegetarian?"badge-success":"badge-danger"}">
-              ${m.isVegetarian?"Veg":"Non-Veg"}
+            <span class="badge ${u.isVegetarian?"badge-success":"badge-danger"}">
+              ${u.isVegetarian?"Veg":"Non-Veg"}
             </span>
           </td>
-          <td style="font-weight: 700;">₹${m.price}</td>
+          <td style="font-weight: 700;">₹${u.price}</td>
           <td>
-            <span class="badge ${m.isAvailable!==!1?"badge-success":"badge-warning"}">
-              ${m.isAvailable!==!1?"Available":"Sold Out"}
+            <span class="badge ${u.isAvailable!==!1?"badge-success":"badge-warning"}">
+              ${u.isAvailable!==!1?"Available":"Sold Out"}
             </span>
           </td>
           <td style="text-align: right;">
-            <button class="btn btn-sm btn-secondary btn-edit-food" data-id="${C}" style="margin-right: 6px;">Edit</button>
-            <button class="btn btn-sm btn-danger btn-delete-food" data-id="${C}">Delete</button>
+            <button class="btn btn-sm btn-secondary btn-edit-food" data-id="${H}" style="margin-right: 6px;">Edit</button>
+            <button class="btn btn-sm btn-danger btn-delete-food" data-id="${H}">Delete</button>
           </td>
         </tr>
-      `}).join(""),h.querySelectorAll(".btn-edit-food").forEach(m=>{m.addEventListener("click",()=>{const C=a.find(P=>String(P.id||P._id)===m.dataset.id);C&&D(C)})}),h.querySelectorAll(".btn-delete-food").forEach(m=>{m.addEventListener("click",async()=>{if(confirm("Delete this food item from your hotel menu?"))try{await k.deleteFoodItem(m.dataset.id),await S()}catch(C){alert(C.message||"Failed to delete food item")}})})}function D(m=null){const C=!!m;let P=(m==null?void 0:m.image)||(m==null?void 0:m.image_url)||"",$=!1,V=!1;const R=C?"Save Changes":"Create Item";y.innerHTML=`
+      `}).join(""),h.querySelectorAll(".btn-edit-food").forEach(u=>{u.addEventListener("click",()=>{const H=a.find(T=>String(T.id||T._id)===u.dataset.id);H&&I(H)})}),h.querySelectorAll(".btn-delete-food").forEach(u=>{u.addEventListener("click",async()=>{if(confirm("Delete this food item from your hotel menu?"))try{await S.deleteFoodItem(u.dataset.id),await x()}catch(H){alert(H.message||"Failed to delete food item")}})})}function I(u=null){const H=!!u;let T=(u==null?void 0:u.image)||(u==null?void 0:u.image_url)||"",$=!1,_=!1;const R=H?"Save Changes":"Create Item";y.innerHTML=`
       <div class="food-banner-modal-backdrop">
         <section class="food-banner-modal food-item-modal" role="dialog" aria-modal="true" aria-labelledby="food-modal-title">
           <header class="food-banner-modal-header">
             <div>
               <p class="food-banner-modal-eyebrow">HOTEL ADMIN · FOOD MENU</p>
-              <h2 id="food-modal-title">${C?"Edit food item":"Add food item"}</h2>
+              <h2 id="food-modal-title">${H?"Edit food item":"Add food item"}</h2>
               <p class="food-banner-modal-subtitle">
-                ${C?"Update this dish and its menu availability.":"Add a dish to your hotel menu."}
+                ${H?"Update this dish and its menu availability.":"Add a dish to your hotel menu."}
               </p>
             </div>
             <button type="button" id="close-food-modal" class="food-banner-modal-close" aria-label="Close dialog">×</button>
@@ -10446,7 +10508,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 <div class="food-banner-field">
                   <label class="food-banner-label" for="food-category-input">Category <span>Required</span></label>
                   <select name="category" id="food-category-input" class="form-input" required>
-                    ${V1.map(j=>`<option value="${j}">${j}</option>`).join("")}
+                    ${V1.map(O=>`<option value="${O}">${O}</option>`).join("")}
                   </select>
                 </div>
                 <div class="food-banner-field">
@@ -10503,41 +10565,41 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </section>
       </div>
-    `;const W=()=>{y.innerHTML=""},A=y.querySelector("#food-form"),B=y.querySelector("#close-food-modal"),O=y.querySelector("#cancel-food-modal"),_=y.querySelector("#food-name-input"),q=y.querySelector("#food-category-input"),E=y.querySelector("#food-price-input"),F=y.querySelector("#food-description-input"),Y=y.querySelector("#food-vegetarian-input"),K=y.querySelector("#food-available-input"),J=y.querySelector("#food-image-url"),Z=y.querySelector("#food-image-preview"),X=y.querySelector("#food-image-placeholder"),G=y.querySelector("#food-image-file"),st=y.querySelector("#food-image-choose"),Q=y.querySelector("#food-image-remove"),at=y.querySelector("#food-image-status"),dt=y.querySelector("#food-submit-button");let pt=null;_.value=(m==null?void 0:m.name)||"",q.value=(m==null?void 0:m.category)||V1[0],E.value=(m==null?void 0:m.price)??"",F.value=(m==null?void 0:m.description)||"",Y.checked=(m==null?void 0:m.isVegetarian)!==!1,K.checked=(m==null?void 0:m.isAvailable)!==!1;const et=(j,I="")=>{at.textContent=j,at.dataset.state=I},rt=()=>{const j=$||V;dt.disabled=j,st.disabled=j,Q.disabled=j,G.disabled=j,B.disabled=j,O.disabled=j,dt.textContent=V?C?"Saving…":"Creating…":R,st.textContent=$?"Uploading…":P?"Replace Image":"Choose Image",A.querySelectorAll('input:not([type="file"]), select, textarea').forEach(I=>{I.disabled=V}),G.disabled=j},lt=()=>{const j=P.trim();J.value=j,j!==pt&&(pt=j,Z.hidden=!0,X.hidden=!1,j?Z.src=j:Z.removeAttribute("src")),Q.hidden=!j};Z.addEventListener("load",()=>{Z.hidden=!1,X.hidden=!0}),Z.addEventListener("error",()=>{Z.hidden=!0,X.hidden=!1,et("The current image could not be loaded. Choose a replacement image.","error")}),lt(),P&&et("Current image loaded. It will be kept unless you replace or remove it.","success"),rt(),B.addEventListener("click",W),O.addEventListener("click",W),st.addEventListener("click",()=>G.click()),Q.addEventListener("click",()=>{P="",et("Image removed. Save the item to apply this change.",""),lt()}),G.addEventListener("change",async j=>{var it;const I=(it=j.target.files)==null?void 0:it[0];if(!I)return;if(!new Set(["image/jpeg","image/jpg","image/png","image/webp"]).has(String(I.type||"").toLowerCase())){et("Unsupported file type. Choose a JPG, JPEG, PNG, or WEBP image.","error"),G.value="";return}if(I.size>5*1024*1024){et("Image exceeds the 5 MB limit. Choose a smaller file.","error"),G.value="";return}const ot=(e==null?void 0:e.id)||(e==null?void 0:e._id);if(!ot){et("Hotel details are unavailable. Refresh the page and try again.","error"),G.value="";return}try{$=!0,rt(),et("Uploading image to Cloudinary…","loading");const ht=await k.uploadFoodItemImage(I,ot,z1=>{et(`Uploading image to Cloudinary… ${z1}%`,"loading")}),Mt=ht.secure_url||ht.url||"";if(!Mt.startsWith("https://"))throw new Error("Image upload did not return a secure HTTPS URL.");P=Mt,lt(),et("Image uploaded securely and is ready to save.","success")}catch(ht){et(ht.message||"Image upload failed. Try again.","error")}finally{$=!1,rt(),G.value=""}}),A.addEventListener("submit",async j=>{if(j.preventDefault(),$||V)return;const I=new FormData(j.target),tt={name:String(I.get("name")||"").trim(),category:String(I.get("category")||"Indian"),price:Number(I.get("price")),image:String(I.get("image")||"").trim(),description:String(I.get("description")||"").trim(),isVegetarian:I.get("isVegetarian")==="on",isAvailable:I.get("isAvailable")==="on",hotel_id:(e==null?void 0:e.id)||(e==null?void 0:e._id)};try{V=!0,rt(),C?await k.updateFoodItem(m.id||m._id,tt):await k.createFoodItem(tt),W(),await S()}catch(ot){alert(ot.message||"Failed to save food item")}finally{V=!1,rt()}})}function N(){if(i.style.display="none",c.style.display="none",b.style.display="block",!s.length){f.innerHTML=`
+    `;const j=()=>{y.innerHTML=""},L=y.querySelector("#food-form"),E=y.querySelector("#close-food-modal"),N=y.querySelector("#cancel-food-modal"),G=y.querySelector("#food-name-input"),X=y.querySelector("#food-category-input"),U=y.querySelector("#food-price-input"),Z=y.querySelector("#food-description-input"),it=y.querySelector("#food-vegetarian-input"),st=y.querySelector("#food-available-input"),et=y.querySelector("#food-image-url"),V=y.querySelector("#food-image-preview"),z=y.querySelector("#food-image-placeholder"),F=y.querySelector("#food-image-file"),dt=y.querySelector("#food-image-choose"),Y=y.querySelector("#food-image-remove"),Q=y.querySelector("#food-image-status"),ot=y.querySelector("#food-submit-button");let rt=null;G.value=(u==null?void 0:u.name)||"",X.value=(u==null?void 0:u.category)||V1[0],U.value=(u==null?void 0:u.price)??"",Z.value=(u==null?void 0:u.description)||"",it.checked=(u==null?void 0:u.isVegetarian)!==!1,st.checked=(u==null?void 0:u.isAvailable)!==!1;const J=(O,B="")=>{Q.textContent=O,Q.dataset.state=B},W=()=>{const O=$||_;ot.disabled=O,dt.disabled=O,Y.disabled=O,F.disabled=O,E.disabled=O,N.disabled=O,ot.textContent=_?H?"Saving…":"Creating…":R,dt.textContent=$?"Uploading…":T?"Replace Image":"Choose Image",L.querySelectorAll('input:not([type="file"]), select, textarea').forEach(B=>{B.disabled=_}),F.disabled=O},at=()=>{const O=T.trim();et.value=O,O!==rt&&(rt=O,V.hidden=!0,z.hidden=!1,O?V.src=O:V.removeAttribute("src")),Y.hidden=!O};V.addEventListener("load",()=>{V.hidden=!1,z.hidden=!0}),V.addEventListener("error",()=>{V.hidden=!0,z.hidden=!1,J("The current image could not be loaded. Choose a replacement image.","error")}),at(),T&&J("Current image loaded. It will be kept unless you replace or remove it.","success"),W(),E.addEventListener("click",j),N.addEventListener("click",j),dt.addEventListener("click",()=>F.click()),Y.addEventListener("click",()=>{T="",J("Image removed. Save the item to apply this change.",""),at()}),F.addEventListener("change",async O=>{var lt;const B=(lt=O.target.files)==null?void 0:lt[0];if(!B)return;if(!new Set(["image/jpeg","image/jpg","image/png","image/webp"]).has(String(B.type||"").toLowerCase())){J("Unsupported file type. Choose a JPG, JPEG, PNG, or WEBP image.","error"),F.value="";return}if(B.size>5*1024*1024){J("Image exceeds the 5 MB limit. Choose a smaller file.","error"),F.value="";return}const nt=(e==null?void 0:e.id)||(e==null?void 0:e._id);if(!nt){J("Hotel details are unavailable. Refresh the page and try again.","error"),F.value="";return}try{$=!0,W(),J("Uploading image to Cloudinary…","loading");const ht=await S.uploadFoodItemImage(B,nt,z1=>{J(`Uploading image to Cloudinary… ${z1}%`,"loading")}),Mt=ht.secure_url||ht.url||"";if(!Mt.startsWith("https://"))throw new Error("Image upload did not return a secure HTTPS URL.");T=Mt,at(),J("Image uploaded securely and is ready to save.","success")}catch(ht){J(ht.message||"Image upload failed. Try again.","error")}finally{$=!1,W(),F.value=""}}),L.addEventListener("submit",async O=>{if(O.preventDefault(),$||_)return;const B=new FormData(O.target),tt={name:String(B.get("name")||"").trim(),category:String(B.get("category")||"Indian"),price:Number(B.get("price")),image:String(B.get("image")||"").trim(),description:String(B.get("description")||"").trim(),isVegetarian:B.get("isVegetarian")==="on",isAvailable:B.get("isAvailable")==="on",hotel_id:(e==null?void 0:e.id)||(e==null?void 0:e._id)};try{_=!0,W(),H?await S.updateFoodItem(u.id||u._id,tt):await S.createFoodItem(tt),j(),await x()}catch(nt){alert(nt.message||"Failed to save food item")}finally{_=!1,W()}})}function D(){if(i.style.display="none",c.style.display="none",b.style.display="block",!s.length){f.innerHTML=`
         <div style="grid-column: 1 / -1; text-align: center; padding: 36px; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px;">
           No food promotional banners yet. Click "Add Food Banner" to publish one for your Food Details screen.
         </div>
-      `;return}f.innerHTML=s.map(m=>`
+      `;return}f.innerHTML=s.map(u=>`
       <div style="border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
         <div style="position: relative; height: 140px; background: #f1f5f9;">
-          <img src="${m.image}" alt="${m.title||"Food Banner"}" style="width: 100%; height: 100%; object-fit: cover;" />
-          ${m.offerText?`<span style="position: absolute; top: 10px; left: 10px; background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">${m.offerText}</span>`:""}
-          <span class="badge ${m.isActive!==!1?"badge-success":"badge-warning"}" style="position: absolute; top: 10px; right: 10px;">
-            ${m.isActive!==!1?"Active":"Disabled"}
+          <img src="${u.image}" alt="${u.title||"Food Banner"}" style="width: 100%; height: 100%; object-fit: cover;" />
+          ${u.offerText?`<span style="position: absolute; top: 10px; left: 10px; background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">${u.offerText}</span>`:""}
+          <span class="badge ${u.isActive!==!1?"badge-success":"badge-warning"}" style="position: absolute; top: 10px; right: 10px;">
+            ${u.isActive!==!1?"Active":"Disabled"}
           </span>
         </div>
         <div style="padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 6px;">
-          <div style="font-weight: 700; color: #0f172a;">${m.title||"Untitled Banner"}</div>
-          ${m.subtitle?`<div style="font-size: 12px; color: #64748b;">${m.subtitle}</div>`:""}
+          <div style="font-weight: 700; color: #0f172a;">${u.title||"Untitled Banner"}</div>
+          ${u.subtitle?`<div style="font-size: 12px; color: #64748b;">${u.subtitle}</div>`:""}
           <div style="font-size: 11px; color: #64748b; margin-top: auto;">
-            Order: ${m.displayOrder??0}${m.ctaLabel?` · CTA: "${m.ctaLabel}"`:""}
+            Order: ${u.displayOrder??0}${u.ctaLabel?` · CTA: "${u.ctaLabel}"`:""}
           </div>
           <div style="display: flex; gap: 6px; margin-top: 8px;">
-            <button class="btn btn-sm btn-secondary btn-edit-food-banner" data-id="${m.id}" style="flex: 1;">Edit</button>
-            <button class="btn btn-sm btn-secondary btn-toggle-food-banner" data-id="${m.id}">${m.isActive!==!1?"Disable":"Enable"}</button>
-            <button class="btn btn-sm btn-danger btn-delete-food-banner" data-id="${m.id}">Delete</button>
+            <button class="btn btn-sm btn-secondary btn-edit-food-banner" data-id="${u.id}" style="flex: 1;">Edit</button>
+            <button class="btn btn-sm btn-secondary btn-toggle-food-banner" data-id="${u.id}">${u.isActive!==!1?"Disable":"Enable"}</button>
+            <button class="btn btn-sm btn-danger btn-delete-food-banner" data-id="${u.id}">Delete</button>
           </div>
         </div>
       </div>
-    `).join(""),f.querySelectorAll(".btn-edit-food-banner").forEach(m=>{m.addEventListener("click",()=>{const C=s.find(P=>P.id===m.dataset.id);C&&U(C)})}),f.querySelectorAll(".btn-toggle-food-banner").forEach(m=>{m.addEventListener("click",async()=>{const C=s.find(P=>P.id===m.dataset.id);if(C)try{await k.updateFoodBanner(C.id,{isActive:C.isActive===!1}),await S()}catch(P){alert(P.message||"Failed to update banner")}})}),f.querySelectorAll(".btn-delete-food-banner").forEach(m=>{m.addEventListener("click",async()=>{if(confirm("Delete this food banner?"))try{await k.deleteFoodBanner(m.dataset.id),await S()}catch(C){alert(C.message||"Failed to delete banner")}})})}function U(m=null){const C=!!m;let P=(m==null?void 0:m.image)||"",$=(m==null?void 0:m.imagePublicId)||null,V=!1,R=!1;const W=C?"Save Banner":"Publish Banner";y.innerHTML=`
+    `).join(""),f.querySelectorAll(".btn-edit-food-banner").forEach(u=>{u.addEventListener("click",()=>{const H=s.find(T=>T.id===u.dataset.id);H&&K(H)})}),f.querySelectorAll(".btn-toggle-food-banner").forEach(u=>{u.addEventListener("click",async()=>{const H=s.find(T=>T.id===u.dataset.id);if(H)try{await S.updateFoodBanner(H.id,{isActive:H.isActive===!1}),await x()}catch(T){alert(T.message||"Failed to update banner")}})}),f.querySelectorAll(".btn-delete-food-banner").forEach(u=>{u.addEventListener("click",async()=>{if(confirm("Delete this food banner?"))try{await S.deleteFoodBanner(u.dataset.id),await x()}catch(H){alert(H.message||"Failed to delete banner")}})})}function K(u=null){const H=!!u;let T=(u==null?void 0:u.image)||"",$=(u==null?void 0:u.imagePublicId)||null,_=!1,R=!1;const j=H?"Save Banner":"Publish Banner";y.innerHTML=`
       <div class="food-banner-modal-backdrop">
         <section class="food-banner-modal" role="dialog" aria-modal="true" aria-labelledby="fb-modal-title">
           <header class="food-banner-modal-header">
             <div>
               <p class="food-banner-modal-eyebrow">HOTEL ADMIN · FOOD BANNERS</p>
-              <h2 id="fb-modal-title">${C?"Edit food banner":"Create food banner"}</h2>
+              <h2 id="fb-modal-title">${H?"Edit food banner":"Create food banner"}</h2>
               <p class="food-banner-modal-subtitle">
-                ${C?"Update the promotion shown in your hotel’s Food Details.":"Create a polished promotion for your hotel’s Food Details."}
+                ${H?"Update the promotion shown in your hotel’s Food Details.":"Create a polished promotion for your hotel’s Food Details."}
               </p>
             </div>
             <button type="button" id="close-fb-modal" class="food-banner-modal-close" aria-label="Close dialog">×</button>
@@ -10597,6 +10659,27 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                   <input type="checkbox" name="isActive" id="fb-active-input" />
                 </label>
 
+                <div class="food-banner-field food-banner-field-wide" style="padding: 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: grid; gap: 10px;">
+                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
+                    <input type="checkbox" name="discountEnabled" id="fb-discount-enabled" ${u!=null&&u.discountEnabled?"checked":""} />
+                    <span>Enable Real Food Percentage Discount</span>
+                  </label>
+                  <div style="display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px;">
+                    <div>
+                      <label class="food-banner-label" for="fb-discount-pct">Discount (%)</label>
+                      <input type="number" name="discountPercentage" id="fb-discount-pct" class="form-input" min="0" max="90" value="${(u==null?void 0:u.discountPercentage)??0}" />
+                    </div>
+                    <div>
+                      <label class="food-banner-label" for="fb-valid-from">Valid From</label>
+                      <input type="date" name="offerValidFrom" id="fb-valid-from" class="form-input" value="${u!=null&&u.offerValidFrom?String(u.offerValidFrom).slice(0,10):""}" />
+                    </div>
+                    <div>
+                      <label class="food-banner-label" for="fb-valid-until">Valid Until</label>
+                      <input type="date" name="offerValidUntil" id="fb-valid-until" class="form-input" value="${u!=null&&u.offerValidUntil?String(u.offerValidUntil).slice(0,10):""}" />
+                    </div>
+                  </div>
+                </div>
+
                 <div class="food-banner-field food-banner-field-wide">
                   <div class="food-banner-preview-heading">
                     <label class="food-banner-label" for="fb-preview-card">Live preview</label>
@@ -10622,17 +10705,17 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
             <footer class="food-banner-modal-footer">
               <button type="button" id="cancel-fb-modal" class="btn btn-secondary">Cancel</button>
-              <button type="submit" id="fb-submit-button" class="btn btn-primary">${W}</button>
+              <button type="submit" id="fb-submit-button" class="btn btn-primary">${j}</button>
             </footer>
           </form>
         </section>
       </div>
-    `;const A=()=>{y.innerHTML=""},B=y.querySelector("#close-fb-modal"),O=y.querySelector("#cancel-fb-modal"),_=y.querySelector("#fb-image-input"),q=y.querySelector("#fb-preview-img"),E=y.querySelector("#fb-upload-preview-img"),F=y.querySelector("#fb-upload-preview-empty"),Y=y.querySelector("#fb-preview-empty"),K=y.querySelector("#fb-upload-status"),J=y.querySelector("#fb-title-input"),Z=y.querySelector("#fb-subtitle-input"),X=y.querySelector("#fb-offer-input"),G=y.querySelector("#fb-cta-input"),st=y.querySelector("#fb-order-input"),Q=y.querySelector("#fb-active-input"),at=y.querySelector("#fb-file-input"),dt=y.querySelector("#fb-upload-trigger"),pt=y.querySelector("#fb-submit-button");let et=null;_.value=P,J.value=(m==null?void 0:m.title)||"",Z.value=(m==null?void 0:m.subtitle)||"",X.value=(m==null?void 0:m.offerText)||"",G.value=(m==null?void 0:m.ctaLabel)||"",st.value=(m==null?void 0:m.displayOrder)??0,Q.checked=(m==null?void 0:m.isActive)!==!1;const rt=(I,tt="")=>{K.textContent=I,K.dataset.state=tt},lt=()=>{const I=V||R;pt.disabled=I,dt.disabled=I,at.disabled=I,O.disabled=I,B.disabled=I,pt.textContent=R?C?"Saving…":"Publishing…":W,dt.textContent=V?"Uploading…":"↑  Upload image"},j=()=>{const I=_.value.trim();I!==et&&(et=I,E.hidden=!0,F.hidden=!1,q.hidden=!0,Y.hidden=!1,I?(E.src=I,q.src=I):(E.removeAttribute("src"),q.removeAttribute("src"))),y.querySelector("#fb-preview-title").textContent=J.value.trim()||"Banner Title",y.querySelector("#fb-preview-sub").textContent=Z.value.trim();const tt=y.querySelector("#fb-preview-offer");tt.textContent=X.value.trim(),tt.hidden=!X.value.trim();const ot=y.querySelector("#fb-preview-cta");ot.textContent=G.value.trim(),ot.hidden=!G.value.trim()};E.addEventListener("load",()=>{E.hidden=!1,F.hidden=!0}),q.addEventListener("load",()=>{q.hidden=!1,Y.hidden=!0}),E.addEventListener("error",()=>{E.hidden=!0,F.hidden=!1}),q.addEventListener("error",()=>{q.hidden=!0,Y.hidden=!1}),[_,J,Z,X,G].forEach(I=>I.addEventListener("input",j)),j(),lt(),B.addEventListener("click",A),O.addEventListener("click",A),dt.addEventListener("click",()=>at.click()),at.addEventListener("change",async I=>{var ot;const tt=(ot=I.target.files)==null?void 0:ot[0];if(tt)try{V=!0,lt(),rt("Uploading to Cloudinary…","loading");const it=await k.uploadBannerImage(tt,(e==null?void 0:e.id)||null,ht=>{rt(`Uploading to Cloudinary… ${ht}%`,"loading")});if(!(it!=null&&it.secure_url))throw new Error("Image upload completed without returning an image URL.");P=it.secure_url,$=it.public_id||null,_.value=P,j(),rt("Image uploaded successfully.","success")}catch(it){rt(it.message||"Image upload failed.","error")}finally{V=!1,lt(),at.value=""}}),y.querySelector("#fb-form").addEventListener("submit",async I=>{if(I.preventDefault(),V||R)return;const tt=new FormData(I.target),ot=String(tt.get("image")||"").trim();if(!ot){alert("Banner image is required.");return}const it={hotelId:e==null?void 0:e.id,title:String(tt.get("title")||"").trim(),subtitle:String(tt.get("subtitle")||"").trim(),offerText:String(tt.get("offerText")||"").trim(),ctaLabel:String(tt.get("ctaLabel")||"").trim(),displayOrder:Number(tt.get("displayOrder"))||0,isActive:tt.get("isActive")==="on",image:ot,imagePublicId:$};try{R=!0,lt(),C?await k.updateFoodBanner(m.id,it):await k.createFoodBanner(it),A(),await S()}catch(ht){alert(ht.message||"Failed to save food banner")}finally{R=!1,lt()}})}p.addEventListener("click",()=>{l="menu",p.className="btn btn-primary",u.className="btn btn-secondary",x.className="btn btn-secondary",g.style.display="flex",H.style.display="none",z()}),u.addEventListener("click",()=>{l="orders",u.className="btn btn-primary",p.className="btn btn-secondary",x.className="btn btn-secondary",g.style.display="none",H.style.display="none",T()}),x.addEventListener("click",()=>{l="banners",x.className="btn btn-primary",p.className="btn btn-secondary",u.className="btn btn-secondary",g.style.display="none",H.style.display="flex",N()}),g.addEventListener("click",()=>D()),H.addEventListener("click",()=>U()),await S()}async function gb(o){let e=[];async function a(){o.innerHTML=`
+    `;const L=()=>{y.innerHTML=""},E=y.querySelector("#close-fb-modal"),N=y.querySelector("#cancel-fb-modal"),G=y.querySelector("#fb-image-input"),X=y.querySelector("#fb-preview-img"),U=y.querySelector("#fb-upload-preview-img"),Z=y.querySelector("#fb-upload-preview-empty"),it=y.querySelector("#fb-preview-empty"),st=y.querySelector("#fb-upload-status"),et=y.querySelector("#fb-title-input"),V=y.querySelector("#fb-subtitle-input"),z=y.querySelector("#fb-offer-input"),F=y.querySelector("#fb-cta-input"),dt=y.querySelector("#fb-order-input"),Y=y.querySelector("#fb-active-input"),Q=y.querySelector("#fb-file-input"),ot=y.querySelector("#fb-upload-trigger"),rt=y.querySelector("#fb-submit-button");let J=null;G.value=T,et.value=(u==null?void 0:u.title)||"",V.value=(u==null?void 0:u.subtitle)||"",z.value=(u==null?void 0:u.offerText)||"",F.value=(u==null?void 0:u.ctaLabel)||"",dt.value=(u==null?void 0:u.displayOrder)??0,Y.checked=(u==null?void 0:u.isActive)!==!1;const W=(B,tt="")=>{st.textContent=B,st.dataset.state=tt},at=()=>{const B=_||R;rt.disabled=B,ot.disabled=B,Q.disabled=B,N.disabled=B,E.disabled=B,rt.textContent=R?H?"Saving…":"Publishing…":j,ot.textContent=_?"Uploading…":"↑  Upload image"},O=()=>{const B=G.value.trim();B!==J&&(J=B,U.hidden=!0,Z.hidden=!1,X.hidden=!0,it.hidden=!1,B?(U.src=B,X.src=B):(U.removeAttribute("src"),X.removeAttribute("src"))),y.querySelector("#fb-preview-title").textContent=et.value.trim()||"Banner Title",y.querySelector("#fb-preview-sub").textContent=V.value.trim();const tt=y.querySelector("#fb-preview-offer");tt.textContent=z.value.trim(),tt.hidden=!z.value.trim();const nt=y.querySelector("#fb-preview-cta");nt.textContent=F.value.trim(),nt.hidden=!F.value.trim()};U.addEventListener("load",()=>{U.hidden=!1,Z.hidden=!0}),X.addEventListener("load",()=>{X.hidden=!1,it.hidden=!0}),U.addEventListener("error",()=>{U.hidden=!0,Z.hidden=!1}),X.addEventListener("error",()=>{X.hidden=!0,it.hidden=!1}),[G,et,V,z,F].forEach(B=>B.addEventListener("input",O)),O(),at(),E.addEventListener("click",L),N.addEventListener("click",L),ot.addEventListener("click",()=>Q.click()),Q.addEventListener("change",async B=>{var nt;const tt=(nt=B.target.files)==null?void 0:nt[0];if(tt)try{_=!0,at(),W("Uploading to Cloudinary…","loading");const lt=await S.uploadBannerImage(tt,(e==null?void 0:e.id)||null,ht=>{W(`Uploading to Cloudinary… ${ht}%`,"loading")});if(!(lt!=null&&lt.secure_url))throw new Error("Image upload completed without returning an image URL.");T=lt.secure_url,$=lt.public_id||null,G.value=T,O(),W("Image uploaded successfully.","success")}catch(lt){W(lt.message||"Image upload failed.","error")}finally{_=!1,at(),Q.value=""}}),y.querySelector("#fb-form").addEventListener("submit",async B=>{if(B.preventDefault(),_||R)return;const tt=new FormData(B.target),nt=String(tt.get("image")||"").trim();if(!nt){alert("Banner image is required.");return}const lt={hotelId:e==null?void 0:e.id,title:String(tt.get("title")||"").trim(),subtitle:String(tt.get("subtitle")||"").trim(),offerText:String(tt.get("offerText")||"").trim(),ctaLabel:String(tt.get("ctaLabel")||"").trim(),displayOrder:Number(tt.get("displayOrder"))||0,isActive:tt.get("isActive")==="on",discountEnabled:tt.get("discountEnabled")==="on",discountPercentage:Math.min(90,Math.max(0,Number(tt.get("discountPercentage"))||0)),offerValidFrom:String(tt.get("offerValidFrom")||"").trim()||null,offerValidUntil:String(tt.get("offerValidUntil")||"").trim()||null,image:nt,imagePublicId:$};try{R=!0,at(),H?await S.updateFoodBanner(u.id,lt):await S.createFoodBanner(lt),L(),await x()}catch(ht){alert(ht.message||"Failed to save food banner")}finally{R=!1,at()}})}p.addEventListener("click",()=>{l="menu",p.className="btn btn-primary",m.className="btn btn-secondary",M.className="btn btn-secondary",g.style.display="flex",C.style.display="none",q()}),m.addEventListener("click",()=>{l="orders",m.className="btn btn-primary",p.className="btn btn-secondary",M.className="btn btn-secondary",g.style.display="none",C.style.display="none",P()}),M.addEventListener("click",()=>{l="banners",M.className="btn btn-primary",p.className="btn btn-secondary",m.className="btn btn-secondary",g.style.display="none",C.style.display="flex",D()}),g.addEventListener("click",()=>I()),C.addEventListener("click",()=>K()),await x()}async function gb(o){let e=[];async function a(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading room inventory...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getOwnerHotels()).hotels,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){if(e.length===0){o.innerHTML='<div class="panel-card">Please register a hotel first.</div>';return}const d=e[0],n=d.rooms||[];o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getOwnerHotels()).hotels,r()}catch(d){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${d.message}</div>`}}function r(){if(e.length===0){o.innerHTML='<div class="panel-card">Please register a hotel first.</div>';return}const d=e[0],n=d.rooms||[];o.innerHTML=`
       <div class="filter-bar">
         <div class="filter-group">
           <h2 style="font-size: 1.1rem; font-weight: 700;">Room Categories for ${d.name}</h2>
@@ -10684,7 +10767,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       </div>
 
       <div id="room-modal-root"></div>
-    `,s(d.id),window.lucide&&window.lucide.createIcons()}function s(d){var n;(n=o.querySelector("#btn-add-room"))==null||n.addEventListener("click",()=>{l(d,null)}),o.querySelectorAll(".btn-edit-room").forEach(i=>{i.addEventListener("click",()=>{const h=i.getAttribute("data-room-id"),c=e[0].rooms.find(v=>v.id===h);l(d,c)})})}function l(d,n){var m,C,P;const i=o.querySelector("#room-modal-root"),h=!!n;let c=n&&n.photos&&n.photos[0]?n.photos[0]:"",v=n&&n.photo_public_id?n.photo_public_id:null,b=!1;i.innerHTML=`
+    `,s(d.id),window.lucide&&window.lucide.createIcons()}function s(d){var n;(n=o.querySelector("#btn-add-room"))==null||n.addEventListener("click",()=>{l(d,null)}),o.querySelectorAll(".btn-edit-room").forEach(i=>{i.addEventListener("click",()=>{const h=i.getAttribute("data-room-id"),c=e[0].rooms.find(v=>v.id===h);l(d,c)})})}function l(d,n){var u,H,T;const i=o.querySelector("#room-modal-root"),h=!!n;let c=n&&n.photos&&n.photos[0]?n.photos[0]:"",v=n&&n.photo_public_id?n.photo_public_id:null,b=!1;i.innerHTML=`
       <div class="modal-overlay active">
         <div class="modal-container" style="max-width: 580px; max-height: calc(100vh - 32px);">
           <div class="modal-header">
@@ -10797,10 +10880,10 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const f=i.querySelector("#room-photo-file-input"),p=i.querySelector("#room-photo-dropzone"),u=i.querySelector("#upload-progress-box"),x=i.querySelector("#upload-progress-fill"),L=i.querySelector("#upload-progress-percent"),w=i.querySelector("#upload-progress-label"),M=i.querySelector("#upload-status-box"),g=i.querySelector("#btn-submit-room");function H($,V="info"){M&&(M.className=`upload-status-msg ${V}`,M.innerHTML=`
-        <i data-lucide="${V==="error"?"alert-triangle":V==="success"?"check-circle-2":"info"}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
+    `,window.lucide&&window.lucide.createIcons();const f=i.querySelector("#room-photo-file-input"),p=i.querySelector("#room-photo-dropzone"),m=i.querySelector("#upload-progress-box"),M=i.querySelector("#upload-progress-fill"),A=i.querySelector("#upload-progress-percent"),k=i.querySelector("#upload-progress-label"),w=i.querySelector("#upload-status-box"),g=i.querySelector("#btn-submit-room");function C($,_="info"){w&&(w.className=`upload-status-msg ${_}`,w.innerHTML=`
+        <i data-lucide="${_==="error"?"alert-triangle":_==="success"?"check-circle-2":"info"}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
         <span>${$}</span>
-      `,M.style.display="flex",window.lucide&&window.lucide.createIcons())}function y(){M&&(M.style.display="none",M.innerHTML="")}function S($){c=$,p.className="upload-dropzone has-preview",p.innerHTML=`
+      `,w.style.display="flex",window.lucide&&window.lucide.createIcons())}function y(){w&&(w.style.display="none",w.innerHTML="")}function x($){c=$,p.className="upload-dropzone has-preview",p.innerHTML=`
         <div class="upload-preview-wrapper" id="upload-preview-container">
           <img src="${$}" alt="Room Preview" class="upload-preview-img" id="upload-preview-img">
           <div class="upload-preview-badge">
@@ -10815,7 +10898,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </button>
           </div>
         </div>
-      `,window.lucide&&window.lucide.createIcons(),N()}function T(){c="",v=null,p.className="upload-dropzone",p.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),D()}function P(){c="",v=null,p.className="upload-dropzone",p.innerHTML=`
         <div class="upload-dropzone-content" id="upload-empty-content">
           <div class="upload-dropzone-icon">
             <i data-lucide="cloud-upload" style="width: 24px; height: 24px;"></i>
@@ -10826,12 +10909,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload Image
           </button>
         </div>
-      `,window.lucide&&window.lucide.createIcons(),D()}async function z($){if(!$)return;if(!["image/jpeg","image/jpg","image/png","image/webp"].includes($.type.toLowerCase())){H("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const R=5*1024*1024;if($.size>R){H(`File size exceeds 5 MB limit (${($.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}y(),b=!0,g&&(g.disabled=!0),u.style.display="flex",x.style.width="0%",L.textContent="0%",w.textContent=`Uploading ${$.name}...`;try{const W=await k.uploadRoomImage($,d,A=>{x.style.width=`${A}%`,L.textContent=`${A}%`});c=W.secure_url,v=W.public_id||null,S(c),H("Image uploaded securely to Cloudinary!","success")}catch(W){console.error("Room image upload failed:",W),H(W.message||"Image upload failed. Please check your network or Cloudinary configuration.","error")}finally{b=!1,u.style.display="none",g&&(g.disabled=!1),f&&(f.value="")}}function D(){const $=p.querySelector("#btn-browse-trigger");$==null||$.addEventListener("click",V=>{V.stopPropagation(),f==null||f.click()})}function N(){var $,V;($=p.querySelector("#btn-replace-image"))==null||$.addEventListener("click",R=>{R.stopPropagation(),f==null||f.click()}),(V=p.querySelector("#btn-remove-image"))==null||V.addEventListener("click",R=>{R.stopPropagation(),T(),y()})}p.addEventListener("click",()=>{!c&&!b&&(f==null||f.click())}),f==null||f.addEventListener("change",$=>{$.target.files&&$.target.files[0]&&z($.target.files[0])}),["dragenter","dragover"].forEach($=>{p.addEventListener($,V=>{V.preventDefault(),V.stopPropagation(),p.classList.add("drag-over")})}),["dragleave","drop"].forEach($=>{p.addEventListener($,V=>{V.preventDefault(),V.stopPropagation(),p.classList.remove("drag-over")})}),p.addEventListener("drop",$=>{var R;if(b)return;const V=(R=$.dataTransfer)==null?void 0:R.files;V&&V.length>0&&z(V[0])}),c?N():D();const U=()=>{i.innerHTML=""};(m=i.querySelector("#modal-close"))==null||m.addEventListener("click",U),(C=i.querySelector("#modal-close-action"))==null||C.addEventListener("click",U),(P=i.querySelector("#room-form"))==null||P.addEventListener("submit",async $=>{if($.preventDefault(),b){window.showToast("Please wait for image upload to complete.","warning");return}if(!c){H("Please upload a room photo before proceeding.","error"),window.showToast("Room photo is required.","error");return}const V={hotel_id:d,room_name:i.querySelector("#room-name").value.trim(),room_type:i.querySelector("#room-type").value,max_guests:Number(i.querySelector("#room-capacity").value),price_per_night:Number(i.querySelector("#room-price").value),total_inventory:Number(i.querySelector("#room-inventory").value),description:i.querySelector("#room-desc").value.trim(),photos:[c],photo_public_id:v};try{h?(await k.updateRoom(n.id,V),window.showToast("Room category updated successfully.","success")):(await k.createRoom(V),window.showToast("New room category created successfully.","success")),U(),a()}catch(R){window.showToast(R.message,"error")}})}a()}async function yb(o){o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),I()}async function q($){if(!$)return;if(!["image/jpeg","image/jpg","image/png","image/webp"].includes($.type.toLowerCase())){C("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const R=5*1024*1024;if($.size>R){C(`File size exceeds 5 MB limit (${($.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}y(),b=!0,g&&(g.disabled=!0),m.style.display="flex",M.style.width="0%",A.textContent="0%",k.textContent=`Uploading ${$.name}...`;try{const j=await S.uploadRoomImage($,d,L=>{M.style.width=`${L}%`,A.textContent=`${L}%`});c=j.secure_url,v=j.public_id||null,x(c),C("Image uploaded securely to Cloudinary!","success")}catch(j){console.error("Room image upload failed:",j),C(j.message||"Image upload failed. Please check your network or Cloudinary configuration.","error")}finally{b=!1,m.style.display="none",g&&(g.disabled=!1),f&&(f.value="")}}function I(){const $=p.querySelector("#btn-browse-trigger");$==null||$.addEventListener("click",_=>{_.stopPropagation(),f==null||f.click()})}function D(){var $,_;($=p.querySelector("#btn-replace-image"))==null||$.addEventListener("click",R=>{R.stopPropagation(),f==null||f.click()}),(_=p.querySelector("#btn-remove-image"))==null||_.addEventListener("click",R=>{R.stopPropagation(),P(),y()})}p.addEventListener("click",()=>{!c&&!b&&(f==null||f.click())}),f==null||f.addEventListener("change",$=>{$.target.files&&$.target.files[0]&&q($.target.files[0])}),["dragenter","dragover"].forEach($=>{p.addEventListener($,_=>{_.preventDefault(),_.stopPropagation(),p.classList.add("drag-over")})}),["dragleave","drop"].forEach($=>{p.addEventListener($,_=>{_.preventDefault(),_.stopPropagation(),p.classList.remove("drag-over")})}),p.addEventListener("drop",$=>{var R;if(b)return;const _=(R=$.dataTransfer)==null?void 0:R.files;_&&_.length>0&&q(_[0])}),c?D():I();const K=()=>{i.innerHTML=""};(u=i.querySelector("#modal-close"))==null||u.addEventListener("click",K),(H=i.querySelector("#modal-close-action"))==null||H.addEventListener("click",K),(T=i.querySelector("#room-form"))==null||T.addEventListener("submit",async $=>{if($.preventDefault(),b){window.showToast("Please wait for image upload to complete.","warning");return}if(!c){C("Please upload a room photo before proceeding.","error"),window.showToast("Room photo is required.","error");return}const _={hotel_id:d,room_name:i.querySelector("#room-name").value.trim(),room_type:i.querySelector("#room-type").value,max_guests:Number(i.querySelector("#room-capacity").value),price_per_night:Number(i.querySelector("#room-price").value),total_inventory:Number(i.querySelector("#room-inventory").value),description:i.querySelector("#room-desc").value.trim(),photos:[c],photo_public_id:v};try{h?(await S.updateRoom(n.id,_),window.showToast("Room category updated successfully.","success")):(await S.createRoom(_),window.showToast("New room category created successfully.","success")),K(),a()}catch(R){window.showToast(R.message,"error")}})}a()}async function yb(o){o.innerHTML=`
     <div style="text-align: center; padding: 60px 20px;">
       <i data-lucide="loader-2" style="width: 36px; height: 36px; color: var(--color-primary); animation: spin 1s linear infinite; margin-bottom: 12px; display: inline-block;"></i>
       <p style="color: var(--text-muted); font-size: 0.9rem; font-weight: 500;">Loading availability matrix & room inventory...</p>
     </div>
-  `,window.lucide&&window.lucide.createIcons();try{let n=function(i){var x,L,w,M,g;const h=o.querySelector("#avail-modal-mount");if(!h)return;const c=i.date.split("-"),b=new Date(Number(c[0]),Number(c[1])-1,Number(c[2])).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});h.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();try{let n=function(i){var M,A,k,w,g;const h=o.querySelector("#avail-modal-mount");if(!h)return;const c=i.date.split("-"),b=new Date(Number(c[0]),Number(c[1])-1,Number(c[2])).toLocaleDateString("en-US",{weekday:"long",month:"long",day:"numeric",year:"numeric"});h.innerHTML=`
         <div class="avail-modal-overlay" id="modal-overlay">
           <div class="avail-modal-card">
             <div class="modal-header">
@@ -10903,7 +10986,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </form>
           </div>
         </div>
-      `,window.lucide&&window.lucide.createIcons();const f=()=>{h.innerHTML=""};(x=h.querySelector("#btn-close-block-modal"))==null||x.addEventListener("click",f),(L=h.querySelector("#btn-modal-cancel"))==null||L.addEventListener("click",f),(w=h.querySelector("#modal-overlay"))==null||w.addEventListener("click",H=>{H.target.id==="modal-overlay"&&f()}),(M=h.querySelector("#btn-modal-clear-block"))==null||M.addEventListener("click",async()=>{window.confirm(`Set blocked rooms to 0 for ${i.date}?`)&&await u(0)}),(g=h.querySelector("#form-manage-block"))==null||g.addEventListener("submit",async H=>{H.preventDefault();const y=Number(h.querySelector("#input-blocked-count").value);if(isNaN(y)||y<0){p("Please enter a valid non-negative number.");return}if(y>i.maxBlockable){p(`Cannot block ${y} rooms. Maximum available to block is ${i.maxBlockable} rooms (${i.booked} already booked).`);return}const S=y===0?`Confirm unblocking all rooms for ${i.date}?`:`Confirm blocking ${y} rooms for ${i.date}? These rooms will not be available for guests to book.`;window.confirm(S)&&await u(y)});function p(H){const y=h.querySelector("#modal-error-box");y&&(y.textContent=H,y.style.display="block")}async function u(H){const y=h.querySelector("#btn-modal-save");y&&(y.disabled=!0,y.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...',window.lucide&&window.lucide.createIcons());try{await k.blockAvailability(i.roomId,i.date,H),f(),window.showToast&&window.showToast(H===0?`Unblocked rooms for ${i.date}.`:`Blocked ${H} rooms for ${i.date}.`,"success"),await d()}catch(S){y&&(y.disabled=!1,y.innerHTML="Save Changes"),p(S.message||"Failed to update room availability.")}}};var e=n;let a=[],r="";try{const i=await k.getOwnerHotels();if(i&&i.hotels&&i.hotels.length>0){const h=i.hotels[0];r=h.name||"Hotel Property",a=(h.rooms||[]).filter(c=>c.is_active!==!1)}}catch(i){console.warn("Owner hotels fetch error, falling back to hotel admin rooms:",i)}if(a.length===0)try{const i=await k.getHotelAdminRooms();i&&i.rooms&&i.rooms.length>0&&(a=i.rooms.filter(h=>h.is_active!==!1))}catch(i){console.warn("Hotel admin rooms fetch error:",i)}if(a.length===0){o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons();const f=()=>{h.innerHTML=""};(M=h.querySelector("#btn-close-block-modal"))==null||M.addEventListener("click",f),(A=h.querySelector("#btn-modal-cancel"))==null||A.addEventListener("click",f),(k=h.querySelector("#modal-overlay"))==null||k.addEventListener("click",C=>{C.target.id==="modal-overlay"&&f()}),(w=h.querySelector("#btn-modal-clear-block"))==null||w.addEventListener("click",async()=>{window.confirm(`Set blocked rooms to 0 for ${i.date}?`)&&await m(0)}),(g=h.querySelector("#form-manage-block"))==null||g.addEventListener("submit",async C=>{C.preventDefault();const y=Number(h.querySelector("#input-blocked-count").value);if(isNaN(y)||y<0){p("Please enter a valid non-negative number.");return}if(y>i.maxBlockable){p(`Cannot block ${y} rooms. Maximum available to block is ${i.maxBlockable} rooms (${i.booked} already booked).`);return}const x=y===0?`Confirm unblocking all rooms for ${i.date}?`:`Confirm blocking ${y} rooms for ${i.date}? These rooms will not be available for guests to book.`;window.confirm(x)&&await m(y)});function p(C){const y=h.querySelector("#modal-error-box");y&&(y.textContent=C,y.style.display="block")}async function m(C){const y=h.querySelector("#btn-modal-save");y&&(y.disabled=!0,y.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...',window.lucide&&window.lucide.createIcons());try{await S.blockAvailability(i.roomId,i.date,C),f(),window.showToast&&window.showToast(C===0?`Unblocked rooms for ${i.date}.`:`Blocked ${C} rooms for ${i.date}.`,"success"),await d()}catch(x){y&&(y.disabled=!1,y.innerHTML="Save Changes"),p(x.message||"Failed to update room availability.")}}};var e=n;let a=[],r="";try{const i=await S.getOwnerHotels();if(i&&i.hotels&&i.hotels.length>0){const h=i.hotels[0];r=h.name||"Hotel Property",a=(h.rooms||[]).filter(c=>c.is_active!==!1)}}catch(i){console.warn("Owner hotels fetch error, falling back to hotel admin rooms:",i)}if(a.length===0)try{const i=await S.getHotelAdminRooms();i&&i.rooms&&i.rooms.length>0&&(a=i.rooms.filter(h=>h.is_active!==!1))}catch(i){console.warn("Hotel admin rooms fetch error:",i)}if(a.length===0){o.innerHTML=`
         <div class="panel-card" style="text-align: center; padding: 48px 24px;">
           <div style="width: 56px; height: 56px; border-radius: 50%; background: var(--bg-surface-secondary); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 16px; border: 1px solid var(--border-light);">
             <i data-lucide="bed-double" style="width: 28px; height: 28px; color: var(--text-muted);"></i>
@@ -10916,7 +10999,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <i data-lucide="plus"></i> Go to Room Categories
           </a>
         </div>
-      `,window.lucide&&window.lucide.createIcons();return}let s=a[0].id;const l=i=>{const h=i.getFullYear(),c=String(i.getMonth()+1).padStart(2,"0"),v=String(i.getDate()).padStart(2,"0");return`${h}-${c}-${v}`};async function d(){var w,M;const i=new Date,h=l(i),c=new Date(i.getFullYear(),i.getMonth(),i.getDate()+14),v=l(c),b=a.find(g=>g.id===s)||a[0];let f=[],p=null;try{const g=await k.getRoomAvailability(s,h,v);if(g&&Array.isArray(g.matrix))f=g.matrix;else throw new Error("Unexpected response format from availability endpoint.")}catch(g){p=g.message||"Failed to load availability data."}const u=f.reduce((g,H)=>g+(H.booked_count||0),0),x=f.reduce((g,H)=>g+(H.blocked_count||0),0),L=f.filter(g=>g.available_count===0).length;o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons();return}let s=a[0].id;const l=i=>{const h=i.getFullYear(),c=String(i.getMonth()+1).padStart(2,"0"),v=String(i.getDate()).padStart(2,"0");return`${h}-${c}-${v}`};async function d(){var k,w;const i=new Date,h=l(i),c=new Date(i.getFullYear(),i.getMonth(),i.getDate()+14),v=l(c),b=a.find(g=>g.id===s)||a[0];let f=[],p=null;try{const g=await S.getRoomAvailability(s,h,v);if(g&&Array.isArray(g.matrix))f=g.matrix;else throw new Error("Unexpected response format from availability endpoint.")}catch(g){p=g.message||"Failed to load availability data."}const m=f.reduce((g,C)=>g+(C.booked_count||0),0),M=f.reduce((g,C)=>g+(C.blocked_count||0),0),A=f.filter(g=>g.available_count===0).length;o.innerHTML=`
         <style>
           .avail-matrix-header {
             display: flex;
@@ -11129,15 +11212,15 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </div>
             <div class="avail-summary-chip">
               <span class="avail-chip-label">14-Day Booked Units</span>
-              <span class="avail-chip-value" style="color: #2563EB;">${u} Booked</span>
-              <span style="font-size: 0.72rem; color: var(--text-muted);">${x} Units Blocked / Blackout</span>
+              <span class="avail-chip-value" style="color: #2563EB;">${m} Booked</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted);">${M} Units Blocked / Blackout</span>
             </div>
             <div class="avail-summary-chip">
               <span class="avail-chip-label">Full Capacity Days</span>
-              <span class="avail-chip-value" style="color: ${L>0?"var(--status-danger)":"var(--status-success)"};">
-                ${L} / 14 Days
+              <span class="avail-chip-value" style="color: ${A>0?"var(--status-danger)":"var(--status-success)"};">
+                ${A} / 14 Days
               </span>
-              <span style="font-size: 0.72rem; color: var(--text-muted);">${14-L} Days with Open Slots</span>
+              <span style="font-size: 0.72rem; color: var(--text-muted);">${14-A} Days with Open Slots</span>
             </div>
           </div>
 
@@ -11173,26 +11256,26 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
           <!-- 14-Day Calendar Matrix Cards -->
           <div class="avail-grid-scroll">
-            ${f.map(g=>{const H=g.date.split("-"),y=new Date(Number(H[0]),Number(H[1])-1,Number(H[2])),S=y.toLocaleDateString("en-US",{weekday:"short"}),T=y.toLocaleDateString("en-US",{month:"short",day:"numeric"}),z=g.date===h,D=g.available_count===0,N=g.total_inventory||b.total_inventory||1,U=Math.round(g.booked_count/N*100),m=Math.round(g.blocked_count/N*100),C=Math.max(0,100-U-m);return`
-                <div class="avail-card ${z?"is-today":""} ${D?"is-zero":""}" data-date="${g.date}">
+            ${f.map(g=>{const C=g.date.split("-"),y=new Date(Number(C[0]),Number(C[1])-1,Number(C[2])),x=y.toLocaleDateString("en-US",{weekday:"short"}),P=y.toLocaleDateString("en-US",{month:"short",day:"numeric"}),q=g.date===h,I=g.available_count===0,D=g.total_inventory||b.total_inventory||1,K=Math.round(g.booked_count/D*100),u=Math.round(g.blocked_count/D*100),H=Math.max(0,100-K-u);return`
+                <div class="avail-card ${q?"is-today":""} ${I?"is-zero":""}" data-date="${g.date}">
                   <div>
                     <div class="avail-card-date">
-                      <span>${S}</span>
-                      ${z?'<span class="badge" style="background: var(--color-primary); color: #fff; font-size: 0.6rem; padding: 1px 5px; border-radius: 3px;">TODAY</span>':""}
-                      ${D&&!z?'<span class="badge" style="background: var(--status-danger); color: #fff; font-size: 0.6rem; padding: 1px 5px; border-radius: 3px;">FULL</span>':""}
+                      <span>${x}</span>
+                      ${q?'<span class="badge" style="background: var(--color-primary); color: #fff; font-size: 0.6rem; padding: 1px 5px; border-radius: 3px;">TODAY</span>':""}
+                      ${I&&!q?'<span class="badge" style="background: var(--status-danger); color: #fff; font-size: 0.6rem; padding: 1px 5px; border-radius: 3px;">FULL</span>':""}
                     </div>
-                    <div class="avail-card-subdate">${T}</div>
+                    <div class="avail-card-subdate">${P}</div>
 
                     <div class="avail-count-badge">
                       <span class="avail-count-big">${g.available_count}</span>
-                      <span class="avail-count-unit">open / ${N}</span>
+                      <span class="avail-count-unit">open / ${D}</span>
                     </div>
 
                     <!-- Visual Segmented Bar -->
                     <div class="avail-breakdown-bar" title="Booked: ${g.booked_count}, Blocked: ${g.blocked_count}, Available: ${g.available_count}">
-                      <div class="avail-bar-booked" style="width: ${U}%;"></div>
-                      <div class="avail-bar-blocked" style="width: ${m}%;"></div>
-                      <div class="avail-bar-free" style="width: ${C}%;"></div>
+                      <div class="avail-bar-booked" style="width: ${K}%;"></div>
+                      <div class="avail-bar-blocked" style="width: ${u}%;"></div>
+                      <div class="avail-bar-free" style="width: ${H}%;"></div>
                     </div>
 
                     <div class="avail-breakdown-text">
@@ -11223,7 +11306,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                       data-available="${g.available_count}"
                       data-booked="${g.booked_count}"
                       data-blocked="${g.blocked_count}"
-                      data-total="${N}"
+                      data-total="${D}"
                       style="width: 100%; font-size: 0.72rem; padding: 4px 6px;">
                       <i data-lucide="sliders-horizontal" style="width: 12px; height: 12px;"></i> ${g.blocked_count>0?"Edit Block":"Block Rooms"}
                     </button>
@@ -11235,7 +11318,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
         <!-- Block Inventory Modal Mount Point -->
         <div id="avail-modal-mount"></div>
-      `,window.lucide&&window.lucide.createIcons(),(w=o.querySelector("#btn-retry-matrix"))==null||w.addEventListener("click",()=>{d()}),(M=o.querySelector("#select-room-matrix"))==null||M.addEventListener("change",g=>{s=g.target.value,d()}),o.querySelectorAll(".btn-unblock-direct").forEach(g=>{g.addEventListener("click",async H=>{H.stopPropagation();const y=g.getAttribute("data-date");if(window.confirm(`Are you sure you want to unblock all rooms for ${y}? This will restore available inventory for guests.`)){g.disabled=!0,g.innerHTML='<i data-lucide="loader-2" style="width: 12px; height: 12px; animation: spin 1s linear infinite;"></i> Unblocking...',window.lucide&&window.lucide.createIcons();try{await k.blockAvailability(s,y,0),window.showToast&&window.showToast(`Successfully unblocked rooms for ${y}.`,"success"),await d()}catch(T){g.disabled=!1,g.innerHTML='<i data-lucide="unlock" style="width: 12px; height: 12px;"></i> Unblock',window.lucide&&window.lucide.createIcons(),window.showToast?window.showToast(T.message||"Failed to unblock rooms.","error"):alert(`Error: ${T.message}`)}}})}),o.querySelectorAll(".btn-open-block-modal").forEach(g=>{g.addEventListener("click",()=>{const H=g.getAttribute("data-date"),y=Number(g.getAttribute("data-available")),S=Number(g.getAttribute("data-booked")),T=Number(g.getAttribute("data-blocked")),z=Number(g.getAttribute("data-total")),D=Math.max(0,z-S);n({roomId:s,roomName:b.room_name||b.name,date:H,available:y,booked:S,currentBlocked:T,total:z,maxBlockable:D})})})}await d()}catch(a){o.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),(k=o.querySelector("#btn-retry-matrix"))==null||k.addEventListener("click",()=>{d()}),(w=o.querySelector("#select-room-matrix"))==null||w.addEventListener("change",g=>{s=g.target.value,d()}),o.querySelectorAll(".btn-unblock-direct").forEach(g=>{g.addEventListener("click",async C=>{C.stopPropagation();const y=g.getAttribute("data-date");if(window.confirm(`Are you sure you want to unblock all rooms for ${y}? This will restore available inventory for guests.`)){g.disabled=!0,g.innerHTML='<i data-lucide="loader-2" style="width: 12px; height: 12px; animation: spin 1s linear infinite;"></i> Unblocking...',window.lucide&&window.lucide.createIcons();try{await S.blockAvailability(s,y,0),window.showToast&&window.showToast(`Successfully unblocked rooms for ${y}.`,"success"),await d()}catch(P){g.disabled=!1,g.innerHTML='<i data-lucide="unlock" style="width: 12px; height: 12px;"></i> Unblock',window.lucide&&window.lucide.createIcons(),window.showToast?window.showToast(P.message||"Failed to unblock rooms.","error"):alert(`Error: ${P.message}`)}}})}),o.querySelectorAll(".btn-open-block-modal").forEach(g=>{g.addEventListener("click",()=>{const C=g.getAttribute("data-date"),y=Number(g.getAttribute("data-available")),x=Number(g.getAttribute("data-booked")),P=Number(g.getAttribute("data-blocked")),q=Number(g.getAttribute("data-total")),I=Math.max(0,q-x);n({roomId:s,roomName:b.room_name||b.name,date:C,available:y,booked:x,currentBlocked:P,total:q,maxBlockable:I})})})}await d()}catch(a){o.innerHTML=`
       <div class="panel-card" style="color: var(--status-danger); padding: 30px; text-align: center;">
         <i data-lucide="alert-circle" style="width: 32px; height: 32px; margin-bottom: 8px;"></i>
         <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 4px;">Failed to initialize availability manager</h3>
@@ -11246,7 +11329,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading bookings for your hotel...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getOwnerBookings()).bookings,r()}catch(s){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${s.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getOwnerBookings()).bookings,r()}catch(s){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${s.message}</div>`}}function r(){o.innerHTML=`
       <div class="panel-card" style="padding: 0; overflow: hidden;">
         <div class="card-header" style="padding: 16px 20px; margin-bottom: 0;">
           <div class="card-title-group">
@@ -11296,7 +11379,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading arrivals...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getOwnerBookings()).bookings.filter(d=>d.booking_status==="confirmed"),r()}catch(l){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${l.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getOwnerBookings()).bookings.filter(d=>d.booking_status==="confirmed"),r()}catch(l){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${l.message}</div>`}}function r(){o.innerHTML=`
       <!-- Fast Check-In Search Widget -->
       <div class="panel-card" style="max-width: 620px; margin-bottom: 24px;">
         <div class="card-header">
@@ -11359,12 +11442,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </table>
         </div>
       </div>
-    `,s(),window.lucide&&window.lucide.createIcons()}function s(){var l;o.querySelectorAll(".btn-confirm-checkin").forEach(d=>{d.addEventListener("click",async()=>{const n=d.getAttribute("data-booking-id"),i=d.getAttribute("data-guest-name");try{await k.checkInGuest(n),window.showToast(`Guest ${i} checked in successfully!`,"success"),a()}catch(h){window.showToast(h.message,"error")}})}),(l=o.querySelector("#btn-find-booking"))==null||l.addEventListener("click",()=>{const d=o.querySelector("#checkin-search-id").value.trim().toLowerCase();if(!d)return;const n=e.filter(i=>i.booking_code.toLowerCase().includes(d)||i.customer_name.toLowerCase().includes(d));n.length===0?window.showToast("No reservation matching that reference was found.","error"):window.showToast(`Found reservation for ${n[0].customer_name}!`,"info")})}a()}async function Mb(o){let e=[];async function a(){o.innerHTML=`
+    `,s(),window.lucide&&window.lucide.createIcons()}function s(){var l;o.querySelectorAll(".btn-confirm-checkin").forEach(d=>{d.addEventListener("click",async()=>{const n=d.getAttribute("data-booking-id"),i=d.getAttribute("data-guest-name");try{await S.checkInGuest(n),window.showToast(`Guest ${i} checked in successfully!`,"success"),a()}catch(h){window.showToast(h.message,"error")}})}),(l=o.querySelector("#btn-find-booking"))==null||l.addEventListener("click",()=>{const d=o.querySelector("#checkin-search-id").value.trim().toLowerCase();if(!d)return;const n=e.filter(i=>i.booking_code.toLowerCase().includes(d)||i.customer_name.toLowerCase().includes(d));n.length===0?window.showToast("No reservation matching that reference was found.","error"):window.showToast(`Found reservation for ${n[0].customer_name}!`,"info")})}a()}async function Mb(o){let e=[];async function a(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading in-house guests...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getOwnerBookings()).bookings.filter(d=>d.booking_status==="checked_in"),r()}catch(l){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${l.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getOwnerBookings()).bookings.filter(d=>d.booking_status==="checked_in"),r()}catch(l){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${l.message}</div>`}}function r(){o.innerHTML=`
       <div class="panel-card" style="padding: 0; overflow: hidden;">
         <div class="card-header" style="padding: 16px 20px; margin-bottom: 0;">
           <div class="card-title-group">
@@ -11411,12 +11494,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </table>
         </div>
       </div>
-    `,s(),window.lucide&&window.lucide.createIcons()}function s(){o.querySelectorAll(".btn-confirm-checkout").forEach(l=>{l.addEventListener("click",async()=>{const d=l.getAttribute("data-booking-id"),n=l.getAttribute("data-guest-name");try{await k.checkOutGuest(d),window.showToast(`Guest ${n} checked out. Room released to inventory!`,"success"),a()}catch(i){window.showToast(i.message,"error")}})})}a()}async function xb(o){let e=null;async function a(){o.innerHTML=`
+    `,s(),window.lucide&&window.lucide.createIcons()}function s(){o.querySelectorAll(".btn-confirm-checkout").forEach(l=>{l.addEventListener("click",async()=>{const d=l.getAttribute("data-booking-id"),n=l.getAttribute("data-guest-name");try{await S.checkOutGuest(d),window.showToast(`Guest ${n} checked out. Room released to inventory!`,"success"),a()}catch(i){window.showToast(i.message,"error")}})})}a()}async function xb(o){let e=null;async function a(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading owner earnings ledger...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=await k.getOwnerEarnings(),r()}catch(s){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${s.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=await S.getOwnerEarnings(),r()}catch(s){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${s.message}</div>`}}function r(){o.innerHTML=`
       <div class="metrics-grid">
         <div class="metric-card">
           <div class="metric-header">
@@ -11492,7 +11575,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading pickup services & requests...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{if(a=(await k.getOwnerHotels()).hotels||[],a.length>0){const p=a[0],[u,x]=await Promise.all([k.getPickups({hotel_id:p.id}),k.getHotelPickupSettings(p.id)]);r=u.pickups||[],s=x}n()}catch(f){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error loading pickup data: ${f.message}</div>`}}function n(){if(a.length===0){o.innerHTML='<div class="panel-card">Please register an active hotel first to manage pickup services.</div>';return}const f=a[0],p=s?s.pickup_service_enabled!==!1:!0,u=(s==null?void 0:s.all_locations)||f.pickup_locations||[],x=(s==null?void 0:s.all_vehicles)||f.pickup_vehicles||[],L=r.filter(w=>l==="all"?!0:w.pickup&&w.pickup.status===l);o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{if(a=(await S.getOwnerHotels()).hotels||[],a.length>0){const p=a[0],[m,M]=await Promise.all([S.getPickups({hotel_id:p.id}),S.getHotelPickupSettings(p.id)]);r=m.pickups||[],s=M}n()}catch(f){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error loading pickup data: ${f.message}</div>`}}function n(){if(a.length===0){o.innerHTML='<div class="panel-card">Please register an active hotel first to manage pickup services.</div>';return}const f=a[0],p=s?s.pickup_service_enabled!==!1:!0,m=(s==null?void 0:s.all_locations)||f.pickup_locations||[],M=(s==null?void 0:s.all_vehicles)||f.pickup_vehicles||[],A=r.filter(k=>l==="all"?!0:k.pickup&&k.pickup.status===l);o.innerHTML=`
       <!-- TOP STATUS BAR & GLOBAL TOGGLE -->
       <div class="panel-card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 20px;">
         <div>
@@ -11521,10 +11604,10 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           <i data-lucide="calendar-check"></i> Pickup Requests (${r.length})
         </button>
         <button class="btn btn-sm ${e==="vehicles"?"btn-primary":"btn-secondary"}" id="tab-btn-vehicles">
-          <i data-lucide="car"></i> Vehicle Fleet (${x.length})
+          <i data-lucide="car"></i> Vehicle Fleet (${M.length})
         </button>
         <button class="btn btn-sm ${e==="locations"?"btn-primary":"btn-secondary"}" id="tab-btn-locations">
-          <i data-lucide="map-pin"></i> Pickup Locations (${u.length})
+          <i data-lucide="map-pin"></i> Pickup Locations (${m.length})
         </button>
       </div>
 
@@ -11563,40 +11646,40 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 </tr>
               </thead>
               <tbody>
-                ${L.length===0?`
+                ${A.length===0?`
                   <tr><td colspan="9" style="text-align: center; padding: 36px; color: var(--text-muted);">No pickup requests found for this filter.</td></tr>
-                `:L.map(w=>{const M=w.pickup||{},g=M.driver||{},H=g.name&&g.name.trim()!=="";return`
+                `:A.map(k=>{const w=k.pickup||{},g=w.driver||{},C=g.name&&g.name.trim()!=="";return`
                     <tr>
                       <td>
-                        <span style="font-family: monospace; font-weight: 700; color: var(--color-primary);">${w.booking_code}</span>
+                        <span style="font-family: monospace; font-weight: 700; color: var(--color-primary);">${k.booking_code}</span>
                       </td>
                       <td>
-                        <div style="font-weight: 700;">${w.customer_name}</div>
-                        <div style="font-size: 0.72rem; color: var(--text-muted);">${w.customer_phone||w.customer_email}</div>
+                        <div style="font-weight: 700;">${k.customer_name}</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">${k.customer_phone||k.customer_email}</div>
                       </td>
                       <td>
                         <div style="font-weight: 700; color: var(--color-primary-dark); text-transform: capitalize;">
-                          ${M.type==="airport"?"✈️ Airport":M.type==="railway"?"🚆 Railway":M.type==="bus"?"🚌 Bus":"📍 Custom"}
+                          ${w.type==="airport"?"✈️ Airport":w.type==="railway"?"🚆 Railway":w.type==="bus"?"🚌 Bus":"📍 Custom"}
                         </div>
                         <div style="font-size: 0.75rem; color: var(--text-dark); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
-                          ${M.location_name||"Designated Point"}
+                          ${w.location_name||"Designated Point"}
                         </div>
-                        ${M.flight_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Flight: ${M.flight_number}</div>`:""}
-                        ${M.train_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Train: ${M.train_number}</div>`:""}
+                        ${w.flight_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Flight: ${w.flight_number}</div>`:""}
+                        ${w.train_number?`<div style="font-size: 0.7rem; color: var(--color-primary);">Train: ${w.train_number}</div>`:""}
                       </td>
                       <td>
-                        <div style="font-weight: 600;">${M.pickup_time||"10:30 AM"}</div>
-                        <div style="font-size: 0.72rem; color: var(--text-muted);">${M.pickup_date||w.check_in_date}</div>
+                        <div style="font-weight: 600;">${w.pickup_time||"10:30 AM"}</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">${w.pickup_date||k.check_in_date}</div>
                       </td>
                       <td>
-                        <div style="font-weight: 600;">${M.location_name||"Station Transfer"}</div>
-                        <div style="font-size: 0.72rem; color: var(--text-muted);">${M.pickup_time||"10:30 AM"}</div>
+                        <div style="font-weight: 600;">${w.location_name||"Station Transfer"}</div>
+                        <div style="font-size: 0.72rem; color: var(--text-muted);">${w.pickup_time||"10:30 AM"}</div>
                       </td>
                       <td>
-                        <strong style="color: #2E7D32; font-size: 0.95rem;">${M.pickup_charge===0||M.pickup_service==="FREE"||M.service==="FREE"?"FREE (₹0)":`₹${(M.pickup_charge||0).toLocaleString("en-IN")}`}</strong>
+                        <strong style="color: #2E7D32; font-size: 0.95rem;">${w.pickup_charge===0||w.pickup_service==="FREE"||w.service==="FREE"?"FREE (₹0)":`₹${(w.pickup_charge||0).toLocaleString("en-IN")}`}</strong>
                       </td>
                       <td>
-                        ${H?`
+                        ${C?`
                           <div style="font-weight: 700; font-size: 0.8rem; color: var(--text-dark);">👤 ${g.name}</div>
                           <div style="font-size: 0.7rem; color: var(--text-muted);">${g.phone?"📞 "+g.phone:""} ${g.vehicle_number?`(${g.vehicle_number})`:""}</div>
                         `:`
@@ -11604,14 +11687,14 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                         `}
                       </td>
                       <td>
-                        <span class="status-pill ${M.status||"confirmed"}">${(M.status||"confirmed").replace("_"," ")}</span>
+                        <span class="status-pill ${w.status||"confirmed"}">${(w.status||"confirmed").replace("_"," ")}</span>
                       </td>
                       <td>
                         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-                          <button class="btn btn-secondary btn-sm btn-assign-driver" data-booking-id="${w.booking_id}">
+                          <button class="btn btn-secondary btn-sm btn-assign-driver" data-booking-id="${k.booking_id}">
                             <i data-lucide="user-check"></i> Driver
                           </button>
-                          <button class="btn btn-primary btn-sm btn-update-status" data-booking-id="${w.booking_id}">
+                          <button class="btn btn-primary btn-sm btn-update-status" data-booking-id="${k.booking_id}">
                             <i data-lucide="refresh-cw"></i> Status
                           </button>
                         </div>
@@ -11627,7 +11710,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <!-- TAB 2: VEHICLE FLEET MANAGEMENT -->
       ${e==="vehicles"?`
         <div class="filter-bar" style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
-          <h3 style="font-size: 1rem; font-weight: 700;">Configured Vehicles (${x.length})</h3>
+          <h3 style="font-size: 1rem; font-weight: 700;">Configured Vehicles (${M.length})</h3>
           <button class="btn btn-primary btn-sm" id="btn-add-vehicle">
             <i data-lucide="plus"></i> Add Vehicle
           </button>
@@ -11647,24 +11730,24 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 </tr>
               </thead>
               <tbody>
-                ${x.length===0?`
+                ${M.length===0?`
                   <tr><td colspan="6" style="text-align: center; padding: 30px; color: var(--text-muted);">No vehicles configured yet.</td></tr>
-                `:x.map(w=>`
+                `:M.map(k=>`
                   <tr>
                     <td>
-                      <div style="font-weight: 700; color: var(--text-dark);">${w.name}</div>
-                      <div style="font-size: 0.72rem; color: var(--text-muted);">${w.type||"Sedan"}</div>
+                      <div style="font-weight: 700; color: var(--text-dark);">${k.name}</div>
+                      <div style="font-size: 0.72rem; color: var(--text-muted);">${k.type||"Sedan"}</div>
                     </td>
-                    <td><strong>${w.capacity} Passengers max</strong></td>
-                    <td><strong style="color: var(--status-success); font-size: 0.95rem;">₹${(w.price||800).toLocaleString("en-IN")}</strong></td>
-                    <td><span style="font-family: monospace; font-size: 0.8rem; font-weight: 600;">${w.vehicle_number||"N/A"}</span></td>
-                    <td><span class="status-pill ${w.active!==!1?"active":"inactive"}">${w.active!==!1?"Active":"Inactive"}</span></td>
+                    <td><strong>${k.capacity} Passengers max</strong></td>
+                    <td><strong style="color: var(--status-success); font-size: 0.95rem;">₹${(k.price||800).toLocaleString("en-IN")}</strong></td>
+                    <td><span style="font-family: monospace; font-size: 0.8rem; font-weight: 600;">${k.vehicle_number||"N/A"}</span></td>
+                    <td><span class="status-pill ${k.active!==!1?"active":"inactive"}">${k.active!==!1?"Active":"Inactive"}</span></td>
                     <td>
                       <div style="display: flex; gap: 6px;">
-                        <button class="btn btn-secondary btn-sm btn-edit-vehicle" data-vehicle-id="${w.id}">
+                        <button class="btn btn-secondary btn-sm btn-edit-vehicle" data-vehicle-id="${k.id}">
                           <i data-lucide="edit-3"></i> Edit
                         </button>
-                        <button class="btn btn-secondary btn-sm btn-delete-vehicle" data-vehicle-id="${w.id}" style="color: var(--status-danger);">
+                        <button class="btn btn-secondary btn-sm btn-delete-vehicle" data-vehicle-id="${k.id}" style="color: var(--status-danger);">
                           <i data-lucide="trash-2"></i> Delete
                         </button>
                       </div>
@@ -11680,7 +11763,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <!-- TAB 3: PICKUP LOCATIONS MANAGEMENT -->
       ${e==="locations"?`
         <div class="filter-bar" style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
-          <h3 style="font-size: 1rem; font-weight: 700;">Configured Pickup Locations (${u.length})</h3>
+          <h3 style="font-size: 1rem; font-weight: 700;">Configured Pickup Locations (${m.length})</h3>
           <button class="btn btn-primary btn-sm" id="btn-add-location">
             <i data-lucide="plus"></i> Add Location
           </button>
@@ -11699,20 +11782,20 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 </tr>
               </thead>
               <tbody>
-                ${u.length===0?`
+                ${m.length===0?`
                   <tr><td colspan="5" style="text-align: center; padding: 30px; color: var(--text-muted);">No locations configured yet.</td></tr>
-                `:u.map(w=>`
+                `:m.map(k=>`
                   <tr>
-                    <td><strong style="color: var(--text-dark);">${w.name}</strong></td>
-                    <td><span style="text-transform: capitalize; font-weight: 600; color: var(--color-primary);">${w.type||"Custom"}</span></td>
-                    <td><span style="font-size: 0.8rem; color: var(--text-muted);">${w.address||"N/A"}</span></td>
-                    <td><span class="status-pill ${w.active!==!1?"active":"inactive"}">${w.active!==!1?"Active":"Inactive"}</span></td>
+                    <td><strong style="color: var(--text-dark);">${k.name}</strong></td>
+                    <td><span style="text-transform: capitalize; font-weight: 600; color: var(--color-primary);">${k.type||"Custom"}</span></td>
+                    <td><span style="font-size: 0.8rem; color: var(--text-muted);">${k.address||"N/A"}</span></td>
+                    <td><span class="status-pill ${k.active!==!1?"active":"inactive"}">${k.active!==!1?"Active":"Inactive"}</span></td>
                     <td>
                       <div style="display: flex; gap: 6px;">
-                        <button class="btn btn-secondary btn-sm btn-edit-location" data-location-id="${w.id}">
+                        <button class="btn btn-secondary btn-sm btn-edit-location" data-location-id="${k.id}">
                           <i data-lucide="edit-3"></i> Edit
                         </button>
-                        <button class="btn btn-secondary btn-sm btn-delete-location" data-location-id="${w.id}" style="color: var(--status-danger);">
+                        <button class="btn btn-secondary btn-sm btn-delete-location" data-location-id="${k.id}" style="color: var(--status-danger);">
                           <i data-lucide="trash-2"></i> Delete
                         </button>
                       </div>
@@ -11727,7 +11810,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
       <!-- MODAL CONTAINER -->
       <div id="pickup-modal-root"></div>
-    `,i(f.id),window.lucide&&window.lucide.createIcons()}function i(f){var p,u,x,L,w,M,g;(p=o.querySelector("#tab-btn-requests"))==null||p.addEventListener("click",()=>{e="requests",n()}),(u=o.querySelector("#tab-btn-vehicles"))==null||u.addEventListener("click",()=>{e="vehicles",n()}),(x=o.querySelector("#tab-btn-locations"))==null||x.addEventListener("click",()=>{e="locations",n()}),(L=o.querySelector("#btn-toggle-service"))==null||L.addEventListener("click",async()=>{const H=s?s.pickup_service_enabled!==!1:!0;try{await k.updateHotelPickupSettings(f,!H),window.showToast(`Pickup service ${H?"disabled":"enabled"} for ${a[0].name}.`,"success"),d()}catch(y){window.showToast(y.message,"error")}}),(w=o.querySelector("#status-filter-select"))==null||w.addEventListener("change",H=>{l=H.target.value,n()}),o.querySelectorAll(".btn-assign-driver").forEach(H=>{H.addEventListener("click",()=>{const y=H.getAttribute("data-booking-id"),S=r.find(T=>T.booking_id===y);h(y,S)})}),o.querySelectorAll(".btn-update-status").forEach(H=>{H.addEventListener("click",()=>{const y=H.getAttribute("data-booking-id"),S=r.find(T=>T.booking_id===y);c(y,S)})}),(M=o.querySelector("#btn-add-vehicle"))==null||M.addEventListener("click",()=>{v(f,null)}),o.querySelectorAll(".btn-edit-vehicle").forEach(H=>{H.addEventListener("click",()=>{const y=H.getAttribute("data-vehicle-id"),S=((s==null?void 0:s.all_vehicles)||a[0].pickup_vehicles||[]).find(T=>T.id===y);v(f,S)})}),o.querySelectorAll(".btn-delete-vehicle").forEach(H=>{H.addEventListener("click",async()=>{const y=H.getAttribute("data-vehicle-id");if(confirm("Are you sure you want to remove this vehicle from your fleet?"))try{await k.deletePickupVehicle(f,y),window.showToast("Vehicle removed from fleet.","success"),d()}catch(S){window.showToast(S.message,"error")}})}),(g=o.querySelector("#btn-add-location"))==null||g.addEventListener("click",()=>{b(f,null)}),o.querySelectorAll(".btn-edit-location").forEach(H=>{H.addEventListener("click",()=>{const y=H.getAttribute("data-location-id"),S=((s==null?void 0:s.all_locations)||a[0].pickup_locations||[]).find(T=>T.id===y);b(f,S)})}),o.querySelectorAll(".btn-delete-location").forEach(H=>{H.addEventListener("click",async()=>{const y=H.getAttribute("data-location-id");if(confirm("Are you sure you want to remove this pickup point?"))try{await k.deletePickupLocation(f,y),window.showToast("Pickup point removed.","success"),d()}catch(S){window.showToast(S.message,"error")}})})}function h(f,p){var w,M;const u=o.querySelector("#pickup-modal-root"),x=((w=p==null?void 0:p.pickup)==null?void 0:w.driver)||{};u.innerHTML=`
+    `,i(f.id),window.lucide&&window.lucide.createIcons()}function i(f){var p,m,M,A,k,w,g;(p=o.querySelector("#tab-btn-requests"))==null||p.addEventListener("click",()=>{e="requests",n()}),(m=o.querySelector("#tab-btn-vehicles"))==null||m.addEventListener("click",()=>{e="vehicles",n()}),(M=o.querySelector("#tab-btn-locations"))==null||M.addEventListener("click",()=>{e="locations",n()}),(A=o.querySelector("#btn-toggle-service"))==null||A.addEventListener("click",async()=>{const C=s?s.pickup_service_enabled!==!1:!0;try{await S.updateHotelPickupSettings(f,!C),window.showToast(`Pickup service ${C?"disabled":"enabled"} for ${a[0].name}.`,"success"),d()}catch(y){window.showToast(y.message,"error")}}),(k=o.querySelector("#status-filter-select"))==null||k.addEventListener("change",C=>{l=C.target.value,n()}),o.querySelectorAll(".btn-assign-driver").forEach(C=>{C.addEventListener("click",()=>{const y=C.getAttribute("data-booking-id"),x=r.find(P=>P.booking_id===y);h(y,x)})}),o.querySelectorAll(".btn-update-status").forEach(C=>{C.addEventListener("click",()=>{const y=C.getAttribute("data-booking-id"),x=r.find(P=>P.booking_id===y);c(y,x)})}),(w=o.querySelector("#btn-add-vehicle"))==null||w.addEventListener("click",()=>{v(f,null)}),o.querySelectorAll(".btn-edit-vehicle").forEach(C=>{C.addEventListener("click",()=>{const y=C.getAttribute("data-vehicle-id"),x=((s==null?void 0:s.all_vehicles)||a[0].pickup_vehicles||[]).find(P=>P.id===y);v(f,x)})}),o.querySelectorAll(".btn-delete-vehicle").forEach(C=>{C.addEventListener("click",async()=>{const y=C.getAttribute("data-vehicle-id");if(confirm("Are you sure you want to remove this vehicle from your fleet?"))try{await S.deletePickupVehicle(f,y),window.showToast("Vehicle removed from fleet.","success"),d()}catch(x){window.showToast(x.message,"error")}})}),(g=o.querySelector("#btn-add-location"))==null||g.addEventListener("click",()=>{b(f,null)}),o.querySelectorAll(".btn-edit-location").forEach(C=>{C.addEventListener("click",()=>{const y=C.getAttribute("data-location-id"),x=((s==null?void 0:s.all_locations)||a[0].pickup_locations||[]).find(P=>P.id===y);b(f,x)})}),o.querySelectorAll(".btn-delete-location").forEach(C=>{C.addEventListener("click",async()=>{const y=C.getAttribute("data-location-id");if(confirm("Are you sure you want to remove this pickup point?"))try{await S.deletePickupLocation(f,y),window.showToast("Pickup point removed.","success"),d()}catch(x){window.showToast(x.message,"error")}})})}function h(f,p){var k,w;const m=o.querySelector("#pickup-modal-root"),M=((k=p==null?void 0:p.pickup)==null?void 0:k.driver)||{};m.innerHTML=`
       <div class="modal-backdrop active" id="assign-driver-backdrop">
         <div class="modal-card" style="max-width: 480px; padding: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -11741,17 +11824,17 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           <form id="form-assign-driver">
             <div class="form-group" style="margin-bottom: 12px;">
               <label class="form-label">Driver Full Name *</label>
-              <input type="text" id="driver-name" class="form-control" value="${x.name||""}" placeholder="e.g. Ramesh Chandra" required>
+              <input type="text" id="driver-name" class="form-control" value="${M.name||""}" placeholder="e.g. Ramesh Chandra" required>
             </div>
             <div class="form-group" style="margin-bottom: 12px;">
               <label class="form-label">Driver Phone / WhatsApp *</label>
-              <input type="text" id="driver-phone" class="form-control" value="${x.phone||""}" placeholder="e.g. +91 98300 12345" required>
+              <input type="text" id="driver-phone" class="form-control" value="${M.phone||""}" placeholder="e.g. +91 98300 12345" required>
             </div>
             <div class="form-group" style="margin-bottom: 12px;">
               <label class="form-label">Vehicle Model & Plate Number</label>
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-                <input type="text" id="driver-vehicle" class="form-control" value="${x.vehicle||((M=p==null?void 0:p.pickup)==null?void 0:M.vehicle_name)||"Executive Sedan"}" placeholder="e.g. Toyota Etios">
-                <input type="text" id="driver-vehicle-num" class="form-control" value="${x.vehicle_number||""}" placeholder="e.g. WB-30-AB-1290">
+                <input type="text" id="driver-vehicle" class="form-control" value="${M.vehicle||((w=p==null?void 0:p.pickup)==null?void 0:w.vehicle_name)||"Executive Sedan"}" placeholder="e.g. Toyota Etios">
+                <input type="text" id="driver-vehicle-num" class="form-control" value="${M.vehicle_number||""}" placeholder="e.g. WB-30-AB-1290">
               </div>
             </div>
 
@@ -11762,7 +11845,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const L=()=>{u.innerHTML=""};u.querySelector("#btn-close-assign-modal").addEventListener("click",L),u.querySelector("#btn-cancel-assign").addEventListener("click",L),u.querySelector("#form-assign-driver").addEventListener("submit",async g=>{g.preventDefault();const H={driver_name:u.querySelector("#driver-name").value.trim(),driver_phone:u.querySelector("#driver-phone").value.trim(),vehicle:u.querySelector("#driver-vehicle").value.trim(),vehicle_number:u.querySelector("#driver-vehicle-num").value.trim()};try{await k.assignPickupDriver(f,H),window.showToast("Driver assigned successfully.","success"),L(),d()}catch(y){window.showToast(y.message,"error")}})}function c(f,p){var w;const u=o.querySelector("#pickup-modal-root"),x=((w=p==null?void 0:p.pickup)==null?void 0:w.status)||"confirmed";u.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const A=()=>{m.innerHTML=""};m.querySelector("#btn-close-assign-modal").addEventListener("click",A),m.querySelector("#btn-cancel-assign").addEventListener("click",A),m.querySelector("#form-assign-driver").addEventListener("submit",async g=>{g.preventDefault();const C={driver_name:m.querySelector("#driver-name").value.trim(),driver_phone:m.querySelector("#driver-phone").value.trim(),vehicle:m.querySelector("#driver-vehicle").value.trim(),vehicle_number:m.querySelector("#driver-vehicle-num").value.trim()};try{await S.assignPickupDriver(f,C),window.showToast("Driver assigned successfully.","success"),A(),d()}catch(y){window.showToast(y.message,"error")}})}function c(f,p){var k;const m=o.querySelector("#pickup-modal-root"),M=((k=p==null?void 0:p.pickup)==null?void 0:k.status)||"confirmed";m.innerHTML=`
       <div class="modal-backdrop active" id="update-status-backdrop">
         <div class="modal-card" style="max-width: 440px; padding: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
@@ -11777,14 +11860,14 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <div class="form-group" style="margin-bottom: 14px;">
               <label class="form-label">Pickup Service Status</label>
               <select id="pickup-new-status" class="form-control">
-                <option value="requested" ${x==="requested"?"selected":""}>Requested (Pending review)</option>
-                <option value="confirmed" ${x==="confirmed"?"selected":""}>Confirmed (Accepted)</option>
-                <option value="assigned" ${x==="assigned"?"selected":""}>Vehicle/Driver Assigned</option>
-                <option value="driver_on_way" ${x==="driver_on_way"?"selected":""}>Driver On Way</option>
-                <option value="arrived" ${x==="arrived"?"selected":""}>Driver Arrived at Station/Airport</option>
-                <option value="completed" ${x==="completed"?"selected":""}>Completed (Guest Dropped at Hotel)</option>
-                <option value="rejected" ${x==="rejected"?"selected":""}>Rejected</option>
-                <option value="cancelled" ${x==="cancelled"?"selected":""}>Cancelled</option>
+                <option value="requested" ${M==="requested"?"selected":""}>Requested (Pending review)</option>
+                <option value="confirmed" ${M==="confirmed"?"selected":""}>Confirmed (Accepted)</option>
+                <option value="assigned" ${M==="assigned"?"selected":""}>Vehicle/Driver Assigned</option>
+                <option value="driver_on_way" ${M==="driver_on_way"?"selected":""}>Driver On Way</option>
+                <option value="arrived" ${M==="arrived"?"selected":""}>Driver Arrived at Station/Airport</option>
+                <option value="completed" ${M==="completed"?"selected":""}>Completed (Guest Dropped at Hotel)</option>
+                <option value="rejected" ${M==="rejected"?"selected":""}>Rejected</option>
+                <option value="cancelled" ${M==="cancelled"?"selected":""}>Cancelled</option>
               </select>
             </div>
 
@@ -11800,11 +11883,11 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const L=()=>{u.innerHTML=""};u.querySelector("#btn-close-status-modal").addEventListener("click",L),u.querySelector("#btn-cancel-status").addEventListener("click",L),u.querySelector("#form-update-status").addEventListener("submit",async M=>{M.preventDefault();const g=u.querySelector("#pickup-new-status").value,H=u.querySelector("#status-notes").value.trim();try{await k.updatePickupStatus(f,g,H),window.showToast(`Pickup status updated to ${g.toUpperCase()}.`,"success"),L(),d()}catch(y){window.showToast(y.message,"error")}})}function v(f,p){const u=!!p,x=o.querySelector("#pickup-modal-root");x.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const A=()=>{m.innerHTML=""};m.querySelector("#btn-close-status-modal").addEventListener("click",A),m.querySelector("#btn-cancel-status").addEventListener("click",A),m.querySelector("#form-update-status").addEventListener("submit",async w=>{w.preventDefault();const g=m.querySelector("#pickup-new-status").value,C=m.querySelector("#status-notes").value.trim();try{await S.updatePickupStatus(f,g,C),window.showToast(`Pickup status updated to ${g.toUpperCase()}.`,"success"),A(),d()}catch(y){window.showToast(y.message,"error")}})}function v(f,p){const m=!!p,M=o.querySelector("#pickup-modal-root");M.innerHTML=`
       <div class="modal-backdrop active">
         <div class="modal-card" style="max-width: 460px; padding: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h3 style="font-size: 1.1rem; font-weight: 800;">${u?"Edit Vehicle":"Add New Vehicle"}</h3>
+            <h3 style="font-size: 1.1rem; font-weight: 800;">${m?"Edit Vehicle":"Add New Vehicle"}</h3>
             <button class="btn btn-secondary btn-sm" id="btn-close-veh-modal">✕</button>
           </div>
 
@@ -11845,16 +11928,16 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
               <button type="button" class="btn btn-secondary" id="btn-cancel-veh">Cancel</button>
-              <button type="submit" class="btn btn-primary">${u?"Save Changes":"Add Vehicle"}</button>
+              <button type="submit" class="btn btn-primary">${m?"Save Changes":"Add Vehicle"}</button>
             </div>
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const L=()=>{x.innerHTML=""};x.querySelector("#btn-close-veh-modal").addEventListener("click",L),x.querySelector("#btn-cancel-veh").addEventListener("click",L),x.querySelector("#form-vehicle-manage").addEventListener("submit",async w=>{w.preventDefault();const M={name:x.querySelector("#veh-name").value.trim(),type:x.querySelector("#veh-type").value,capacity:Number(x.querySelector("#veh-capacity").value),price:Number(x.querySelector("#veh-price").value),vehicle_number:x.querySelector("#veh-plate").value.trim(),active:x.querySelector("#veh-active").checked};try{u?(await k.updatePickupVehicle(f,p.id,M),window.showToast("Vehicle updated successfully.","success")):(await k.addPickupVehicle(f,M),window.showToast("Vehicle added to fleet.","success")),L(),d()}catch(g){window.showToast(g.message,"error")}})}function b(f,p){const u=!!p,x=o.querySelector("#pickup-modal-root");x.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const A=()=>{M.innerHTML=""};M.querySelector("#btn-close-veh-modal").addEventListener("click",A),M.querySelector("#btn-cancel-veh").addEventListener("click",A),M.querySelector("#form-vehicle-manage").addEventListener("submit",async k=>{k.preventDefault();const w={name:M.querySelector("#veh-name").value.trim(),type:M.querySelector("#veh-type").value,capacity:Number(M.querySelector("#veh-capacity").value),price:Number(M.querySelector("#veh-price").value),vehicle_number:M.querySelector("#veh-plate").value.trim(),active:M.querySelector("#veh-active").checked};try{m?(await S.updatePickupVehicle(f,p.id,w),window.showToast("Vehicle updated successfully.","success")):(await S.addPickupVehicle(f,w),window.showToast("Vehicle added to fleet.","success")),A(),d()}catch(g){window.showToast(g.message,"error")}})}function b(f,p){const m=!!p,M=o.querySelector("#pickup-modal-root");M.innerHTML=`
       <div class="modal-backdrop active">
         <div class="modal-card" style="max-width: 460px; padding: 24px;">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
-            <h3 style="font-size: 1.1rem; font-weight: 800;">${u?"Edit Pickup Point":"Add Pickup Point"}</h3>
+            <h3 style="font-size: 1.1rem; font-weight: 800;">${m?"Edit Pickup Point":"Add Pickup Point"}</h3>
             <button class="btn btn-secondary btn-sm" id="btn-close-loc-modal">✕</button>
           </div>
 
@@ -11885,17 +11968,17 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
 
             <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px;">
               <button type="button" class="btn btn-secondary" id="btn-cancel-loc">Cancel</button>
-              <button type="submit" class="btn btn-primary">${u?"Save Changes":"Add Location"}</button>
+              <button type="submit" class="btn btn-primary">${m?"Save Changes":"Add Location"}</button>
             </div>
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const L=()=>{x.innerHTML=""};x.querySelector("#btn-close-loc-modal").addEventListener("click",L),x.querySelector("#btn-cancel-loc").addEventListener("click",L),x.querySelector("#form-location-manage").addEventListener("submit",async w=>{w.preventDefault();const M={name:x.querySelector("#loc-name").value.trim(),type:x.querySelector("#loc-type").value,address:x.querySelector("#loc-address").value.trim(),active:x.querySelector("#loc-active").checked};try{u?(await k.updatePickupLocation(f,p.id,M),window.showToast("Pickup point updated.","success")):(await k.addPickupLocation(f,M),window.showToast("Pickup point added.","success")),L(),d()}catch(g){window.showToast(g.message,"error")}})}d()}async function kb(o){let e=[];async function a(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const A=()=>{M.innerHTML=""};M.querySelector("#btn-close-loc-modal").addEventListener("click",A),M.querySelector("#btn-cancel-loc").addEventListener("click",A),M.querySelector("#form-location-manage").addEventListener("submit",async k=>{k.preventDefault();const w={name:M.querySelector("#loc-name").value.trim(),type:M.querySelector("#loc-type").value,address:M.querySelector("#loc-address").value.trim(),active:M.querySelector("#loc-active").checked};try{m?(await S.updatePickupLocation(f,p.id,w),window.showToast("Pickup point updated.","success")):(await S.addPickupLocation(f,w),window.showToast("Pickup point added.","success")),A(),d()}catch(g){window.showToast(g.message,"error")}})}d()}async function kb(o){let e=[];async function a(){o.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading support tickets...</p>
       </div>
-    `,window.lucide&&window.lucide.createIcons();try{e=(await k.getSupportTickets()).tickets,r()}catch(n){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${n.message}</div>`}}function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();try{e=(await S.getSupportTickets()).tickets,r()}catch(n){o.innerHTML=`<div class="panel-card" style="color: var(--status-danger);">Error: ${n.message}</div>`}}function r(){o.innerHTML=`
       <div class="filter-bar">
         <h2 style="font-size: 1.1rem; font-weight: 700;">Partner Helpdesk & Platform Inquiries</h2>
         <button class="btn btn-primary" id="btn-raise-ticket">
@@ -11986,7 +12069,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const i=()=>{n.innerHTML=""};(h=n.querySelector("#modal-close"))==null||h.addEventListener("click",i),(c=n.querySelector("#modal-close-action"))==null||c.addEventListener("click",i),(v=n.querySelector("#new-ticket-form"))==null||v.addEventListener("submit",async b=>{b.preventDefault();try{await k.createSupportTicket({subject:n.querySelector("#ticket-subject").value,category:n.querySelector("#ticket-category").value,message:n.querySelector("#ticket-message").value}),window.showToast("Support ticket dispatched to platform administrator.","success"),i(),a()}catch(f){window.showToast(f.message,"error")}})}function d(n){var v,b,f;const i=e.find(p=>p.id===n);if(!i)return;const h=o.querySelector("#support-modal-root");h.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const i=()=>{n.innerHTML=""};(h=n.querySelector("#modal-close"))==null||h.addEventListener("click",i),(c=n.querySelector("#modal-close-action"))==null||c.addEventListener("click",i),(v=n.querySelector("#new-ticket-form"))==null||v.addEventListener("submit",async b=>{b.preventDefault();try{await S.createSupportTicket({subject:n.querySelector("#ticket-subject").value,category:n.querySelector("#ticket-category").value,message:n.querySelector("#ticket-message").value}),window.showToast("Support ticket dispatched to platform administrator.","success"),i(),a()}catch(f){window.showToast(f.message,"error")}})}function d(n){var v,b,f;const i=e.find(p=>p.id===n);if(!i)return;const h=o.querySelector("#support-modal-root");h.innerHTML=`
       <div class="modal-overlay active">
         <div class="modal-container" style="max-width: 600px;">
           <div class="modal-header">
@@ -12018,7 +12101,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </div>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const c=()=>{h.innerHTML=""};(v=h.querySelector("#modal-close"))==null||v.addEventListener("click",c),(b=h.querySelector("#modal-close-action"))==null||b.addEventListener("click",c),(f=h.querySelector("#btn-send-reply"))==null||f.addEventListener("click",async()=>{const p=h.querySelector("#reply-input").value.trim();if(!p)return;await k.replySupportTicket(n,p),window.showToast("Reply added.","success"),e=(await k.getSupportTickets()).tickets,d(n)})}a()}function Sb(o){let e=1;const a={name:"",hotel_type:"Boutique Hotel",description:"",phone:"",email:"",address:"",city:"",state:"",country:"India",postal_code:"",cover_image:"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",initial_rooms:[{room_name:"Executive Deluxe Suite",room_type:"Suite",description:"Spacious suite with king bed and city skyline view.",max_guests:2,total_inventory:10,price_per_night:6500}]};function r(){o.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const c=()=>{h.innerHTML=""};(v=h.querySelector("#modal-close"))==null||v.addEventListener("click",c),(b=h.querySelector("#modal-close-action"))==null||b.addEventListener("click",c),(f=h.querySelector("#btn-send-reply"))==null||f.addEventListener("click",async()=>{const p=h.querySelector("#reply-input").value.trim();if(!p)return;await S.replySupportTicket(n,p),window.showToast("Reply added.","success"),e=(await S.getSupportTickets()).tickets,d(n)})}a()}function Sb(o){let e=1;const a={name:"",hotel_type:"Boutique Hotel",description:"",phone:"",email:"",address:"",city:"",state:"",country:"India",postal_code:"",cover_image:"https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",initial_rooms:[{room_name:"Executive Deluxe Suite",room_type:"Suite",description:"Spacious suite with king bed and city skyline view.",max_guests:2,total_inventory:10,price_per_night:6500}]};function r(){o.innerHTML=`
       <div style="max-width: 820px; margin: 0 auto;">
         
         <!-- Multi-Step Header Wizard -->
@@ -12188,12 +12271,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           <i data-lucide="info" style="width: 14px; height: 14px; display: inline; margin-right: 4px;"></i>
           Upon submission, your hotel will enter <strong>PENDING VERIFICATION</strong> state. Once the Administrator verifies your documents, your hotel will become immediately discoverable on the Customer Mobile App.
         </div>
-      `}function l(){var n,i,h;(n=o.querySelector("#btn-wizard-next"))==null||n.addEventListener("click",()=>{d(),e+=1,r()}),(i=o.querySelector("#btn-wizard-prev"))==null||i.addEventListener("click",()=>{d(),e-=1,r()}),(h=o.querySelector("#btn-wizard-submit"))==null||h.addEventListener("click",async()=>{try{await k.onboardHotel(a),window.showToast("Hotel submitted for Administrator Verification!","success"),window.navigateTo?window.navigateTo("/owner/dashboard"):window.location.hash="#/owner/dashboard"}catch(c){window.showToast(c.message,"error")}})}function d(){var n,i,h,c,v,b,f,p,u,x,L,w,M;e===1?(a.name=((n=o.querySelector("#inp-name"))==null?void 0:n.value)||a.name,a.hotel_type=((i=o.querySelector("#inp-type"))==null?void 0:i.value)||a.hotel_type,a.description=((h=o.querySelector("#inp-desc"))==null?void 0:h.value)||a.description,a.phone=((c=o.querySelector("#inp-phone"))==null?void 0:c.value)||a.phone,a.email=((v=o.querySelector("#inp-email"))==null?void 0:v.value)||a.email):e===2?(a.address=((b=o.querySelector("#inp-address"))==null?void 0:b.value)||a.address,a.city=((f=o.querySelector("#inp-city"))==null?void 0:f.value)||a.city,a.state=((p=o.querySelector("#inp-state"))==null?void 0:p.value)||a.state,a.postal_code=((u=o.querySelector("#inp-postal"))==null?void 0:u.value)||a.postal_code):e===3?a.cover_image=((x=o.querySelector("#inp-cover"))==null?void 0:x.value)||a.cover_image:e===4&&(a.initial_rooms[0].room_name=((L=o.querySelector("#inp-room-name"))==null?void 0:L.value)||a.initial_rooms[0].room_name,a.initial_rooms[0].price_per_night=Number((w=o.querySelector("#inp-room-price"))==null?void 0:w.value)||a.initial_rooms[0].price_per_night,a.initial_rooms[0].total_inventory=Number((M=o.querySelector("#inp-room-inv"))==null?void 0:M.value)||a.initial_rooms[0].total_inventory)}r()}async function ft(o){var e,a;o.innerHTML=`
+      `}function l(){var n,i,h;(n=o.querySelector("#btn-wizard-next"))==null||n.addEventListener("click",()=>{d(),e+=1,r()}),(i=o.querySelector("#btn-wizard-prev"))==null||i.addEventListener("click",()=>{d(),e-=1,r()}),(h=o.querySelector("#btn-wizard-submit"))==null||h.addEventListener("click",async()=>{try{await S.onboardHotel(a),window.showToast("Hotel submitted for Administrator Verification!","success"),window.navigateTo?window.navigateTo("/owner/dashboard"):window.location.hash="#/owner/dashboard"}catch(c){window.showToast(c.message,"error")}})}function d(){var n,i,h,c,v,b,f,p,m,M,A,k,w;e===1?(a.name=((n=o.querySelector("#inp-name"))==null?void 0:n.value)||a.name,a.hotel_type=((i=o.querySelector("#inp-type"))==null?void 0:i.value)||a.hotel_type,a.description=((h=o.querySelector("#inp-desc"))==null?void 0:h.value)||a.description,a.phone=((c=o.querySelector("#inp-phone"))==null?void 0:c.value)||a.phone,a.email=((v=o.querySelector("#inp-email"))==null?void 0:v.value)||a.email):e===2?(a.address=((b=o.querySelector("#inp-address"))==null?void 0:b.value)||a.address,a.city=((f=o.querySelector("#inp-city"))==null?void 0:f.value)||a.city,a.state=((p=o.querySelector("#inp-state"))==null?void 0:p.value)||a.state,a.postal_code=((m=o.querySelector("#inp-postal"))==null?void 0:m.value)||a.postal_code):e===3?a.cover_image=((M=o.querySelector("#inp-cover"))==null?void 0:M.value)||a.cover_image:e===4&&(a.initial_rooms[0].room_name=((A=o.querySelector("#inp-room-name"))==null?void 0:A.value)||a.initial_rooms[0].room_name,a.initial_rooms[0].price_per_night=Number((k=o.querySelector("#inp-room-price"))==null?void 0:k.value)||a.initial_rooms[0].price_per_night,a.initial_rooms[0].total_inventory=Number((w=o.querySelector("#inp-room-inv"))==null?void 0:w.value)||a.initial_rooms[0].total_inventory)}r()}async function ft(o){var e,a;o.innerHTML=`
     <div style="text-align: center; padding: 40px;">
       <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
       <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading owner profile...</p>
     </div>
-  `,window.lucide&&window.lucide.createIcons();try{const r=await k.getMe(),s=(r==null?void 0:r.user)||r;if(!s||!s.id){o.innerHTML=`
+  `,window.lucide&&window.lucide.createIcons();try{const r=await S.getMe(),s=(r==null?void 0:r.user)||r;if(!s||!s.id){o.innerHTML=`
         <div class="panel-card" style="max-width: 680px; text-align: center; padding: 32px;">
           <i data-lucide="user-x" style="width: 36px; height: 36px; color: var(--text-muted); margin-bottom: 10px;"></i>
           <h3 style="margin: 0 0 6px;">Owner Profile Unavailable</h3>
@@ -12261,15 +12344,15 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <p style="margin: 0 0 12px;">Error loading owner profile: ${(r==null?void 0:r.message)||"Unknown error"}</p>
         <button type="button" class="btn btn-secondary" id="btn-retry-owner-profile">Retry</button>
       </div>
-    `,(a=o.querySelector("#btn-retry-owner-profile"))==null||a.addEventListener("click",()=>ft(o))}}window.lucide={createIcons:(o={})=>{try{jf({icons:$1,...o})}catch(e){console.warn("Lucide icon render warning:",e.message)}},icons:$1};const Hb=new Set(["super_admin","admin","support_admin","finance_admin"]),Cb=new Set(["hotel_admin","owner"]);window.showToast=function(o,e="info"){const a=document.getElementById("toast-root");if(!a)return;const r=document.createElement("div");r.className=`toast ${e}`,r.innerHTML=`
+    `,(a=o.querySelector("#btn-retry-owner-profile"))==null||a.addEventListener("click",()=>ft(o))}}window.lucide={createIcons:(o={})=>{try{jf({icons:$1,...o})}catch(e){console.warn("Lucide icon render warning:",e.message)}},icons:$1};const Cb=new Set(["super_admin","admin","support_admin","finance_admin"]),Hb=new Set(["hotel_admin","owner"]);window.showToast=function(o,e="info"){const a=document.getElementById("toast-root");if(!a)return;const r=document.createElement("div");r.className=`toast ${e}`,r.innerHTML=`
     <i data-lucide="${e==="success"?"check-circle":e==="error"?"alert-circle":"info"}" style="width: 18px; height: 18px; flex-shrink: 0;"></i>
     <span style="font-size: 0.84rem; font-weight: 500;">${o}</span>
-  `,a.appendChild(r),window.lucide&&window.lucide.createIcons(),setTimeout(()=>{r.style.opacity="0",r.style.transform="translateY(10px)",r.style.transition="all 0.3s ease",setTimeout(()=>r.remove(),300)},3500)};window.handleSignOut=function(){k.clearSession(),window.showToast("Signed out successfully.","info"),window.navigateTo("/login")};const mt="hotelhub_theme";function ut(o=localStorage.getItem(mt)||"light"){const e=o==="dark"||o==="light"?o:"light";document.body.setAttribute("data-theme",e);const a=document.getElementById("header-theme-toggle"),r=document.getElementById("header-theme-icon");if(a&&r){const s=e==="dark";r.textContent=s?"☀️":"🌙",a.setAttribute("aria-label",s?"Switch to light mode":"Switch to dark mode"),a.setAttribute("title",s?"Switch to light mode":"Switch to dark mode")}}window.toggleAdminTheme=function(){const e=(document.body.getAttribute("data-theme")==="dark"?"dark":"light")==="dark"?"light":"dark";localStorage.setItem(mt,e),ut(e)};window.addEventListener("DOMContentLoaded",()=>{const o=localStorage.getItem(mt);if(o==="dark"||o==="light"){ut(o);return}const e=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;ut(e?"dark":"light")});window.addEventListener("storage",o=>{o.key===mt&&(o.newValue==="dark"||o.newValue==="light")&&ut(o.newValue)});const P1=document.getElementById("header-theme-toggle");P1&&P1.addEventListener("click",window.toggleAdminTheme);window.navigateTo=function(o){const e=o.startsWith("#")?o:`#${o.startsWith("/")?o:"/"+o}`;window.location.hash!==e?window.location.hash=e:bt()};function Lb(){let o=window.location.hash;return!o&&window.location.pathname&&window.location.pathname!=="/"&&window.location.pathname!=="/index.html"&&(o="#"+window.location.pathname),o||(o="#/login"),o.includes("?")&&(o=o.split("?")[0]),o.includes("&")&&(o=o.split("&")[0]),o.startsWith("#/")||(o.startsWith("#")?o="#/"+o.slice(1):o="#/"+o),o}function bt(){const o=Lb();window.location.hash!==o&&history.replaceState(null,"",o);const e=document.getElementById("app-sidebar"),a=document.getElementById("sidebar-backdrop");e&&e.classList.remove("open"),a&&a.classList.remove("active");const r=document.getElementById("view-content-area"),s=document.getElementById("header-view-title"),l=document.getElementById("header-view-subtitle"),d=document.getElementById("sidebar-nav-root"),n=document.getElementById("user-role-badge"),i=document.getElementById("user-name-display"),h=document.getElementById("sidebar-user-avatar"),c=document.getElementById("user-role-display"),v=document.getElementById("header-user-avatar"),b=document.getElementById("header-user-name"),f=document.getElementById("header-user-role"),p=document.querySelector(".top-header");if(!r)return;const u=k.currentUser,x=!!(k.token&&u),L=u&&Hb.has(u.role),w=u&&Cb.has(u.role),M=u&&u.role==="super_admin",g=u?u.role:null;if(["#/login","#/admin/login","#/hotel-admin/login","#/owner/login","#/","#",""].includes(o)){if(e&&(e.style.display="none"),p&&(p.style.display="none"),x){if(L){window.navigateTo("/admin/dashboard");return}else if(w){window.navigateTo("/hotel-admin/dashboard");return}}Gf(r);return}if(o==="#/register"){e&&(e.style.display="none"),p&&(p.style.display="none"),Jf(r);return}e&&(e.style.display="flex"),p&&(p.style.display="flex");const y=o.startsWith("#/admin"),S=o.startsWith("#/hotel-admin")||o.startsWith("#/owner");if(y){if(!x){window.navigateTo("/login");return}if(!L){if(w){window.showToast("Redirected: Hotel Admin workspace","info"),window.navigateTo("/hotel-admin/dashboard");return}if(o!=="#/admin/access-denied"){window.navigateTo("/admin/access-denied");return}}}if(S){if(!x){window.navigateTo("/login");return}if(!w){if(L){window.showToast("Redirected: Platform Admin workspace","info"),window.navigateTo("/admin/dashboard");return}if(o!=="#/admin/access-denied"){window.navigateTo("/admin/access-denied");return}}}if(u){const T=u.name||"Administrator",z=(u.role||"ADMIN").replace("_"," ").toUpperCase(),D=(T.split(" ").map(N=>N[0]).join("")||"AD").slice(0,2).toUpperCase();i&&(i.textContent=T),c&&(c.textContent=z),h&&(h.textContent=D),v&&(v.textContent=D),b&&(b.textContent=T),f&&(f.textContent=z)}if(y){const T=(u==null?void 0:u.role)==="super_admin"?"SUPER ADMIN":`${((u==null?void 0:u.role)||"ADMIN").replace("_"," ").toUpperCase()}`;n&&(n.textContent=T);let z=`
+  `,a.appendChild(r),window.lucide&&window.lucide.createIcons(),setTimeout(()=>{r.style.opacity="0",r.style.transform="translateY(10px)",r.style.transition="all 0.3s ease",setTimeout(()=>r.remove(),300)},3500)};window.handleSignOut=function(){S.clearSession(),window.showToast("Signed out successfully.","info"),window.navigateTo("/login")};const mt="hotelhub_theme";function ut(o=localStorage.getItem(mt)||"light"){const e=o==="dark"||o==="light"?o:"light";document.body.setAttribute("data-theme",e);const a=document.getElementById("header-theme-toggle"),r=document.getElementById("header-theme-icon");if(a&&r){const s=e==="dark";r.textContent=s?"☀️":"🌙",a.setAttribute("aria-label",s?"Switch to light mode":"Switch to dark mode"),a.setAttribute("title",s?"Switch to light mode":"Switch to dark mode")}}window.toggleAdminTheme=function(){const e=(document.body.getAttribute("data-theme")==="dark"?"dark":"light")==="dark"?"light":"dark";localStorage.setItem(mt,e),ut(e)};window.addEventListener("DOMContentLoaded",()=>{const o=localStorage.getItem(mt);if(o==="dark"||o==="light"){ut(o);return}const e=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;ut(e?"dark":"light")});window.addEventListener("storage",o=>{o.key===mt&&(o.newValue==="dark"||o.newValue==="light")&&ut(o.newValue)});const P1=document.getElementById("header-theme-toggle");P1&&P1.addEventListener("click",window.toggleAdminTheme);window.navigateTo=function(o){const e=o.startsWith("#")?o:`#${o.startsWith("/")?o:"/"+o}`;window.location.hash!==e?window.location.hash=e:bt()};function Ab(){let o=window.location.hash;return!o&&window.location.pathname&&window.location.pathname!=="/"&&window.location.pathname!=="/index.html"&&(o="#"+window.location.pathname),o||(o="#/login"),o.includes("?")&&(o=o.split("?")[0]),o.includes("&")&&(o=o.split("&")[0]),o.startsWith("#/")||(o.startsWith("#")?o="#/"+o.slice(1):o="#/"+o),o}function bt(){const o=Ab();window.location.hash!==o&&history.replaceState(null,"",o);const e=document.getElementById("app-sidebar"),a=document.getElementById("sidebar-backdrop");e&&e.classList.remove("open"),a&&a.classList.remove("active");const r=document.getElementById("view-content-area"),s=document.getElementById("header-view-title"),l=document.getElementById("header-view-subtitle"),d=document.getElementById("sidebar-nav-root"),n=document.getElementById("user-role-badge"),i=document.getElementById("user-name-display"),h=document.getElementById("sidebar-user-avatar"),c=document.getElementById("user-role-display"),v=document.getElementById("header-user-avatar"),b=document.getElementById("header-user-name"),f=document.getElementById("header-user-role"),p=document.querySelector(".top-header");if(!r)return;const m=S.currentUser,M=!!(S.token&&m),A=m&&Cb.has(m.role),k=m&&Hb.has(m.role),w=m&&m.role==="super_admin",g=m?m.role:null;if(["#/login","#/admin/login","#/hotel-admin/login","#/owner/login","#/","#",""].includes(o)){if(e&&(e.style.display="none"),p&&(p.style.display="none"),M){if(A){window.navigateTo("/admin/dashboard");return}else if(k){window.navigateTo("/hotel-admin/dashboard");return}}Gf(r);return}if(o==="#/register"){e&&(e.style.display="none"),p&&(p.style.display="none"),Jf(r);return}e&&(e.style.display="flex"),p&&(p.style.display="flex");const y=o.startsWith("#/admin"),x=o.startsWith("#/hotel-admin")||o.startsWith("#/owner");if(y){if(!M){window.navigateTo("/login");return}if(!A){if(k){window.showToast("Redirected: Hotel Admin workspace","info"),window.navigateTo("/hotel-admin/dashboard");return}if(o!=="#/admin/access-denied"){window.navigateTo("/admin/access-denied");return}}}if(x){if(!M){window.navigateTo("/login");return}if(!k){if(A){window.showToast("Redirected: Platform Admin workspace","info"),window.navigateTo("/admin/dashboard");return}if(o!=="#/admin/access-denied"){window.navigateTo("/admin/access-denied");return}}}if(m){const P=m.name||"Administrator",q=(m.role||"ADMIN").replace("_"," ").toUpperCase(),I=(P.split(" ").map(D=>D[0]).join("")||"AD").slice(0,2).toUpperCase();i&&(i.textContent=P),c&&(c.textContent=q),h&&(h.textContent=I),v&&(v.textContent=I),b&&(b.textContent=P),f&&(f.textContent=q)}if(y){const P=(m==null?void 0:m.role)==="super_admin"?"SUPER ADMIN":`${((m==null?void 0:m.role)||"ADMIN").replace("_"," ").toUpperCase()}`;n&&(n.textContent=P);let q=`
       <div class="nav-section-label">Core Executive</div>
       <a href="#/admin/dashboard" class="nav-item ${o==="#/admin/dashboard"?"active":""}">
         <div class="nav-item-left"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></div>
       </a>
-    `;(M||g==="admin")&&(z+=`
+    `;(w||g==="admin")&&(q+=`
         <div class="nav-section-label">Hotel Ecosystem</div>
         <a href="#/admin/hotels" class="nav-item ${o==="#/admin/hotels"?"active":""}">
           <div class="nav-item-left"><i data-lucide="building-2"></i><span>Hotels</span></div>
@@ -12277,7 +12360,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <a href="#/admin/owners" class="nav-item ${o==="#/admin/owners"?"active":""}">
           <div class="nav-item-left"><i data-lucide="shield-check"></i><span>Owner KYC</span></div>
         </a>
-      `),z+=`
+      `),q+=`
       <div class="nav-section-label">Operations</div>
       <a href="#/admin/bookings" class="nav-item ${o==="#/admin/bookings"?"active":""}">
         <div class="nav-item-left"><i data-lucide="calendar-check"></i><span>Bookings</span></div>
@@ -12285,7 +12368,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <a href="#/admin/pickups" class="nav-item ${o==="#/admin/pickups"?"active":""}">
         <div class="nav-item-left"><i data-lucide="car"></i><span>Pickups Activity</span></div>
       </a>
-    `,(M||g==="admin"||g==="finance_admin")&&(z+=`
+    `,(w||g==="admin"||g==="finance_admin")&&(q+=`
         <div class="nav-section-label">Financial Accounting</div>
         <a href="#/admin/payments" class="nav-item ${o==="#/admin/payments"?"active":""}">
           <div class="nav-item-left"><i data-lucide="credit-card"></i><span>Payments</span></div>
@@ -12299,7 +12382,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <a href="#/admin/reports" class="nav-item ${o==="#/admin/reports"||o==="#/admin/statements"?"active":""}">
           <div class="nav-item-left"><i data-lucide="file-bar-chart-2"></i><span>Statements</span></div>
         </a>
-      `),(M||g==="admin"||g==="support_admin")&&(z+=`
+      `),(w||g==="admin"||g==="support_admin")&&(q+=`
         <div class="nav-section-label">Guest Experience</div>
         <a href="#/admin/customers" class="nav-item ${o==="#/admin/customers"?"active":""}">
           <div class="nav-item-left"><i data-lucide="users"></i><span>Customers</span></div>
@@ -12307,7 +12390,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <a href="#/admin/support" class="nav-item ${o==="#/admin/support"?"active":""}">
           <div class="nav-item-left"><i data-lucide="life-buoy"></i><span>Support Desk</span></div>
         </a>
-      `),M?z+=`
+      `),w?q+=`
         <div class="nav-section-label">System</div>
         <a href="#/admin/admins" class="nav-item ${o.startsWith("#/admin/admins")?"active":""}">
           <div class="nav-item-left"><i data-lucide="user-cog"></i><span>Admin Users</span></div>
@@ -12315,12 +12398,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
         <a href="#/admin/settings" class="nav-item ${o==="#/admin/settings"?"active":""}">
           <div class="nav-item-left"><i data-lucide="sliders"></i><span>Settings</span></div>
         </a>
-      `:g==="admin"&&(z+=`
+      `:g==="admin"&&(q+=`
         <div class="nav-section-label">System</div>
         <a href="#/admin/settings" class="nav-item ${o==="#/admin/settings"?"active":""}">
           <div class="nav-item-left"><i data-lucide="sliders"></i><span>Settings</span></div>
         </a>
-      `),z+=`
+      `),q+=`
       <div class="nav-section-label">Account</div>
       <a href="#/admin/profile" class="nav-item ${o==="#/admin/profile"?"active":""}">
         <div class="nav-item-left"><i data-lucide="user"></i><span>Profile</span></div>
@@ -12328,7 +12411,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <a href="javascript:void(0)" onclick="window.handleSignOut()" class="nav-item" style="color: #EF4444;">
         <div class="nav-item-left"><i data-lucide="log-out"></i><span>Sign Out</span></div>
       </a>
-    `,d.innerHTML=z}else S&&(n&&(n.textContent="HOTEL ADMIN"),d.innerHTML=`
+    `,d.innerHTML=q}else x&&(n&&(n.textContent="HOTEL ADMIN"),d.innerHTML=`
       <div class="nav-section-label">HOTEL MANAGEMENT</div>
       <a href="#/hotel-admin/dashboard" class="nav-item ${o==="#/hotel-admin/dashboard"||o==="#/owner/dashboard"?"active":""}">
         <div class="nav-item-left"><i data-lucide="layout-dashboard"></i><span>Dashboard</span></div>
@@ -12378,4 +12461,4 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <a href="javascript:void(0)" onclick="window.handleSignOut()" class="nav-item" style="color: #EF4444;">
         <div class="nav-item-left"><i data-lucide="log-out"></i><span>Sign Out</span></div>
       </a>
-    `);switch(o){case"#/admin/dashboard":s.textContent="Executive Control Center",l.textContent="Live centralized overview of properties, bookings & financial settlements",Wf(r);break;case"#/admin/hotels":s.textContent="Hotel Directory & Governance",l.textContent="Inspect properties, verify compliance documents, and control active status",Kf(r);break;case"#/admin/owners":s.textContent="Hotel Owner Verification (KYC)",l.textContent="Review business registration, PAN/GSTIN documentation, and bank settlement details",Yf(r);break;case"#/admin/bookings":s.textContent="Centralized Booking Ledger",l.textContent="Audit all guest reservations, stay dates, and digital invoice breakdowns",Xf(r);break;case"#/admin/pickups":s.textContent="Centralized Transfer Logistics",l.textContent="Platform-wide pickup requests, hotel vehicle fleets, and transfer logs",cb(r);break;case"#/admin/payments":if(!M&&g!=="admin"&&g!=="finance_admin"){nt(r,"Finance Administrator");break}s.textContent="Payment Transaction Logs",l.textContent="Real-time gateway settlements, UPI/Card transaction records, and status",Qf(r);break;case"#/admin/refunds":if(!M&&g!=="admin"&&g!=="finance_admin"){nt(r,"Finance Administrator");break}s.textContent="Cancellation Refund Queue",l.textContent="Process guest cancellation claims with policy fee deduction and bank settlement",tb(r);break;case"#/admin/commissions":if(!M&&g!=="admin"&&g!=="finance_admin"){nt(r,"Finance Administrator");break}s.textContent="Commission Engine & Rules",l.textContent="Manage platform take-rate percentage and review auditable cut ledger",eb(r);break;case"#/admin/customers":if(!M&&g!=="admin"&&g!=="support_admin"){nt(r,"Support Administrator");break}s.textContent="Customer Accounts Directory",l.textContent="Registered mobile app guests, lifetime reservations, and contact records",ab(r);break;case"#/admin/support":if(!M&&g!=="admin"&&g!=="support_admin"){nt(r,"Support Administrator");break}s.textContent="Centralized Support Desk",l.textContent="Two-way resolution hub for customer and hotel partner inquiries",ob(r);break;case"#/admin/reports":case"#/admin/statements":if(!M&&g!=="admin"&&g!=="finance_admin"){nt(r,"Finance Administrator");break}s.textContent="Financial Income Statements",l.textContent="Daily and monthly revenue accounting with auditable CSV export",ib(r);break;case"#/admin/settings":if(!M&&g!=="admin"){nt(r,"Super Administrator");break}s.textContent="Platform Global Settings",l.textContent="Configure live maintenance modes, payment gateways, and policies",db(r);break;case"#/admin/admins":case"#/admin/users":if(!M){nt(r,"Super Administrator");break}s.textContent="Administrator Security & Roles",l.textContent="Manage administrator accounts, assign role permissions, and view audit trail",rb(r);break;case"#/admin/admins/create":if(!M){nt(r,"Super Administrator");break}s.textContent="Provision New Administrator",l.textContent="Grant controlled administrative authority and assign granular operational permissions",nb(r);break;case"#/admin/profile":s.textContent="Administrator Profile & Security",l.textContent="Manage personal administrative credentials and update password",lb(r);break;case"#/admin/access-denied":s.textContent="Access Restricted",l.textContent="You do not have the required permissions to view this administrative page",nt(r);break;case"#/hotel-admin/dashboard":case"#/owner/dashboard":s.textContent="Hotel Management Dashboard",l.textContent="Track room inventory, today’s arrivals, departures, and net earnings",pb(r);break;case"#/hotel-admin/property":case"#/hotel-admin/hotel":case"#/owner/hotel":s.textContent="Property Details & Media",l.textContent="Edit hotel details, address, amenities, and high-resolution photo gallery",hb(r);break;case"#/hotel-admin/banners":case"#/owner/banners":s.textContent="Customer App Banners",l.textContent="Add, arrange, and manage the promotional hero sliders shown on the app",vb(r);break;case"#/hotel-admin/food":case"#/owner/food":s.textContent="Food & Dining Menu",l.textContent="Add, update, and manage food items served at your hotel",mb(r);break;case"#/hotel-admin/rooms":case"#/owner/rooms":s.textContent="Room Categories & Inventory",l.textContent="Add room categories, set nightly tariffs, capacity, and manage available units",gb(r);break;case"#/hotel-admin/availability":case"#/owner/availability":s.textContent="Availability Matrix",l.textContent="Real-time room occupancy grid with single-click blackout date blocking",yb(r);break;case"#/hotel-admin/bookings":case"#/owner/bookings":s.textContent="Reservations Management",l.textContent="Full list of guest bookings with stay dates, guest contact, and payout details",fb(r);break;case"#/hotel-admin/pickups":case"#/owner/pickups":s.textContent="Pickup Service & Fleet Logistics",l.textContent="Manage guest transfer requests, driver allocations, and vehicle fleets",wb(r);break;case"#/hotel-admin/check-in":case"#/owner/check-in":s.textContent="Front Desk Check-In",l.textContent="Search by Booking ID to verify guest identity and confirm check-in",bb(r);break;case"#/hotel-admin/check-out":case"#/owner/check-out":s.textContent="Front Desk Check-Out",l.textContent="Check out guests, finalize billing, and release rooms back to active inventory",Mb(r);break;case"#/hotel-admin/earnings":case"#/owner/earnings":s.textContent="Net Earnings & Settlements",l.textContent="Traceable 85% net earnings per reservation with platform fee deductions",xb(r);break;case"#/hotel-admin/onboard":case"#/owner/onboard":s.textContent="Register New Property",l.textContent="5-step onboarding wizard to submit new hotels for platform review",Sb(r);break;case"#/hotel-admin/profile":case"#/owner/profile":s.textContent="Owner KYC & Business Profile",l.textContent="Commercial registration, PAN, GSTIN, and bank settlement details",ft(r);break;case"#/hotel-admin/support":case"#/owner/support":s.textContent="Partner Concierge & Support",l.textContent="Direct priority messaging channel with HotelHub platform administrators",kb(r);break;default:y?window.navigateTo("/admin/dashboard"):S?window.navigateTo("/hotel-admin/dashboard"):window.navigateTo("/admin/dashboard");break}window.lucide&&window.lucide.createIcons()}function Ab(){const o=document.getElementById("btn-mobile-sidebar-toggle"),e=document.getElementById("btn-close-sidebar"),a=document.getElementById("sidebar-backdrop"),r=document.getElementById("app-sidebar");o&&r&&a&&o.addEventListener("click",s=>{s.stopPropagation(),r.classList.add("open"),a.classList.add("active")}),e&&r&&a&&e.addEventListener("click",s=>{s.stopPropagation(),r.classList.remove("open"),a.classList.remove("active")}),a&&r&&a.addEventListener("click",()=>{r.classList.remove("open"),a.classList.remove("active")})}window.addEventListener("hashchange",bt);window.addEventListener("DOMContentLoaded",()=>{Ab(),bt()});
+    `);switch(o){case"#/admin/dashboard":s.textContent="Executive Control Center",l.textContent="Live centralized overview of properties, bookings & financial settlements",Wf(r);break;case"#/admin/hotels":s.textContent="Hotel Directory & Governance",l.textContent="Inspect properties, verify compliance documents, and control active status",Kf(r);break;case"#/admin/owners":s.textContent="Hotel Owner Verification (KYC)",l.textContent="Review business registration, PAN/GSTIN documentation, and bank settlement details",Yf(r);break;case"#/admin/bookings":s.textContent="Centralized Booking Ledger",l.textContent="Audit all guest reservations, stay dates, and digital invoice breakdowns",Xf(r);break;case"#/admin/pickups":s.textContent="Centralized Transfer Logistics",l.textContent="Platform-wide pickup requests, hotel vehicle fleets, and transfer logs",cb(r);break;case"#/admin/payments":if(!w&&g!=="admin"&&g!=="finance_admin"){ct(r,"Finance Administrator");break}s.textContent="Payment Transaction Logs",l.textContent="Real-time gateway settlements, UPI/Card transaction records, and status",Qf(r);break;case"#/admin/refunds":if(!w&&g!=="admin"&&g!=="finance_admin"){ct(r,"Finance Administrator");break}s.textContent="Cancellation Refund Queue",l.textContent="Process guest cancellation claims with policy fee deduction and bank settlement",tb(r);break;case"#/admin/commissions":if(!w&&g!=="admin"&&g!=="finance_admin"){ct(r,"Finance Administrator");break}s.textContent="Commission Engine & Rules",l.textContent="Manage platform take-rate percentage and review auditable cut ledger",eb(r);break;case"#/admin/customers":if(!w&&g!=="admin"&&g!=="support_admin"){ct(r,"Support Administrator");break}s.textContent="Customer Accounts Directory",l.textContent="Registered mobile app guests, lifetime reservations, and contact records",ab(r);break;case"#/admin/support":if(!w&&g!=="admin"&&g!=="support_admin"){ct(r,"Support Administrator");break}s.textContent="Centralized Support Desk",l.textContent="Two-way resolution hub for customer and hotel partner inquiries",ob(r);break;case"#/admin/reports":case"#/admin/statements":if(!w&&g!=="admin"&&g!=="finance_admin"){ct(r,"Finance Administrator");break}s.textContent="Financial Income Statements",l.textContent="Daily and monthly revenue accounting with auditable CSV export",ib(r);break;case"#/admin/settings":if(!w&&g!=="admin"){ct(r,"Super Administrator");break}s.textContent="Platform Global Settings",l.textContent="Configure live maintenance modes, payment gateways, and policies",db(r);break;case"#/admin/admins":case"#/admin/users":if(!w){ct(r,"Super Administrator");break}s.textContent="Administrator Security & Roles",l.textContent="Manage administrator accounts, assign role permissions, and view audit trail",rb(r);break;case"#/admin/admins/create":if(!w){ct(r,"Super Administrator");break}s.textContent="Provision New Administrator",l.textContent="Grant controlled administrative authority and assign granular operational permissions",nb(r);break;case"#/admin/profile":s.textContent="Administrator Profile & Security",l.textContent="Manage personal administrative credentials and update password",lb(r);break;case"#/admin/access-denied":s.textContent="Access Restricted",l.textContent="You do not have the required permissions to view this administrative page",ct(r);break;case"#/hotel-admin/dashboard":case"#/owner/dashboard":s.textContent="Hotel Management Dashboard",l.textContent="Track room inventory, today’s arrivals, departures, and net earnings",pb(r);break;case"#/hotel-admin/property":case"#/hotel-admin/hotel":case"#/owner/hotel":s.textContent="Property Details & Media",l.textContent="Edit hotel details, address, amenities, and high-resolution photo gallery",hb(r);break;case"#/hotel-admin/banners":case"#/owner/banners":s.textContent="Customer App Banners",l.textContent="Add, arrange, and manage the promotional hero sliders shown on the app",vb(r);break;case"#/hotel-admin/food":case"#/owner/food":s.textContent="Food & Dining Menu",l.textContent="Add, update, and manage food items served at your hotel",mb(r);break;case"#/hotel-admin/rooms":case"#/owner/rooms":s.textContent="Room Categories & Inventory",l.textContent="Add room categories, set nightly tariffs, capacity, and manage available units",gb(r);break;case"#/hotel-admin/availability":case"#/owner/availability":s.textContent="Availability Matrix",l.textContent="Real-time room occupancy grid with single-click blackout date blocking",yb(r);break;case"#/hotel-admin/bookings":case"#/owner/bookings":s.textContent="Reservations Management",l.textContent="Full list of guest bookings with stay dates, guest contact, and payout details",fb(r);break;case"#/hotel-admin/pickups":case"#/owner/pickups":s.textContent="Pickup Service & Fleet Logistics",l.textContent="Manage guest transfer requests, driver allocations, and vehicle fleets",wb(r);break;case"#/hotel-admin/check-in":case"#/owner/check-in":s.textContent="Front Desk Check-In",l.textContent="Search by Booking ID to verify guest identity and confirm check-in",bb(r);break;case"#/hotel-admin/check-out":case"#/owner/check-out":s.textContent="Front Desk Check-Out",l.textContent="Check out guests, finalize billing, and release rooms back to active inventory",Mb(r);break;case"#/hotel-admin/earnings":case"#/owner/earnings":s.textContent="Net Earnings & Settlements",l.textContent="Traceable 85% net earnings per reservation with platform fee deductions",xb(r);break;case"#/hotel-admin/onboard":case"#/owner/onboard":s.textContent="Register New Property",l.textContent="5-step onboarding wizard to submit new hotels for platform review",Sb(r);break;case"#/hotel-admin/profile":case"#/owner/profile":s.textContent="Owner KYC & Business Profile",l.textContent="Commercial registration, PAN, GSTIN, and bank settlement details",ft(r);break;case"#/hotel-admin/support":case"#/owner/support":s.textContent="Partner Concierge & Support",l.textContent="Direct priority messaging channel with HotelHub platform administrators",kb(r);break;default:y?window.navigateTo("/admin/dashboard"):x?window.navigateTo("/hotel-admin/dashboard"):window.navigateTo("/admin/dashboard");break}window.lucide&&window.lucide.createIcons()}function Lb(){const o=document.getElementById("btn-mobile-sidebar-toggle"),e=document.getElementById("btn-close-sidebar"),a=document.getElementById("sidebar-backdrop"),r=document.getElementById("app-sidebar");o&&r&&a&&o.addEventListener("click",s=>{s.stopPropagation(),r.classList.add("open"),a.classList.add("active")}),e&&r&&a&&e.addEventListener("click",s=>{s.stopPropagation(),r.classList.remove("open"),a.classList.remove("active")}),a&&r&&a.addEventListener("click",()=>{r.classList.remove("open"),a.classList.remove("active")})}window.addEventListener("hashchange",bt);window.addEventListener("DOMContentLoaded",()=>{Lb(),bt()});

@@ -6,7 +6,11 @@ import { COLORS } from '../theme/colors';
 export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite = false, nights = 2 }) {
   const [imageError, setImageError] = useState(false);
   const currency = hotel.currency || '₹';
-  const price = hotel.pricePerNight || hotel.starting_price || (hotel.rooms && hotel.rooms[0]?.price_per_night) || 2400;
+  const price = hotel.pricePerNight || hotel.starting_price || (hotel.rooms && hotel.rooms[0]?.discounted_price) || (hotel.rooms && hotel.rooms[0]?.price_per_night) || 2400;
+  const originalPrice = Number(hotel.original_starting_price || 0);
+  const discountPct = Number(hotel.discount_percentage || 0);
+  const discountAmount = Number(hotel.discount_amount || 0);
+  const hasDiscount = discountPct > 0 && originalPrice > price;
   const totalPrice = price * (nights > 0 ? nights : 2);
   
   const coverUri = hotel.coverImage || hotel.cover_image || (hotel.images && hotel.images[0]) || (hotel.gallery && hotel.gallery[0]);
@@ -87,7 +91,17 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
 
           {/* Right Price Column */}
           <View style={styles.priceColumn}>
+            {hasDiscount ? (
+              <Text style={styles.offerSavingsText}>
+                {discountPct}% OFF · Save {currency}{Math.round(discountAmount).toLocaleString('en-IN')}/night
+              </Text>
+            ) : null}
             <View style={styles.priceRow}>
+              {hasDiscount ? (
+                <Text style={styles.originalPriceStrike}>
+                  {currency}{Number(originalPrice).toLocaleString('en-IN')}{' '}
+                </Text>
+              ) : null}
               <Text style={styles.priceAmount}>
                 {currency}{Number(price).toLocaleString('en-IN')}
               </Text>
@@ -223,6 +237,19 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '800',
     color: '#FF6A00',
+  },
+  originalPriceStrike: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: '#94A3B8',
+    textDecorationLine: 'line-through',
+    marginRight: 4,
+  },
+  offerSavingsText: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#16A34A',
+    marginBottom: 2,
   },
   priceUnit: {
     fontSize: 12,

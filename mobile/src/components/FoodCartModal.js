@@ -34,6 +34,8 @@ export default function FoodCartModal({ visible, onClose, onProceedToCheckout })
   const {
     cart,
     cartCount,
+    cartOriginalSubtotal,
+    cartDiscountTotal,
     cartTotal,
     cartHotelName,
     addToCart,
@@ -174,8 +176,14 @@ export default function FoodCartModal({ visible, onClose, onProceedToCheckout })
                 </Text>
                 <View style={styles.priceRow}>
                   <Text style={styles.priceLabel}>Item Subtotal ({cartCount} {cartCount === 1 ? 'item' : 'items'})</Text>
-                  <Text style={[styles.priceValue, { color: isDark ? '#F8FAFC' : '#1E293B' }]}>₹{cartTotal}</Text>
+                  <Text style={[styles.priceValue, { color: isDark ? '#F8FAFC' : '#1E293B' }]}>₹{cartOriginalSubtotal}</Text>
                 </View>
+                {cartDiscountTotal > 0 ? (
+                  <View style={styles.priceRow}>
+                    <Text style={[styles.priceLabel, { color: '#16A34A', fontWeight: '700' }]}>Offer Discount</Text>
+                    <Text style={[styles.priceValue, { color: '#16A34A', fontWeight: '700' }]}>-₹{cartDiscountTotal}</Text>
+                  </View>
+                ) : null}
                 <View style={[styles.priceRow, styles.totalRow, { borderTopColor: isDark ? '#334155' : '#F1F5F9' }]}>
                   <Text style={[styles.totalLabel, { color: isDark ? '#F8FAFC' : '#1E293B' }]}>Total Amount</Text>
                   <Text style={styles.totalValue}>₹{cartTotal}</Text>

@@ -14,6 +14,7 @@ import {
   Modal,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { useIsFocused } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
 import HotelBannerCarousel from '../components/HotelBannerCarousel';
@@ -67,6 +68,7 @@ function getAmenityIcon(name = '') {
 
 export default function HotelDetailsScreen({ route, navigation }) {
   const { theme, isDark } = useTheme();
+  const isFocused = useIsFocused();
   const hotelParam = route.params?.hotel;
   const hotelId = route.params?.id || route.params?.hotelId || hotelParam?.id || hotelParam?._id;
   const passedDates = route.params?.bookingDates || {};
@@ -157,25 +159,36 @@ export default function HotelDetailsScreen({ route, navigation }) {
   }, [hotelId]);
 
   useEffect(() => {
+    if (!hotelId || !isFocused) return;
+    let cancelled = false;
     async function fetchHotelBanners() {
-      if (!hotelId) return;
       try {
         const res = await mobileApi.getBanners({ hotel_id: hotelId });
+        if (cancelled) return;
         const list = Array.isArray(res?.banners) ? res.banners : [];
-        const matched = list.filter(b => 
-          b && 
-          b.is_active !== false && 
-          String(b.hotel_id) === String(hotelId)
-        );
+        const matched = list
+          .filter(b =>
+            b &&
+            b.is_active !== false &&
+            String(b.hotel_id) === String(hotelId)
+          )
+          .sort((a, b) => {
+            const orderDiff = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+            if (orderDiff !== 0) return orderDiff;
+            return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+          });
         setHotelBanners(matched);
       } catch (err) {
-        if (err.name === 'AbortError' || err.isCancelled) return;
+        if (cancelled || err.name === 'AbortError' || err.isCancelled) return;
         console.warn('[HotelDetails] Could not load promotional banners:', err.message);
         setHotelBanners([]);
       }
     }
     fetchHotelBanners();
-  }, [hotelId]);
+    return () => {
+      cancelled = true;
+    };
+  }, [hotelId, isFocused]);
 
   const fetchHotelFood = async (signal) => {
     if (!hotelId) return;
@@ -256,22 +269,28 @@ export default function HotelDetailsScreen({ route, navigation }) {
       });
     };
 
-    // 1. Active hotel promotional banners from backend
+    // 1. Active hotel promotional banners from backend (sorted by sort_order ASC)
     if (Array.isArray(hotelBanners)) {
-      hotelBanners.forEach((b, idx) => {
+      const sortedBanners = [...hotelBanners]
+        .filter(b => b && b.is_active !== false && (b.image_url || b.cover_image))
+        .sort((a, b) => {
+          const orderDiff = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+          if (orderDiff !== 0) return orderDiff;
+          return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+        });
+
+      sortedBanners.forEach((b, idx) => {
         const bUrl = b?.image_url || b?.cover_image;
-        if (b && b.is_active !== false && bUrl) {
-          pushSlide(bUrl, {
-            ...b,
-            id: b.id || `promo-${idx}`,
-            title: b.title || hotelName,
-            fallback: false,
-          });
-        }
+        pushSlide(bUrl, {
+          ...b,
+          id: b.id || `promo-${idx}`,
+          title: b.title || hotelName,
+          fallback: b.fallback === true,
+        });
       });
     }
 
-    // 2. Hotel cover image and gallery images
+    // 2. Hotel cover image and gallery images (if no active banner or as additional gallery slides)
     pushSlide(fullHotel?.cover_image || fullHotel?.coverImage, { title: hotelName, fallback: true });
     if (Array.isArray(fullHotel?.images)) {
       fullHotel.images.forEach((imgUrl) => {
@@ -279,7 +298,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
       });
     }
 
-    // 3. Room gallery images
+    // 3. Room gallery images belonging to this hotel
     if (Array.isArray(fullHotel?.rooms)) {
       fullHotel.rooms.forEach((room) => {
         pushSlide(room?.cover_image || room?.image_url, { title: room?.name || hotelName, fallback: true });
@@ -291,14 +310,15 @@ export default function HotelDetailsScreen({ route, navigation }) {
       });
     }
 
-    // 4. Fallback architectural/resort views if fewer than 2 images exist so infinite slider stays active
-    const fallbackGallery = [
-      'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1582719478250-c89cae4dc85b?auto=format&fit=crop&w=1200&q=80',
-      'https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=1200&q=80',
-    ];
-    for (let i = 0; i < fallbackGallery.length && slides.length < 3; i += 1) {
-      pushSlide(fallbackGallery[i], { title: hotelName, fallback: true });
+    // 4. Neutral branded placeholder if no banner or hotel image exists (never use HomeScreen sunset or stock photos)
+    if (slides.length === 0) {
+      slides.push({
+        id: 'hotel-placeholder',
+        title: hotelName,
+        image_url: null,
+        is_active: true,
+        fallback: true,
+      });
     }
 
     return slides;
@@ -363,7 +383,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
     );
   }
 
-  const roomPricePerNight = selectedRoom?.price || selectedRoom?.price_per_night || fullHotel?.pricePerNight || fullHotel?.starting_price || 0;
+  const roomPricePerNight = selectedRoom?.discounted_price ?? selectedRoom?.price ?? selectedRoom?.price_per_night ?? fullHotel?.pricePerNight ?? fullHotel?.starting_price ?? 0;
   
   const handleProceedToBooking = () => {
     navigation.navigate('BookingReview', {
@@ -632,7 +652,9 @@ export default function HotelDetailsScreen({ route, navigation }) {
             >
               {displayRooms.map((room, idx) => {
                 const isSelected = selectedRoom?.id === room.id || selectedRoom?.name === room.name;
-                const price = room.price || room.price_per_night || room.pricePerNight || fullHotel?.starting_price || 0;
+                const origPrice = Number(room.original_price || room.price || room.price_per_night || room.pricePerNight || fullHotel?.starting_price || 0);
+                const price = Number(room.discounted_price ?? origPrice);
+                const roomDiscountPct = Number(room.discount_percentage || 0);
                 const roomImg = (room.photos && room.photos[0]) || room.image || room.cover_image || fullHotel?.cover_image || fullHotel?.coverImage;
 
                 return (
@@ -674,6 +696,11 @@ export default function HotelDetailsScreen({ route, navigation }) {
                       </Text>
 
                       <View style={styles.roomPriceRow}>
+                        {roomDiscountPct > 0 && origPrice > price ? (
+                          <Text style={{ fontSize: 11, color: '#94A3B8', textDecorationLine: 'line-through', marginRight: 4 }}>
+                            ₹{origPrice.toLocaleString('en-IN')}
+                          </Text>
+                        ) : null}
                         <Text style={styles.horizontalRoomPrice}>
                           ₹{price.toLocaleString('en-IN')}
                         </Text>
@@ -681,6 +708,11 @@ export default function HotelDetailsScreen({ route, navigation }) {
                           {' '}/ night
                         </Text>
                       </View>
+                      {roomDiscountPct > 0 && origPrice > price ? (
+                        <Text style={{ fontSize: 10.5, fontWeight: '700', color: '#16A34A', marginTop: 2 }}>
+                          {roomDiscountPct}% OFF · Save ₹{Math.round(origPrice - price).toLocaleString('en-IN')}
+                        </Text>
+                      ) : null}
                     </View>
                   </TouchableOpacity>
                 );

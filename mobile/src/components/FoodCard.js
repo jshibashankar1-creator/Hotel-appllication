@@ -106,10 +106,21 @@ export default function FoodCard({
 
         <View style={styles.footerRow}>
           <View style={styles.priceBlock}>
-            <Text style={styles.price}>₹{price}</Text>
-            <Text style={[styles.availabilityLabel, { color: isAvailable ? '#16A34A' : '#DC2626' }]}>
-              {isAvailable ? 'Available' : 'Sold Out'}
-            </Text>
+            <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+              {Number(item.discountPercentage) > 0 && Number(item.originalPrice) > Number(item.discountedPrice ?? price) ? (
+                <Text style={styles.originalPriceStrike}>₹{item.originalPrice}</Text>
+              ) : null}
+              <Text style={styles.price}>₹{item.discountedPrice ?? price}</Text>
+            </View>
+            {Number(item.discountPercentage) > 0 && Number(item.discountAmount) > 0 ? (
+              <Text style={styles.discountSavings}>
+                {item.discountPercentage}% OFF · Save ₹{item.discountAmount}
+              </Text>
+            ) : (
+              <Text style={[styles.availabilityLabel, { color: isAvailable ? '#16A34A' : '#DC2626' }]}>
+                {isAvailable ? 'Available' : 'Sold Out'}
+              </Text>
+            )}
           </View>
 
           {onAddToCart ? (
@@ -306,6 +317,18 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     minWidth: 16,
     textAlign: 'center',
+  },
+  originalPriceStrike: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#94A3B8',
+    textDecorationLine: 'line-through',
+  },
+  discountSavings: {
+    fontSize: 10.5,
+    fontWeight: '700',
+    color: '#16A34A',
+    marginTop: 1,
   },
   description: {
     fontSize: 12,

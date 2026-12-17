@@ -469,7 +469,7 @@
       ],
       "created_at": "2026-02-15T10:00:00Z",
       "room_billing_enabled": true,
-      "updated_at": "2026-12-17T06:13:41.045Z"
+      "updated_at": "2026-12-17T08:02:56.359Z"
     },
     {
       "id": "HTL-002",
@@ -1091,6 +1091,20 @@
       "date": "2027-10-03",
       "booked_count": 4,
       "blocked_count": 0
+    },
+    {
+      "id": "AVL-MXR9V0OE-2027-02-10",
+      "room_id": "RM-101",
+      "date": "2027-02-10",
+      "booked_count": 1,
+      "blocked_count": 0
+    },
+    {
+      "id": "AVL-MXR9V0OE-2027-02-11",
+      "room_id": "RM-101",
+      "date": "2027-02-11",
+      "booked_count": 1,
+      "blocked_count": 0
     }
   ],
   "bookings": [
@@ -1443,6 +1457,20 @@
     }
   ],
   "payments": [
+    {
+      "id": "PAY-MXR9V0OE",
+      "transaction_id": "TXN-MXR9V0OE",
+      "booking_id": "BKG-MXR9V0OE",
+      "booking_code": "HTL-69613",
+      "customer_id": "USR-CUST-1",
+      "customer_name": "Test Guest",
+      "hotel_name": "Hotel Sea Hawk New Digha",
+      "amount": 34272,
+      "payment_method": "UPI (Google Pay)",
+      "gateway_reference": "rzp_live_txn-mxr9v0oe",
+      "status": "successful",
+      "created_at": "2026-12-17T08:02:57.710Z"
+    },
     {
       "id": "PAY-MVLZQ0V1",
       "transaction_id": "TXN-MVLZQ0V1",
@@ -5092,6 +5120,47 @@
       "updated_at": "2026-12-05T05:45:51.391Z"
     }
   ],
-  "food_orders": [],
+  "food_orders": [
+    {
+      "orderId": "FD-577732-111",
+      "customerId": "USR-CUST-1",
+      "customerName": "Test Guest",
+      "customerPhone": "9876543210",
+      "hotelId": "HTL-001",
+      "hotelName": "Hotel Sea Hawk New Digha",
+      "items": [
+        {
+          "foodId": "FOOD-001",
+          "name": "Kolkata Mutton Dum Biryani",
+          "originalPrice": 360,
+          "discountPercentage": 20,
+          "discountAmount": 72,
+          "appliedOfferId": "FBNR-1797494577718-615",
+          "price": 288,
+          "quantity": 3,
+          "subtotal": 864,
+          "isVegetarian": false,
+          "image": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?auto=format&fit=crop&w=800&q=80"
+        }
+      ],
+      "originalSubtotal": 1080,
+      "discountTotal": 216,
+      "subtotal": 864,
+      "taxes": 0,
+      "totalAmount": 864,
+      "orderStatus": "Pending",
+      "orderType": "pickup",
+      "deliveryDetails": {
+        "roomNumber": "",
+        "notes": ""
+      },
+      "idempotencyKey": null,
+      "paymentMethod": "RAZORPAY",
+      "paymentStatus": "Pending",
+      "id": "FD-577732-111",
+      "createdAt": "2026-12-17T08:02:57.732Z",
+      "updatedAt": "2026-12-17T08:02:57.732Z"
+    }
+  ],
   "food_banners": []
 }

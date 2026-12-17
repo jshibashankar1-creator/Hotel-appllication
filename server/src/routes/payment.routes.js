@@ -1,8 +1,11 @@
 import { Router } from 'express';
 import crypto from 'crypto';
+import mongoose from 'mongoose';
 import Razorpay from 'razorpay';
 import { db } from '../db/database.js';
+import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
 
 const router = Router();
 
@@ -48,11 +51,38 @@ function getDatesInRange(startDateStr, endDateStr) {
   return dates;
 }
 
+async function loadHotelBannersForDiscount(hotelId) {
+  let hotelBanners = db.getBannersByHotel ? db.getBannersByHotel(hotelId) : [];
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const mongoBanners = await Banner.find({
+        hotel_id: String(hotelId),
+        $or: [{ banner_type: 'hotel' }, { banner_type: { $exists: false } }]
+      }).lean();
+      if (mongoBanners.length > 0) {
+        const map = new Map();
+        hotelBanners.forEach(b => map.set(b.id, b));
+        mongoBanners.forEach(mb => {
+          const id = mb.id || String(mb._id);
+          map.set(id, { ...mb, id });
+        });
+        hotelBanners = Array.from(map.values());
+      }
+    } catch (err) {
+      console.warn('[Payment] MongoDB Banner discount lookup fallback:', err.message);
+    }
+  }
+  return hotelBanners;
+}
+
 // Helper to calculate verified pricing
-function calculateVerifiedPricing(hotel, room, dateList, pickup, roomsCount = 1) {
+function calculateVerifiedPricing(hotel, room, dateList, pickup, roomsCount = 1, hotelBanners = []) {
   const nights = dateList.length;
-  const baseAmount = room.price_per_night * nights * roomsCount;
-  const taxAmount = Math.round(baseAmount * 0.12); // 12% GST
+  const originalBaseAmount = room.price_per_night * nights * roomsCount;
+  const activeOffer = resolveBestRoomOffer(hotelBanners, hotel.id, room.id);
+  const discountCalc = calculateDiscountedAmount(originalBaseAmount, activeOffer ? activeOffer.discountPercentage : 0);
+  const baseAmount = discountCalc.finalAmount;
+  const taxAmount = Math.round(baseAmount * 0.12); // 12% GST on discounted base
 
   let validatedPickup = { required: false, pickup_required: false, pickup_charge: 0, service: 'NOT_REQUIRED' };
   if (pickup && (pickup.required === true || pickup.required === 'true' || pickup.pickup_required === true)) {
@@ -76,6 +106,11 @@ function calculateVerifiedPricing(hotel, room, dateList, pickup, roomsCount = 1)
   return {
     nights,
     roomsCount,
+    originalBaseAmount: discountCalc.originalAmount,
+    discountPercentage: discountCalc.discountPercentage,
+    discountAmount: discountCalc.discountAmount,
+    appliedOfferId: activeOffer ? activeOffer.offerId : null,
+    appliedOfferTitle: activeOffer ? activeOffer.title : null,
     baseAmount,
     taxAmount,
     pickupAmount,
@@ -161,8 +196,9 @@ router.post('/create-order', authenticate, async (req, res) => {
       }
     }
 
-    // Dynamic Server Price Calculation
-    const pricing = calculateVerifiedPricing(hotel, room, dateList, pickup, rCount);
+    // Dynamic Server Price Calculation (with active hotel offer)
+    const hotelBanners = await loadHotelBannersForDiscount(hotel_id);
+    const pricing = calculateVerifiedPricing(hotel, room, dateList, pickup, rCount, hotelBanners);
     const amountInPaise = Math.round(pricing.totalAmount * 100);
 
     // Call Real Razorpay Orders API
@@ -386,7 +422,8 @@ router.post('/verify', authenticate, async (req, res) => {
 
     const dateList = getDatesInRange(check_in_date, check_out_date);
     const rCount = Math.max(1, Number(rooms_count) || serverOrder.rooms_count || 1);
-    const pricing = calculateVerifiedPricing(hotel, room, dateList, pickup, rCount);
+    const hotelBanners = await loadHotelBannersForDiscount(hotel_id);
+    const pricing = calculateVerifiedPricing(hotel, room, dateList, pickup, rCount, hotelBanners);
 
     // Validate that order amount and payment amount match server calculation
     const expectedAmountPaise = Math.round(pricing.totalAmount * 100);
@@ -455,6 +492,11 @@ router.post('/verify', authenticate, async (req, res) => {
         nights: pricing.nights,
         rooms_count: rCount,
         guests_count: Number(guests_count) || serverOrder.guests_count || 2,
+        original_base_amount: pricing.originalBaseAmount,
+        discount_percentage: pricing.discountPercentage,
+        discount_amount: pricing.discountAmount,
+        applied_offer_id: pricing.appliedOfferId,
+        applied_offer_title: pricing.appliedOfferTitle,
         base_amount: pricing.baseAmount,
         tax_amount: pricing.taxAmount,
         total_amount: pricing.totalAmount,

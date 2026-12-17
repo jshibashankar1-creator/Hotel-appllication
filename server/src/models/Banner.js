@@ -17,6 +17,12 @@ const BannerSchema = new mongoose.Schema({
   offer_badge_enabled: { type: Boolean, default: false },
   offer_badge_text: { type: String, default: '', trim: true },
   offer_badge_color: { type: String, default: '#FF6A00', trim: true },
+  discount_enabled: { type: Boolean, default: false },
+  discount_percentage: { type: Number, default: 0, min: 0, max: 90 },
+  eligible_room_ids: { type: [String], default: [] },
+  eligible_food_ids: { type: [String], default: [] },
+  offer_valid_from: { type: Date, default: null },
+  offer_valid_until: { type: Date, default: null },
   created_at: { type: Date, default: Date.now },
   updated_at: { type: Date, default: Date.now }
 }, { timestamps: { createdAt: 'created_at', updatedAt: 'updated_at' } });

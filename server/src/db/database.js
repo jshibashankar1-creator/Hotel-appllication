@@ -581,6 +581,13 @@ class RelationalDatabase {
         displayOrder: Number(banner.displayOrder) || 0,
         isActive: banner.isActive !== undefined ? Boolean(banner.isActive) : true,
         isPublished: banner.isPublished !== undefined ? Boolean(banner.isPublished) : true,
+        discountEnabled: Boolean(banner.discountEnabled ?? banner.discount_enabled),
+        discountPercentage: Math.min(90, Math.max(0, Number(banner.discountPercentage ?? banner.discount_percentage) || 0)),
+        eligibleFoodIds: Array.isArray(banner.eligibleFoodIds ?? banner.eligible_food_ids)
+          ? (banner.eligibleFoodIds ?? banner.eligible_food_ids).filter(Boolean).map(String)
+          : [],
+        offerValidFrom: banner.offerValidFrom || banner.offer_valid_from || null,
+        offerValidUntil: banner.offerValidUntil || banner.offer_valid_until || null,
         createdAt: now,
         updatedAt: now,
       };
@@ -606,6 +613,17 @@ class RelationalDatabase {
         displayOrder: updates.displayOrder !== undefined ? Number(updates.displayOrder) : current.displayOrder,
         isActive: updates.isActive !== undefined ? Boolean(updates.isActive) : current.isActive,
         isPublished: updates.isPublished !== undefined ? Boolean(updates.isPublished) : current.isPublished !== false,
+        discountEnabled: updates.discountEnabled !== undefined
+          ? Boolean(updates.discountEnabled)
+          : Boolean(current.discountEnabled ?? current.discount_enabled),
+        discountPercentage: updates.discountPercentage !== undefined
+          ? Math.min(90, Math.max(0, Number(updates.discountPercentage) || 0))
+          : Number(current.discountPercentage ?? current.discount_percentage) || 0,
+        eligibleFoodIds: updates.eligibleFoodIds !== undefined
+          ? (Array.isArray(updates.eligibleFoodIds) ? updates.eligibleFoodIds.filter(Boolean).map(String) : [])
+          : (current.eligibleFoodIds || []),
+        offerValidFrom: updates.offerValidFrom !== undefined ? updates.offerValidFrom : (current.offerValidFrom || null),
+        offerValidUntil: updates.offerValidUntil !== undefined ? updates.offerValidUntil : (current.offerValidUntil || null),
         updatedAt: new Date().toISOString(),
       };
       data.food_banners[idx] = updated;

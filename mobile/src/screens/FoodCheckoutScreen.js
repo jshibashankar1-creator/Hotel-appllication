@@ -20,7 +20,7 @@ import { mobileApi } from '../services/api';
 
 export default function FoodCheckoutScreen({ navigation }) {
   const { isDark } = useTheme();
-  const { cart, cartCount, cartTotal, cartHotelName, clearCart } = useCart();
+  const { cart, cartCount, cartOriginalSubtotal, cartDiscountTotal, cartTotal, cartHotelName, clearCart } = useCart();
 
   const currentUser = mobileApi.currentUser || {};
   const [customerName, setCustomerName] = useState(currentUser.name || '');
@@ -441,9 +441,14 @@ export default function FoodCheckoutScreen({ navigation }) {
                   Order Summary ({cartCount} {cartCount === 1 ? 'item' : 'items'})
                 </Text>
 
-                {cart.map(({ item, quantity }) => {
+                {cart.map(({ item, quantity, selectedAddons }) => {
                   const id = getFoodId(item);
-                  const unitPrice = Number(item.price) || 0;
+                  const addonsSum = Array.isArray(selectedAddons)
+                    ? selectedAddons.reduce((s, a) => s + (Number(a?.price) || 0), 0)
+                    : 0;
+                  const origUnit = (Number(item.originalPrice ?? item.price) || 0) + addonsSum;
+                  const unitPrice = (Number(item.discountedPrice ?? item.price) || 0) + addonsSum;
+                  const hasItemDiscount = Number(item.discountPercentage) > 0 && origUnit > unitPrice;
                   return (
                     <View key={id} style={[styles.itemRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}>
                       <View style={{ flex: 1, marginRight: 10 }}>
@@ -451,18 +456,25 @@ export default function FoodCheckoutScreen({ navigation }) {
                           {item.name}
                         </Text>
                         <Text style={styles.itemMeta}>
-                          ₹{unitPrice} × {quantity}
+                          {hasItemDiscount ? `₹${origUnit} → ` : ''}₹{unitPrice} × {quantity}
+                          {hasItemDiscount ? ` (${item.discountPercentage}% OFF)` : ''}
                         </Text>
                       </View>
-                      <Text style={styles.itemTotal}>₹{unitPrice * quantity}</Text>
+                      <Text style={styles.itemTotal}>₹{Math.round(unitPrice * quantity * 100) / 100}</Text>
                     </View>
                   );
                 })}
 
                 <View style={styles.billRow}>
-                  <Text style={[styles.billLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Subtotal</Text>
-                  <Text style={[styles.billVal, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>₹{cartTotal}</Text>
+                  <Text style={[styles.billLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Item Subtotal</Text>
+                  <Text style={[styles.billVal, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>₹{cartOriginalSubtotal}</Text>
                 </View>
+                {cartDiscountTotal > 0 ? (
+                  <View style={styles.billRow}>
+                    <Text style={[styles.billLabel, { color: '#16A34A', fontWeight: '700' }]}>Offer Discount</Text>
+                    <Text style={[styles.billVal, { color: '#16A34A', fontWeight: '700' }]}>-₹{cartDiscountTotal}</Text>
+                  </View>
+                ) : null}
                 <View style={[styles.billRow, { marginTop: 8, paddingTop: 10, borderTopWidth: 1, borderTopColor: isDark ? '#334155' : '#FFE8D6' }]}>
                   <Text style={[styles.totalLabel, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Final Total</Text>
                   <Text style={styles.totalVal}>₹{cartTotal}</Text>

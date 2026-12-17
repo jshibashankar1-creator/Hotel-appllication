@@ -19,8 +19,16 @@ export function getFoodHotelName(item) {
   return item?.hotel?.name || item?.hotelName || 'Partner Hotel';
 }
 
+export function getEntryOriginalUnitPrice(entry) {
+  const base = Number(entry?.item?.originalPrice ?? entry?.item?.price) || 0;
+  const addonsSum = Array.isArray(entry?.selectedAddons)
+    ? entry.selectedAddons.reduce((s, a) => s + (Number(a?.price) || 0), 0)
+    : 0;
+  return base + addonsSum;
+}
+
 export function getEntryUnitPrice(entry) {
-  const base = Number(entry?.item?.price) || 0;
+  const base = Number(entry?.item?.discountedPrice ?? entry?.item?.price) || 0;
   const addonsSum = Array.isArray(entry?.selectedAddons)
     ? entry.selectedAddons.reduce((s, a) => s + (Number(a?.price) || 0), 0)
     : 0;
@@ -124,9 +132,19 @@ export function CartProvider({ children }) {
     [cart]
   );
 
-  const cartTotal = useMemo(
-    () => cart.reduce((sum, entry) => sum + getEntryUnitPrice(entry) * entry.quantity, 0),
+  const cartOriginalSubtotal = useMemo(
+    () => Math.round(cart.reduce((sum, entry) => sum + getEntryOriginalUnitPrice(entry) * entry.quantity, 0) * 100) / 100,
     [cart]
+  );
+
+  const cartTotal = useMemo(
+    () => Math.round(cart.reduce((sum, entry) => sum + getEntryUnitPrice(entry) * entry.quantity, 0) * 100) / 100,
+    [cart]
+  );
+
+  const cartDiscountTotal = useMemo(
+    () => Math.max(0, Math.round((cartOriginalSubtotal - cartTotal) * 100) / 100),
+    [cartOriginalSubtotal, cartTotal]
   );
 
   const cartHotelName = cart.length > 0 ? getFoodHotelName(cart[0].item) : null;
@@ -135,6 +153,8 @@ export function CartProvider({ children }) {
     () => ({
       cart,
       cartCount,
+      cartOriginalSubtotal,
+      cartDiscountTotal,
       cartTotal,
       cartHotelName,
       getCartQuantity,
@@ -143,7 +163,7 @@ export function CartProvider({ children }) {
       removeFromCart,
       clearCart,
     }),
-    [cart, cartCount, cartTotal, cartHotelName, getCartQuantity, addToCart, updateCartQuantity, removeFromCart, clearCart]
+    [cart, cartCount, cartOriginalSubtotal, cartDiscountTotal, cartTotal, cartHotelName, getCartQuantity, addToCart, updateCartQuantity, removeFromCart, clearCart]
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

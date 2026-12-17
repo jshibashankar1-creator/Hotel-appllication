@@ -8,6 +8,11 @@ import { Hotel } from '../models/Hotel.js';
 import { db } from '../db/database.js';
 import { isMongoConnected } from '../db/mongo.js';
 import { protect, restrictTo } from '../middleware/auth.js';
+import {
+  resolveBestFoodOffer,
+  calculateDiscountedAmount,
+  clampDiscountPercentage,
+} from '../utils/discountEngine.js';
 
 const router = express.Router();
 const globalFoodBannerRouter = express.Router();
@@ -115,12 +120,64 @@ async function loadAllAvailableFoodItems(includeUnavailable = false) {
   return relationalItems.map(enrichRelationalFoodItem);
 }
 
+async function loadAllFoodBannersForDiscounts() {
+  const localBanners = db.getFoodBanners ? db.getFoodBanners(null, null) : [];
+  if (!isMongoConnected()) return localBanners;
+  try {
+    const mongoDocs = await Banner.find({ banner_type: 'food' }).lean();
+    if (mongoDocs.length === 0) return localBanners;
+    const map = new Map();
+    localBanners.forEach(b => map.set(b.id, b));
+    mongoDocs.forEach(doc => {
+      const id = doc.id || String(doc._id);
+      map.set(id, {
+        ...doc,
+        id,
+        hotelId: doc.hotel_id || null,
+        offerText: doc.offer_text || doc.offerText || '',
+        isActive: doc.is_active !== false,
+        isPublished: doc.is_published !== false,
+        discountEnabled: Boolean(doc.discount_enabled),
+        discountPercentage: Number(doc.discount_percentage) || 0,
+        eligibleFoodIds: Array.isArray(doc.eligible_food_ids) ? doc.eligible_food_ids : [],
+        offerValidFrom: doc.offer_valid_from || null,
+        offerValidUntil: doc.offer_valid_until || null,
+      });
+    });
+    return Array.from(map.values());
+  } catch (err) {
+    console.warn('[Food Routes] Banner discount load fallback:', err.message);
+    return localBanners;
+  }
+}
+
+function attachFoodItemDiscounts(items = [], allFoodBanners = []) {
+  return items.map((item) => {
+    const itemId = String(item.id || item._id || '');
+    const hotelId = String(item.hotel_id || item.hotel?.id || item.hotel?._id || '');
+    const offer = resolveBestFoodOffer(allFoodBanners, hotelId, itemId);
+    const calc = calculateDiscountedAmount(item.price, offer ? offer.discountPercentage : 0);
+    return {
+      ...item,
+      originalPrice: calc.originalAmount,
+      discountPercentage: calc.discountPercentage,
+      discountAmount: calc.discountAmount,
+      discountedPrice: calc.finalAmount,
+      appliedOffer: offer || null,
+    };
+  });
+}
+
 // Get all food items across all hotels (Public)
 router.get('/', async (req, res) => {
   try {
     const { search, category, hotelId, includeUnavailable } = req.query;
-    const allItems = await loadAllAvailableFoodItems(includeUnavailable === 'true');
-    const filtered = filterFoodItems(allItems, { search, category, hotelId });
+    const [allItems, allFoodBanners] = await Promise.all([
+      loadAllAvailableFoodItems(includeUnavailable === 'true'),
+      loadAllFoodBannersForDiscounts(),
+    ]);
+    const withDiscounts = attachFoodItemDiscounts(allItems, allFoodBanners);
+    const filtered = filterFoodItems(withDiscounts, { search, category, hotelId });
     res.status(200).json({ success: true, count: filtered.length, data: filtered });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -177,8 +234,12 @@ router.get('/banners', async (req, res) => {
 router.get('/hotel/:hotelId', async (req, res) => {
   try {
     const { search, category, includeUnavailable } = req.query;
-    const allItems = await loadAllAvailableFoodItems(includeUnavailable === 'true');
-    const filtered = filterFoodItems(allItems, {
+    const [allItems, allFoodBanners] = await Promise.all([
+      loadAllAvailableFoodItems(includeUnavailable === 'true'),
+      loadAllFoodBannersForDiscounts(),
+    ]);
+    const withDiscounts = attachFoodItemDiscounts(allItems, allFoodBanners);
+    const filtered = filterFoodItems(withDiscounts, {
       search,
       category,
       hotelId: req.params.hotelId,
@@ -317,9 +378,12 @@ async function validateAndBuildOrderPayload(req) {
     throw err;
   }
 
+  const allFoodBanners = await loadAllFoodBannersForDiscounts();
   const validatedItems = [];
   let resolvedHotelId = requestedHotelId ? String(requestedHotelId) : null;
   let resolvedHotelName = null;
+  let originalSubtotal = 0;
+  let discountTotal = 0;
   let subtotal = 0;
 
   for (const entry of items) {
@@ -365,20 +429,31 @@ async function validateAndBuildOrderPayload(req) {
       resolvedHotelName = hotelObj?.name || dbItem.hotelName || dbItem.hotel?.name || 'Partner Hotel';
     }
 
-    const unitPrice = Number(dbItem.price);
-    if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+    const originalUnitPrice = Number(dbItem.price);
+    if (!Number.isFinite(originalUnitPrice) || originalUnitPrice < 0) {
       const err = new Error(`Invalid price configured for "${dbItem.name}".`);
       err.statusCode = 400;
       throw err;
     }
 
-    const lineSubtotal = unitPrice * quantity;
-    subtotal += lineSubtotal;
+    const bestOffer = resolveBestFoodOffer(allFoodBanners, itemHotelId, String(dbItem.id || dbItem._id));
+    const unitCalc = calculateDiscountedAmount(originalUnitPrice, bestOffer ? bestOffer.discountPercentage : 0);
+    const lineOriginal = Math.round(unitCalc.originalAmount * quantity * 100) / 100;
+    const lineDiscount = Math.round(unitCalc.discountAmount * quantity * 100) / 100;
+    const lineSubtotal = Math.round(unitCalc.finalAmount * quantity * 100) / 100;
+
+    originalSubtotal = Math.round((originalSubtotal + lineOriginal) * 100) / 100;
+    discountTotal = Math.round((discountTotal + lineDiscount) * 100) / 100;
+    subtotal = Math.round((subtotal + lineSubtotal) * 100) / 100;
 
     validatedItems.push({
       foodId: String(dbItem.id || dbItem._id),
       name: dbItem.name,
-      price: unitPrice,
+      originalPrice: unitCalc.originalAmount,
+      discountPercentage: unitCalc.discountPercentage,
+      discountAmount: unitCalc.discountAmount,
+      appliedOfferId: bestOffer ? bestOffer.offerId : null,
+      price: unitCalc.finalAmount,
       quantity,
       subtotal: lineSubtotal,
       isVegetarian: typeof dbItem.isVegetarian === 'boolean' ? dbItem.isVegetarian : true,
@@ -397,6 +472,8 @@ async function validateAndBuildOrderPayload(req) {
     hotelId: resolvedHotelId,
     hotelName: resolvedHotelName || 'Partner Hotel',
     items: validatedItems,
+    originalSubtotal,
+    discountTotal,
     subtotal,
     taxes: 0,
     totalAmount,
@@ -769,6 +846,11 @@ globalFoodBannerRouter.post('/', async (req, res) => {
       ctaLabel: req.body.ctaLabel || req.body.cta_label,
       displayOrder: req.body.displayOrder ?? req.body.sort_order ?? 0,
       isActive: req.body.isActive ?? req.body.is_active ?? true,
+      discountEnabled: req.body.discountEnabled ?? req.body.discount_enabled ?? false,
+      discountPercentage: clampDiscountPercentage(req.body.discountPercentage ?? req.body.discount_percentage),
+      eligibleFoodIds: req.body.eligibleFoodIds ?? req.body.eligible_food_ids ?? [],
+      offerValidFrom: req.body.offerValidFrom ?? req.body.offer_valid_from ?? null,
+      offerValidUntil: req.body.offerValidUntil ?? req.body.offer_valid_until ?? null,
     });
 
     if (isMongoConnected()) {
@@ -786,6 +868,11 @@ globalFoodBannerRouter.post('/', async (req, res) => {
           image_public_id: created.imagePublicId,
           sort_order: created.displayOrder,
           is_active: created.isActive,
+          discount_enabled: created.discountEnabled,
+          discount_percentage: created.discountPercentage,
+          eligible_food_ids: created.eligibleFoodIds,
+          offer_valid_from: created.offerValidFrom ? new Date(created.offerValidFrom) : null,
+          offer_valid_until: created.offerValidUntil ? new Date(created.offerValidUntil) : null,
         });
       } catch (mongoErr) {
         console.warn('[Global Food Banners] MongoDB create warning:', mongoErr.message);
@@ -814,6 +901,13 @@ globalFoodBannerRouter.put('/:bannerId', async (req, res) => {
       ctaLabel: req.body.ctaLabel ?? req.body.cta_label,
       displayOrder: req.body.displayOrder ?? req.body.sort_order,
       isActive: req.body.isActive ?? req.body.is_active,
+      discountEnabled: req.body.discountEnabled ?? req.body.discount_enabled,
+      discountPercentage: req.body.discountPercentage !== undefined || req.body.discount_percentage !== undefined
+        ? clampDiscountPercentage(req.body.discountPercentage ?? req.body.discount_percentage)
+        : undefined,
+      eligibleFoodIds: req.body.eligibleFoodIds ?? req.body.eligible_food_ids,
+      offerValidFrom: req.body.offerValidFrom ?? req.body.offer_valid_from,
+      offerValidUntil: req.body.offerValidUntil ?? req.body.offer_valid_until,
     });
 
     if (isMongoConnected()) {
@@ -830,6 +924,11 @@ globalFoodBannerRouter.put('/:bannerId', async (req, res) => {
               image_public_id: updated.imagePublicId,
               sort_order: updated.displayOrder,
               is_active: updated.isActive,
+              discount_enabled: Boolean(updated.discountEnabled),
+              discount_percentage: clampDiscountPercentage(updated.discountPercentage),
+              eligible_food_ids: Array.isArray(updated.eligibleFoodIds) ? updated.eligibleFoodIds : [],
+              offer_valid_from: updated.offerValidFrom ? new Date(updated.offerValidFrom) : null,
+              offer_valid_until: updated.offerValidUntil ? new Date(updated.offerValidUntil) : null,
             },
           }
         );
@@ -919,6 +1018,11 @@ router.post('/admin/banners', async (req, res) => {
       displayOrder: req.body.displayOrder ?? req.body.sort_order ?? 0,
       isActive: req.body.isActive ?? req.body.is_active ?? true,
       isPublished: req.body.isPublished ?? req.body.is_published ?? true,
+      discountEnabled: req.body.discountEnabled ?? req.body.discount_enabled ?? false,
+      discountPercentage: clampDiscountPercentage(req.body.discountPercentage ?? req.body.discount_percentage),
+      eligibleFoodIds: req.body.eligibleFoodIds ?? req.body.eligible_food_ids ?? [],
+      offerValidFrom: req.body.offerValidFrom ?? req.body.offer_valid_from ?? null,
+      offerValidUntil: req.body.offerValidUntil ?? req.body.offer_valid_until ?? null,
     });
 
     if (isMongoConnected()) {
@@ -936,6 +1040,11 @@ router.post('/admin/banners', async (req, res) => {
           sort_order: created.displayOrder,
           is_active: created.isActive,
           is_published: created.isPublished,
+          discount_enabled: created.discountEnabled,
+          discount_percentage: created.discountPercentage,
+          eligible_food_ids: created.eligibleFoodIds,
+          offer_valid_from: created.offerValidFrom ? new Date(created.offerValidFrom) : null,
+          offer_valid_until: created.offerValidUntil ? new Date(created.offerValidUntil) : null,
         });
       } catch (mongoErr) {
         console.warn('[Food Banners] MongoDB create warning:', mongoErr.message);
@@ -971,6 +1080,13 @@ router.put('/admin/banners/:bannerId', async (req, res) => {
       displayOrder: req.body.displayOrder ?? req.body.sort_order,
       isActive: req.body.isActive ?? req.body.is_active,
       isPublished: req.body.isPublished ?? req.body.is_published,
+      discountEnabled: req.body.discountEnabled ?? req.body.discount_enabled,
+      discountPercentage: req.body.discountPercentage !== undefined || req.body.discount_percentage !== undefined
+        ? clampDiscountPercentage(req.body.discountPercentage ?? req.body.discount_percentage)
+        : undefined,
+      eligibleFoodIds: req.body.eligibleFoodIds ?? req.body.eligible_food_ids,
+      offerValidFrom: req.body.offerValidFrom ?? req.body.offer_valid_from,
+      offerValidUntil: req.body.offerValidUntil ?? req.body.offer_valid_until,
     });
 
     if (isMongoConnected()) {
@@ -988,6 +1104,11 @@ router.put('/admin/banners/:bannerId', async (req, res) => {
               sort_order: updated.displayOrder,
               is_active: updated.isActive,
               is_published: updated.isPublished,
+              discount_enabled: Boolean(updated.discountEnabled),
+              discount_percentage: clampDiscountPercentage(updated.discountPercentage),
+              eligible_food_ids: Array.isArray(updated.eligibleFoodIds) ? updated.eligibleFoodIds : [],
+              offer_valid_from: updated.offerValidFrom ? new Date(updated.offerValidFrom) : null,
+              offer_valid_until: updated.offerValidUntil ? new Date(updated.offerValidUntil) : null,
             },
           }
         );

@@ -72,9 +72,13 @@ export default function BookingReviewScreen({ route, navigation }) {
   const [pickupTime, setPickupTime] = useState('');
   const [errorMessage, setErrorMessage] = useState(null);
 
-  // Existing Price Calculations
-  const roomRate = room?.price || room?.price_per_night || 0;
-  const baseAmount = roomRate * nights;
+  // Price Calculations (supporting active hotel room percentage discounts)
+  const originalRoomRate = Number(room?.original_price || room?.price || room?.price_per_night || 0);
+  const discountPct = Number(room?.discount_percentage || 0);
+  const discountedRoomRate = Number(room?.discounted_price ?? originalRoomRate);
+  const originalBaseAmount = Math.round(originalRoomRate * nights * roomsCount);
+  const baseAmount = Math.round(discountedRoomRate * nights * roomsCount);
+  const discountAmount = Math.max(0, originalBaseAmount - baseAmount);
   const taxesAndFees = Math.round(baseAmount * 0.12);
   const totalAmount = baseAmount + taxesAndFees;
 
@@ -126,6 +130,9 @@ export default function BookingReviewScreen({ route, navigation }) {
         customer_name: guestName.trim(),
         customer_email: guestEmail.trim(),
         customer_phone: guestPhone.trim(),
+        original_base_amount: originalBaseAmount,
+        discount_percentage: discountPct,
+        discount_amount: discountAmount,
         base_amount: baseAmount,
         tax_amount: taxesAndFees,
         total_amount: totalAmount,
@@ -481,12 +488,23 @@ export default function BookingReviewScreen({ route, navigation }) {
 
               <View style={styles.priceRow}>
                 <Text style={[styles.priceRowLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  ₹{roomRate.toLocaleString('en-IN')} × {nights} night{nights > 1 ? 's' : ''}
+                  ₹{originalRoomRate.toLocaleString('en-IN')} × {nights} night{nights > 1 ? 's' : ''}{roomsCount > 1 ? ` × ${roomsCount} rooms` : ''}
                 </Text>
                 <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
-                  ₹{baseAmount.toLocaleString('en-IN')}
+                  ₹{originalBaseAmount.toLocaleString('en-IN')}
                 </Text>
               </View>
+
+              {discountAmount > 0 ? (
+                <View style={styles.priceRow}>
+                  <Text style={[styles.priceRowLabel, { color: '#16A34A', fontWeight: '700' }]}>
+                    Offer Discount ({discountPct}% OFF)
+                  </Text>
+                  <Text style={[styles.priceRowValue, { color: '#16A34A', fontWeight: '700' }]}>
+                    -₹{discountAmount.toLocaleString('en-IN')}
+                  </Text>
+                </View>
+              ) : null}
 
               <View style={styles.priceRow}>
                 <View style={styles.taxInfoRow}>

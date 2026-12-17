@@ -15,6 +15,11 @@ const BookingSchema = new mongoose.Schema({
   check_out_date: { type: String, required: true }, // YYYY-MM-DD
   nights: { type: Number, required: true },
   guests_count: { type: Number, default: 2 },
+  original_base_amount: { type: Number, default: 0 },
+  discount_percentage: { type: Number, default: 0 },
+  discount_amount: { type: Number, default: 0 },
+  applied_offer_id: { type: String, default: null },
+  applied_offer_title: { type: String, default: null },
   base_amount: { type: Number, required: true },
   tax_amount: { type: Number, required: true }, // 12% GST
   total_amount: { type: Number, required: true },

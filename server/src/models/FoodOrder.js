@@ -4,6 +4,10 @@ const foodOrderItemSchema = new mongoose.Schema(
   {
     foodId: { type: String, required: true },
     name: { type: String, required: true },
+    originalPrice: { type: Number, default: 0 },
+    discountPercentage: { type: Number, default: 0 },
+    discountAmount: { type: Number, default: 0 },
+    appliedOfferId: { type: String, default: null },
     price: { type: Number, required: true },
     quantity: { type: Number, required: true, min: 1 },
     subtotal: { type: Number, required: true },
@@ -52,6 +56,16 @@ const foodOrderSchema = new mongoose.Schema(
         validator: (arr) => Array.isArray(arr) && arr.length > 0,
         message: 'Order must contain at least one food item.',
       },
+    },
+    originalSubtotal: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
+    discountTotal: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     subtotal: {
       type: Number,

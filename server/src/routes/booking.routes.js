@@ -1,6 +1,9 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
+import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
 
 const router = Router();
 
@@ -17,7 +20,7 @@ function getDatesInRange(startDateStr, endDateStr) {
 }
 
 // POST /api/bookings/create (Customer Booking with Atomic Availability Lock)
-router.post('/create', authenticate, requireRole(['customer', 'admin']), (req, res) => {
+router.post('/create', authenticate, requireRole(['customer', 'admin']), async (req, res) => {
   try {
     const {
       hotel_id,
@@ -98,6 +101,28 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), (req, r
       };
     }
 
+    // Fetch active banners (MongoDB + local db) for server-verified discount calculation
+    let hotelBanners = db.getBannersByHotel ? db.getBannersByHotel(hotel_id) : [];
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const mongoBanners = await Banner.find({
+          hotel_id: String(hotel_id),
+          $or: [{ banner_type: 'hotel' }, { banner_type: { $exists: false } }]
+        }).lean();
+        if (mongoBanners.length > 0) {
+          const map = new Map();
+          hotelBanners.forEach(b => map.set(b.id, b));
+          mongoBanners.forEach(mb => {
+            const id = mb.id || String(mb._id);
+            map.set(id, { ...mb, id });
+          });
+          hotelBanners = Array.from(map.values());
+        }
+      } catch (err) {
+        console.warn('[Booking] MongoDB Banner discount lookup fallback:', err.message);
+      }
+    }
+
     // ATOMIC TRANSACTION: Check Availability, Lock Inventory, Calculate Commission & Create Booking
     const result = db.transaction((data) => {
       // 1. Validate availability for each night
@@ -127,11 +152,15 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), (req, r
         }
       }
 
-      // 3. Financial calculations (Backend Driven & Verified)
+      // 3. Financial calculations (Backend Driven & Verified with Active Hotel Offer)
       const settings = data.platform_settings || { commission_rate: 15 };
       const commissionRate = settings.commission_rate || 15;
-      const baseAmount = room.price_per_night * nights;
-      const taxAmount = Math.round(baseAmount * 0.12); // 12% GST
+      const roomsCount = Math.max(1, Number(req.body.rooms_count) || 1);
+      const originalBaseAmount = room.price_per_night * nights * roomsCount;
+      const activeOffer = resolveBestRoomOffer(hotelBanners, hotel_id, room_id);
+      const discountCalc = calculateDiscountedAmount(originalBaseAmount, activeOffer ? activeOffer.discountPercentage : 0);
+      const baseAmount = discountCalc.finalAmount;
+      const taxAmount = Math.round(baseAmount * 0.12); // 12% GST on discounted base
       const pickupAmount = validatedPickup.required ? validatedPickup.pickup_charge : 0;
       const totalAmount = baseAmount + taxAmount + pickupAmount;
       const commissionAmount = Math.round(totalAmount * (commissionRate / 100));
@@ -155,7 +184,13 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), (req, r
         check_in_date,
         check_out_date,
         nights,
+        rooms_count: roomsCount,
         guests_count: Number(guests_count) || 2,
+        original_base_amount: discountCalc.originalAmount,
+        discount_percentage: discountCalc.discountPercentage,
+        discount_amount: discountCalc.discountAmount,
+        applied_offer_id: activeOffer ? activeOffer.offerId : null,
+        applied_offer_title: activeOffer ? activeOffer.title : null,
         base_amount: baseAmount,
         tax_amount: taxAmount,
         total_amount: totalAmount,

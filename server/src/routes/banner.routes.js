@@ -2,6 +2,22 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
+import { isOfferCurrentlyValid, clampDiscountPercentage } from '../utils/discountEngine.js';
+
+function formatBannerOfferFields(b) {
+  const hasDiscount = b?.discount_enabled === true && clampDiscountPercentage(b?.discount_percentage) > 0;
+  const offerValid = hasDiscount ? isOfferCurrentlyValid(b) : true;
+  return {
+    offer_badge_enabled: Boolean(b?.offer_badge_enabled) && offerValid,
+    offer_badge_text: offerValid ? (b?.offer_badge_text || '') : '',
+    offer_badge_color: b?.offer_badge_color || '#FF6A00',
+    discount_enabled: Boolean(b?.discount_enabled) && offerValid,
+    discount_percentage: offerValid ? clampDiscountPercentage(b?.discount_percentage) : 0,
+    eligible_room_ids: Array.isArray(b?.eligible_room_ids) ? b.eligible_room_ids : [],
+    offer_valid_from: b?.offer_valid_from || null,
+    offer_valid_until: b?.offer_valid_until || null,
+  };
+}
 
 const router = Router();
 
@@ -26,21 +42,55 @@ router.get('/', async (req, res) => {
   // When hotel_id is provided, return active banners for that hotel,
   // or fall back to that hotel's own cover image (clearly marked fallback: true)
   if (hotel_id) {
-    let banners = typeof db.getActiveBannersByHotel === 'function'
-      ? db.getActiveBannersByHotel(hotel_id)
+    const localHotelBanners = typeof db.getBannersByHotel === 'function'
+      ? db.getBannersByHotel(hotel_id)
       : [];
+    const map = new Map();
+    localHotelBanners.forEach(b => map.set(b.id, b));
+    mongoHotelBanners.forEach(mb => {
+      const id = mb.id || String(mb._id);
+      map.set(id, { ...mb, id });
+    });
 
-    if (mongoHotelBanners.length > 0) {
-      const map = new Map();
-      banners.filter(b => !b.fallback).forEach(b => map.set(b.id, b));
-      mongoHotelBanners
-        .filter(b => b.is_active !== false && (b.image_url || b.cover_image))
-        .forEach(mb => {
-          const id = mb.id || String(mb._id);
-          map.set(id, { ...mb, id, fallback: false });
-        });
-      const merged = Array.from(map.values()).sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
-      if (merged.length > 0) banners = merged;
+    const hotel = typeof db.getHotelById === 'function' ? db.getHotelById(hotel_id) : null;
+    const activeMerged = Array.from(map.values())
+      .filter(b => b && b.is_active !== false && (b.image_url || b.cover_image || (hotel && hotel.cover_image)))
+      .sort((a, b) => {
+        const orderDiff = (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0);
+        if (orderDiff !== 0) return orderDiff;
+        return new Date(a.created_at || 0) - new Date(b.created_at || 0);
+      })
+      .map(b => {
+        const finalImage = b.image_url || b.cover_image || (hotel ? hotel.cover_image : null);
+        return {
+          ...b,
+          hotel_id: b.hotel_id || (hotel ? hotel.id : hotel_id),
+          image_url: finalImage,
+          cover_image: finalImage,
+          ...formatBannerOfferFields(b),
+          hotel: hotel || null,
+          fallback: false
+        };
+      });
+
+    let banners = activeMerged;
+    if (banners.length === 0 && hotel && hotel.cover_image) {
+      banners = [{
+        id: `BNR-${hotel.id}`,
+        hotel_id: hotel.id,
+        title: hotel.name,
+        image_url: hotel.cover_image,
+        cover_image: hotel.cover_image,
+        offer_badge_enabled: false,
+        offer_badge_text: '',
+        offer_badge_color: '#FF6A00',
+        sort_order: 0,
+        is_active: true,
+        created_at: hotel.created_at || new Date().toISOString(),
+        updated_at: hotel.updated_at || new Date().toISOString(),
+        hotel,
+        fallback: true
+      }];
     }
 
     const isFallback = banners.length > 0 && banners[0].fallback === true;
@@ -80,9 +130,7 @@ router.get('/', async (req, res) => {
         hotel_id: b.hotel_id || (hotel ? hotel.id : null),
         image_url: finalImage,
         cover_image: finalImage,
-        offer_badge_enabled: Boolean(b.offer_badge_enabled),
-        offer_badge_text: b.offer_badge_text || '',
-        offer_badge_color: b.offer_badge_color || '#FF6A00',
+        ...formatBannerOfferFields(b),
         hotel: hotel || null,
         fallback: false
       });

@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { clampDiscountPercentage } from '../utils/discountEngine.js';
 
 const router = Router();
 
@@ -510,7 +511,12 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
     is_active,
     offer_badge_enabled,
     offer_badge_text,
-    offer_badge_color
+    offer_badge_color,
+    discount_enabled,
+    discount_percentage,
+    eligible_room_ids,
+    offer_valid_from,
+    offer_valid_until
   } = req.body;
   if (!image_url) {
     return res.status(400).json({ success: false, message: 'Image URL is required.' });
@@ -521,6 +527,11 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
   const badgeColor = (typeof offer_badge_color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(offer_badge_color.trim()))
     ? offer_badge_color.trim()
     : '#FF6A00';
+  const discEnabled = discount_enabled === true || discount_enabled === 'true';
+  const discPct = clampDiscountPercentage(discount_percentage);
+  const eligibleRooms = Array.isArray(eligible_room_ids) ? eligible_room_ids.filter(Boolean).map(String) : [];
+  const validFrom = offer_valid_from ? String(offer_valid_from).trim() : null;
+  const validUntil = offer_valid_until ? String(offer_valid_until).trim() : null;
 
   const newBanner = {
     id: `BNR-${Date.now()}`,
@@ -533,6 +544,11 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
     offer_badge_enabled: badgeEnabled,
     offer_badge_text: badgeText,
     offer_badge_color: badgeColor,
+    discount_enabled: discEnabled,
+    discount_percentage: discPct,
+    eligible_room_ids: eligibleRooms,
+    offer_valid_from: validFrom,
+    offer_valid_until: validUntil,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   };
@@ -550,6 +566,11 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
       if (offer_badge_enabled !== undefined) existing.offer_badge_enabled = badgeEnabled;
       if (offer_badge_text !== undefined) existing.offer_badge_text = badgeText;
       if (offer_badge_color !== undefined) existing.offer_badge_color = badgeColor;
+      if (discount_enabled !== undefined) existing.discount_enabled = discEnabled;
+      if (discount_percentage !== undefined) existing.discount_percentage = discPct;
+      if (eligible_room_ids !== undefined) existing.eligible_room_ids = eligibleRooms;
+      if (offer_valid_from !== undefined) existing.offer_valid_from = validFrom;
+      if (offer_valid_until !== undefined) existing.offer_valid_until = validUntil;
       existing.updated_at = new Date().toISOString();
       createdBanner = existing;
     } else {
@@ -577,6 +598,11 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
             offer_badge_enabled: Boolean(createdBanner.offer_badge_enabled),
             offer_badge_text: createdBanner.offer_badge_text || '',
             offer_badge_color: createdBanner.offer_badge_color || '#FF6A00',
+            discount_enabled: Boolean(createdBanner.discount_enabled),
+            discount_percentage: clampDiscountPercentage(createdBanner.discount_percentage),
+            eligible_room_ids: Array.isArray(createdBanner.eligible_room_ids) ? createdBanner.eligible_room_ids : [],
+            offer_valid_from: createdBanner.offer_valid_from ? new Date(createdBanner.offer_valid_from) : null,
+            offer_valid_until: createdBanner.offer_valid_until ? new Date(createdBanner.offer_valid_until) : null,
           }
         },
         { upsert: true, returnDocument: 'after' }
@@ -611,7 +637,12 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
     is_active,
     offer_badge_enabled,
     offer_badge_text,
-    offer_badge_color
+    offer_badge_color,
+    discount_enabled,
+    discount_percentage,
+    eligible_room_ids,
+    offer_valid_from,
+    offer_valid_until
   } = req.body;
   const bannerId = req.params.id;
 
@@ -635,6 +666,21 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
       target.offer_badge_color = (typeof offer_badge_color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(offer_badge_color.trim()))
         ? offer_badge_color.trim()
         : '#FF6A00';
+    }
+    if (discount_enabled !== undefined) {
+      target.discount_enabled = discount_enabled === true || discount_enabled === 'true';
+    }
+    if (discount_percentage !== undefined) {
+      target.discount_percentage = clampDiscountPercentage(discount_percentage);
+    }
+    if (eligible_room_ids !== undefined) {
+      target.eligible_room_ids = Array.isArray(eligible_room_ids) ? eligible_room_ids.filter(Boolean).map(String) : [];
+    }
+    if (offer_valid_from !== undefined) {
+      target.offer_valid_from = offer_valid_from ? String(offer_valid_from).trim() : null;
+    }
+    if (offer_valid_until !== undefined) {
+      target.offer_valid_until = offer_valid_until ? String(offer_valid_until).trim() : null;
     }
     target.updated_at = new Date().toISOString();
 
@@ -660,6 +706,11 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
             offer_badge_enabled: Boolean(updatedBanner.offer_badge_enabled),
             offer_badge_text: updatedBanner.offer_badge_text || '',
             offer_badge_color: updatedBanner.offer_badge_color || '#FF6A00',
+            discount_enabled: Boolean(updatedBanner.discount_enabled),
+            discount_percentage: clampDiscountPercentage(updatedBanner.discount_percentage),
+            eligible_room_ids: Array.isArray(updatedBanner.eligible_room_ids) ? updatedBanner.eligible_room_ids : [],
+            offer_valid_from: updatedBanner.offer_valid_from ? new Date(updatedBanner.offer_valid_from) : null,
+            offer_valid_until: updatedBanner.offer_valid_until ? new Date(updatedBanner.offer_valid_until) : null,
           }
         },
         { upsert: true, returnDocument: 'after' }

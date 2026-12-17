@@ -146,8 +146,12 @@ export default function FoodDetailsModal({
     selectedAddonIds.includes(String(a.id || a._id || a.name || idx))
   );
   const addonsUnitPrice = selectedAddons.reduce((sum, a) => sum + (Number(a.price) || 0), 0);
-  const unitPrice = (Number(food.price) || 0) + addonsUnitPrice;
-  const finalPrice = unitPrice * quantity;
+  const effectiveBasePrice = Number(food.discountedPrice ?? food.price) || 0;
+  const originalBasePrice = Number(food.originalPrice ?? food.price) || 0;
+  const foodDiscountPct = Number(food.discountPercentage || 0);
+  const foodDiscountAmt = Number(food.discountAmount || 0);
+  const unitPrice = effectiveBasePrice + addonsUnitPrice;
+  const finalPrice = Math.round(unitPrice * quantity * 100) / 100;
 
   const toggleAddon = (addon, idx) => {
     const key = String(addon.id || addon._id || addon.name || idx);
@@ -274,7 +278,21 @@ export default function FoodDetailsModal({
                 ) : null}
               </View>
 
-              <Text style={styles.priceText}>₹{food.price}</Text>
+              <View style={{ alignItems: 'flex-end' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+                  {foodDiscountPct > 0 && originalBasePrice > effectiveBasePrice ? (
+                    <Text style={{ fontSize: 13, color: '#94A3B8', textDecorationLine: 'line-through', fontWeight: '600' }}>
+                      ₹{originalBasePrice}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.priceText}>₹{effectiveBasePrice}</Text>
+                </View>
+                {foodDiscountPct > 0 && foodDiscountAmt > 0 ? (
+                  <Text style={{ fontSize: 11, color: '#16A34A', fontWeight: '700' }}>
+                    {foodDiscountPct}% OFF · Save ₹{foodDiscountAmt}
+                  </Text>
+                ) : null}
+              </View>
             </View>
 
             {/* Category & Actual Rating / Review Count */}

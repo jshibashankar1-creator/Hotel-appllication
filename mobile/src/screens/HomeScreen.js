@@ -132,6 +132,7 @@ export default function HomeScreen({ navigation }) {
     if (!isFocused) return undefined;
     const controller = new AbortController();
     fetchHeroConfig(controller.signal);
+    fetchBanners(controller.signal);
     if (activeCategory === 'food') {
       fetchGlobalFoodBanners(controller.signal);
     }

@@ -399,7 +399,12 @@ export async function renderOwnerBannersView(container) {
       if (!file) return;
 
       const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-      if (!allowedTypes.includes(file.type.toLowerCase())) {
+      const fileExt = file.name ? file.name.split('.').pop().toLowerCase() : '';
+      const validExtensions = ['jpg', 'jpeg', 'png', 'webp'];
+      const isMimeValid = allowedTypes.includes((file.type || '').toLowerCase());
+      const isExtValid = validExtensions.includes(fileExt);
+
+      if (!isMimeValid && !isExtValid) {
         showStatus('Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.', 'error');
         return;
       }
@@ -414,9 +419,16 @@ export async function renderOwnerBannersView(container) {
       isUploading = true;
       if (saveBtn) saveBtn.disabled = true;
 
+      const previousUrl = activeImageUrl;
+      let localPreviewUrl = null;
+      try {
+        localPreviewUrl = URL.createObjectURL(file);
+        renderPreview(localPreviewUrl);
+      } catch (_) {}
+
       progressBox.style.display = 'flex';
-      progressFill.style.width = '0%';
-      progressPercent.textContent = '0%';
+      progressFill.style.width = '5%';
+      progressPercent.textContent = '5%';
       progressLabel.textContent = `Uploading ${file.name}...`;
 
       try {
@@ -425,14 +437,24 @@ export async function renderOwnerBannersView(container) {
           progressPercent.textContent = `${percent}%`;
         });
 
-        activeImageUrl = uploadResult.secure_url;
+        const remoteUrl = uploadResult.secure_url || uploadResult.url;
+        if (!remoteUrl) {
+          throw new Error('Upload succeeded but no Cloudinary image URL was returned.');
+        }
+
+        activeImageUrl = remoteUrl;
         activePublicId = uploadResult.public_id || null;
         renderPreview(activeImageUrl);
-        showStatus('Image uploaded securely to Cloudinary!', 'success');
+        showStatus('Image uploaded securely to Cloudinary! Click Save Banner to publish.', 'success');
       } catch (err) {
         console.error('Banner upload failed:', err);
+        if (previousUrl) renderPreview(previousUrl);
+        else renderEmptyDropzone();
         showStatus(err.message || 'Image upload failed. Please check network or Cloudinary configuration.', 'error');
       } finally {
+        if (localPreviewUrl) {
+          try { URL.revokeObjectURL(localPreviewUrl); } catch (_) {}
+        }
         isUploading = false;
         progressBox.style.display = 'none';
         if (saveBtn) saveBtn.disabled = false;

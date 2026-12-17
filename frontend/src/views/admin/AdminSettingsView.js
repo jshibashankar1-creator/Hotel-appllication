@@ -27,6 +27,7 @@ export async function renderAdminSettingsView(container) {
   let heroPosY = 50;
   let heroBgSize = 'cover';
   let heroOverlayOpacity = 0.35;
+  let pendingHeroStatus = null;
   let globalFoodBanners = [];
   let gfbError = null;
 
@@ -337,6 +338,18 @@ export async function renderAdminSettingsView(container) {
     bindEvents();
     if (isSuperAdmin) {
       bindHeroEvents();
+      if (pendingHeroStatus) {
+        const { msg, type } = pendingHeroStatus;
+        pendingHeroStatus = null;
+        const box = container.querySelector('#hero-status-box');
+        if (box) {
+          box.style.display = 'flex';
+          box.style.background = type === 'error' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)';
+          box.style.color = type === 'error' ? '#dc2626' : '#16a34a';
+          box.style.border = type === 'error' ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(34, 197, 94, 0.25)';
+          box.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-triangle' : 'check-circle-2'}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${msg}</span>`;
+        }
+      }
     }
     if (window.lucide) window.lucide.createIcons();
   }
@@ -614,31 +627,63 @@ export async function renderAdminSettingsView(container) {
       }
 
       clearStatus();
-      if (progressBox) progressBox.style.display = 'block';
-      if (progressFill) progressFill.style.width = '0%';
-      if (progressPercent) progressPercent.textContent = '0%';
-      if (progressLabel) progressLabel.textContent = `Uploading ${file.name} to Cloudinary...`;
+      const previousStaged = stagedImage;
+      let localPreviewUrl = null;
+      try {
+        localPreviewUrl = URL.createObjectURL(file);
+        stagedImage = localPreviewUrl;
+        render();
+      } catch (_) {}
+
+      const activeProgressBox = container.querySelector('#hero-progress-box');
+      const activeProgressFill = container.querySelector('#hero-progress-fill');
+      const activeProgressPercent = container.querySelector('#hero-progress-percent');
+      const activeProgressLabel = container.querySelector('#hero-progress-label');
+      if (activeProgressBox) activeProgressBox.style.display = 'block';
+      if (activeProgressFill) activeProgressFill.style.width = '5%';
+      if (activeProgressPercent) activeProgressPercent.textContent = '5%';
+      if (activeProgressLabel) activeProgressLabel.textContent = `Uploading ${file.name} to Cloudinary...`;
 
       try {
         const uploadResult = await api.uploadHeroImage(file, (percent) => {
-          if (progressFill) progressFill.style.width = `${percent}%`;
-          if (progressPercent) progressPercent.textContent = `${percent}%`;
+          const fill = container.querySelector('#hero-progress-fill');
+          const pct = container.querySelector('#hero-progress-percent');
+          if (fill) fill.style.width = `${percent}%`;
+          if (pct) pct.textContent = `${percent}%`;
         });
 
-        stagedImage = uploadResult.secure_url || uploadResult.url;
-        stagedPublicId = uploadResult.public_id;
-        heroImage = stagedImage;
+        const remoteUrl = uploadResult.secure_url || uploadResult.url;
+        if (!remoteUrl) {
+          throw new Error('Cloudinary upload succeeded but no image URL was returned.');
+        }
+
+        stagedImage = remoteUrl;
+        stagedPublicId = uploadResult.public_id || null;
+        heroImage = remoteUrl;
         heroPublicId = stagedPublicId;
 
-        window.showToast?.('Image uploaded to Cloudinary. Click Submit to save.', 'info');
+        window.showToast?.('Image uploaded to Cloudinary. Click Save Changes to confirm.', 'info');
+        pendingHeroStatus = {
+          msg: 'Image uploaded to Cloudinary successfully! Preview updated — click "Save Changes" to confirm.',
+          type: 'success'
+        };
         render();
-        showStatus('Image uploaded to Cloudinary successfully! Click "Submit / Save Changes" to confirm.', 'success');
       } catch (err) {
         console.error('Hero background upload failed:', err);
-        showStatus(err.message || 'Hero background upload failed. Please verify Cloudinary configuration.', 'error');
+        stagedImage = previousStaged;
+        pendingHeroStatus = {
+          msg: err.message || 'Hero background upload failed. Please verify Cloudinary configuration.',
+          type: 'error'
+        };
+        render();
       } finally {
-        if (progressBox) progressBox.style.display = 'none';
-        if (fileInput) fileInput.value = '';
+        if (localPreviewUrl) {
+          try { URL.revokeObjectURL(localPreviewUrl); } catch (_) {}
+        }
+        const finalProgressBox = container.querySelector('#hero-progress-box');
+        if (finalProgressBox) finalProgressBox.style.display = 'none';
+        const finalInput = container.querySelector('#hero-file-input');
+        if (finalInput) finalInput.value = '';
       }
     }
   }

@@ -37,24 +37,29 @@ router.get('/', (req, res) => {
 
 // GET /api/settings/home-hero (Public endpoint for Customer App & Web discovery)
 router.get('/home-hero', async (req, res) => {
+  const localHero = db.getHomeHero();
   try {
     if (mongoose.connection.readyState === 1) {
       const mongoDoc = await PlatformSettings.findOne().lean();
       if (mongoDoc && (mongoDoc.home_hero_bg_image !== undefined || mongoDoc.home_hero_bg_updated_at)) {
-        return res.json({
-          success: true,
-          ...formatHeroResponse(mongoDoc)
-        });
+        const mongoTime = mongoDoc.home_hero_bg_updated_at ? new Date(mongoDoc.home_hero_bg_updated_at).getTime() : 0;
+        const localTime = localHero.updated_at ? new Date(localHero.updated_at).getTime() : 0;
+        // Prefer MongoDB doc unless local db has a strictly newer update (e.g. direct upload before sync)
+        if (mongoTime >= localTime) {
+          return res.json({
+            success: true,
+            ...formatHeroResponse(mongoDoc)
+          });
+        }
       }
     }
   } catch (err) {
     console.warn('[Settings] MongoDB read fallback to local db:', err.message);
   }
 
-  const hero = db.getHomeHero();
   return res.json({
     success: true,
-    ...formatHeroResponse(hero)
+    ...formatHeroResponse(localHero)
   });
 });
 

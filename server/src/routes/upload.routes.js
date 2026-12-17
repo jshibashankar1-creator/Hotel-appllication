@@ -1,7 +1,9 @@
 import { Router } from 'express';
 import multer from 'multer';
+import mongoose from 'mongoose';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { db } from '../db/database.js';
+import { PlatformSettings } from '../models/PlatformSettings.js';
 import { getCloudinaryClient, isCloudinaryConfigured } from '../config/cloudinary.js';
 
 const router = Router();
@@ -519,8 +521,25 @@ router.post(
           uploadStream.end(req.file.buffer);
         });
 
-        // Persist directly into platform_settings
+        // Persist directly into local db and MongoDB PlatformSettings
         db.setHomeHero(uploadResult.secure_url, uploadResult.public_id);
+        if (mongoose.connection.readyState === 1) {
+          try {
+            await PlatformSettings.findOneAndUpdate(
+              {},
+              {
+                $set: {
+                  home_hero_bg_image: uploadResult.secure_url,
+                  home_hero_bg_public_id: uploadResult.public_id,
+                  home_hero_bg_updated_at: new Date(),
+                }
+              },
+              { upsert: true, returnDocument: 'after' }
+            );
+          } catch (mongoErr) {
+            console.warn('[Upload] MongoDB PlatformSettings hero sync error:', mongoErr.message);
+          }
+        }
 
         db.addAuditLog({
           admin_id: req.user.id,

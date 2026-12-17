@@ -1,18 +1,47 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
+import { Banner } from '../models/Banner.js';
 
 const router = Router();
 
 // GET /api/banners (Public endpoint for Customer App & Web discovery)
-router.get('/', (req, res) => {
+router.get('/', async (req, res) => {
   const { hotel_id } = req.query;
+
+  // Merge MongoDB hotel banners with local db banners when MongoDB is connected
+  let mongoHotelBanners = [];
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const query = {
+        $or: [{ banner_type: 'hotel' }, { banner_type: { $exists: false } }]
+      };
+      if (hotel_id) query.hotel_id = hotel_id;
+      mongoHotelBanners = await Banner.find(query).lean();
+    } catch (err) {
+      console.warn('[Banners] MongoDB read fallback:', err.message);
+    }
+  }
 
   // When hotel_id is provided, return active banners for that hotel,
   // or fall back to that hotel's own cover image (clearly marked fallback: true)
   if (hotel_id) {
-    const banners = typeof db.getActiveBannersByHotel === 'function'
+    let banners = typeof db.getActiveBannersByHotel === 'function'
       ? db.getActiveBannersByHotel(hotel_id)
       : [];
+
+    if (mongoHotelBanners.length > 0) {
+      const map = new Map();
+      banners.filter(b => !b.fallback).forEach(b => map.set(b.id, b));
+      mongoHotelBanners
+        .filter(b => b.is_active !== false && (b.image_url || b.cover_image))
+        .forEach(mb => {
+          const id = mb.id || String(mb._id);
+          map.set(id, { ...mb, id, fallback: false });
+        });
+      const merged = Array.from(map.values()).sort((a, b) => (Number(a.sort_order) || 0) - (Number(b.sort_order) || 0));
+      if (merged.length > 0) banners = merged;
+    }
 
     const isFallback = banners.length > 0 && banners[0].fallback === true;
     return res.json({
@@ -24,7 +53,14 @@ router.get('/', (req, res) => {
   }
 
   // When hotel_id is NOT provided (Customer Discovery carousel across hotels):
-  const allBanners = typeof db.getBanners === 'function' ? db.getBanners() : (db.data.banners || []);
+  const localBanners = typeof db.getBanners === 'function' ? db.getBanners() : (db.data.banners || []);
+  const bannerMap = new Map();
+  localBanners.forEach(b => bannerMap.set(b.id, b));
+  mongoHotelBanners.forEach(mb => {
+    const id = mb.id || String(mb._id);
+    bannerMap.set(id, { ...mb, id });
+  });
+  const allBanners = Array.from(bannerMap.values());
   const activeBanners = allBanners.filter(b => b.is_active !== false);
   const activeHotels = typeof db.getHotels === 'function'
     ? db.getHotels().filter(h => h.status === 'active' && h.cover_image)

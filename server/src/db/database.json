@@ -399,7 +399,7 @@
       "reviews_count": 3,
       "star_category": 5,
       "status": "active",
-      "cover_image": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
+      "cover_image": "https://res.cloudinary.com/qmnwjltl/image/upload/v1797488015/hotelhub/banners/jtwy7ndzammywcyeegjb.jpg",
       "gallery": [
         "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=1200&q=80",
         "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=1200&q=80",
@@ -468,7 +468,8 @@
         }
       ],
       "created_at": "2026-02-15T10:00:00Z",
-      "room_billing_enabled": true
+      "room_billing_enabled": true,
+      "updated_at": "2026-12-17T06:13:41.045Z"
     },
     {
       "id": "HTL-002",
@@ -1881,10 +1882,10 @@
     "cancel_fee_pct": 10,
     "support_email": "support@hotelhub.com",
     "support_phone": "+91 1800 200 8899",
-    "updated_at": "2026-12-17T04:48:34.027Z",
+    "updated_at": "2026-12-17T06:09:50.724Z",
     "home_hero_bg_image": null,
     "home_hero_bg_public_id": null,
-    "home_hero_bg_updated_at": "2026-12-17T04:48:34.027Z",
+    "home_hero_bg_updated_at": "2026-12-17T06:09:50.724Z",
     "home_hero_bg_enabled": true,
     "home_hero_bg_position_x": 50,
     "home_hero_bg_position_y": 50,
@@ -1892,6 +1893,39 @@
     "home_hero_bg_overlay_opacity": 0.35
   },
   "audit_logs": [
+    {
+      "id": "LOG-MXR5TJUP-277",
+      "timestamp": "2026-12-17T06:09:50.785Z",
+      "admin_id": "USR-SUPER-ADMIN",
+      "admin_name": "Super Administrator Executive",
+      "admin_role": "super_admin",
+      "action": "HERO_IMAGE_REMOVED",
+      "resource": "PlatformSettings",
+      "details": "Reset Customer App Home hero background to default.",
+      "ip_address": "127.0.0.1"
+    },
+    {
+      "id": "LOG-MXR5TJSV-306",
+      "timestamp": "2026-12-17T06:09:50.719Z",
+      "admin_id": "USR-SUPER-ADMIN",
+      "admin_name": "Super Administrator Executive",
+      "admin_role": "super_admin",
+      "action": "HERO_IMAGE_UPDATED",
+      "resource": "PlatformSettings",
+      "details": "Updated Customer App Home hero background configuration.",
+      "ip_address": "127.0.0.1"
+    },
+    {
+      "id": "LOG-MXR5TJNI-428",
+      "timestamp": "2026-12-17T06:09:50.526Z",
+      "admin_id": "USR-SUPER-ADMIN",
+      "admin_name": "Super Administrator Executive",
+      "admin_role": "super_admin",
+      "action": "HERO_IMAGE_UPLOADED",
+      "resource": "PlatformSettings",
+      "details": "Uploaded new Home screen hero background image.",
+      "ip_address": "127.0.0.1"
+    },
     {
       "id": "LOG-MXR2X10S-129",
       "timestamp": "2026-12-17T04:48:34.156Z",

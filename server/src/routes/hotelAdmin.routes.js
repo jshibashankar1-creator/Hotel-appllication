@@ -1,5 +1,7 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
+import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 
 const router = Router();
@@ -449,25 +451,45 @@ router.put('/profile', (req, res) => {
 // --- 14. BANNER MANAGEMENT API ---
 
 // GET /api/hotel-admin/banners
-router.get('/banners', (req, res) => {
+router.get('/banners', async (req, res) => {
   const hotel = getAssignedHotel(req, res);
   if (!hotel) return;
 
-  const banners = typeof db.getBannersByHotel === 'function' 
+  let banners = typeof db.getBannersByHotel === 'function'
     ? db.getBannersByHotel(hotel.id)
     : (db.data.banners || []).filter(b => b.hotel_id === hotel.id);
 
+  if (mongoose.connection.readyState === 1) {
+    try {
+      const mongoBanners = await Banner.find({
+        hotel_id: hotel.id,
+        $or: [{ banner_type: 'hotel' }, { banner_type: { $exists: false } }]
+      }).lean();
+      if (mongoBanners.length > 0) {
+        const mergedMap = new Map();
+        banners.forEach(b => mergedMap.set(b.id, b));
+        mongoBanners.forEach(mb => {
+          const id = mb.id || String(mb._id);
+          mergedMap.set(id, { ...mb, id });
+        });
+        banners = Array.from(mergedMap.values());
+      }
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner read fallback:', err.message);
+    }
+  }
+
   // Sort by sort_order ASC, then created_at DESC
   banners.sort((a, b) => {
-    if (a.sort_order !== b.sort_order) return a.sort_order - b.sort_order;
-    return new Date(b.created_at) - new Date(a.created_at);
+    if ((a.sort_order ?? 0) !== (b.sort_order ?? 0)) return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+    return new Date(b.created_at || 0) - new Date(a.created_at || 0);
   });
 
   return res.json({ success: true, count: banners.length, banners });
 });
 
 // POST /api/hotel-admin/banners
-router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), (req, res) => {
+router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), async (req, res) => {
   const hotel = getAssignedHotel(req, res);
   if (!hotel) return;
 
@@ -515,11 +537,36 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
     db.syncHotelCoverFromBanners(hotel.id, data);
   });
 
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await Banner.findOneAndUpdate(
+        { id: createdBanner.id },
+        {
+          $set: {
+            id: createdBanner.id,
+            hotel_id: createdBanner.hotel_id,
+            banner_type: 'hotel',
+            scope: 'hotel',
+            title: createdBanner.title,
+            image_url: createdBanner.image_url,
+            image_public_id: createdBanner.image_public_id,
+            sort_order: createdBanner.sort_order,
+            is_active: createdBanner.is_active,
+            is_published: true,
+          }
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner create sync error:', err.message);
+    }
+  }
+
   return res.status(201).json({ success: true, message: 'Banner saved successfully.', banner: createdBanner });
 });
 
 // PUT /api/hotel-admin/banners/:id
-router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), (req, res) => {
+router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), async (req, res) => {
   const hotel = getAssignedHotel(req, res);
   if (!hotel) return;
 
@@ -555,11 +602,31 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
     return res.status(404).json({ success: false, message: 'Banner not found or unauthorized.' });
   }
 
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await Banner.findOneAndUpdate(
+        { id: updatedBanner.id, hotel_id: hotel.id },
+        {
+          $set: {
+            title: updatedBanner.title,
+            image_url: updatedBanner.image_url,
+            image_public_id: updatedBanner.image_public_id,
+            sort_order: updatedBanner.sort_order,
+            is_active: updatedBanner.is_active,
+          }
+        },
+        { upsert: true, returnDocument: 'after' }
+      );
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner update sync error:', err.message);
+    }
+  }
+
   return res.json({ success: true, message: 'Banner updated.', banner: updatedBanner });
 });
 
 // PATCH /api/hotel-admin/banners/:id/status
-router.patch('/banners/:id/status', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), (req, res) => {
+router.patch('/banners/:id/status', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), async (req, res) => {
   const hotel = getAssignedHotel(req, res);
   if (!hotel) return;
 
@@ -585,11 +652,22 @@ router.patch('/banners/:id/status', requireRole('hotel_admin', 'owner', 'super_a
     return res.status(404).json({ success: false, message: 'Banner not found or unauthorized.' });
   }
 
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await Banner.findOneAndUpdate(
+        { id: updatedBanner.id, hotel_id: hotel.id },
+        { $set: { is_active: updatedBanner.is_active } }
+      );
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner status sync error:', err.message);
+    }
+  }
+
   return res.json({ success: true, message: 'Banner status updated.', banner: updatedBanner });
 });
 
 // DELETE /api/hotel-admin/banners/:id
-router.delete('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), (req, res) => {
+router.delete('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'admin'), async (req, res) => {
   const hotel = getAssignedHotel(req, res);
   if (!hotel) return;
 
@@ -608,6 +686,14 @@ router.delete('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin',
 
   if (!deleted) {
     return res.status(404).json({ success: false, message: 'Banner not found or unauthorized.' });
+  }
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await Banner.deleteOne({ id: bannerId, hotel_id: hotel.id });
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner delete sync error:', err.message);
+    }
   }
 
   return res.json({ success: true, message: 'Banner deleted successfully.' });

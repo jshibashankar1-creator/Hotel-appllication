@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ImageBackground, Platform } from 'react-native';
 import Svg, { Path, Circle, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 
@@ -172,10 +172,18 @@ export function HomeSunsetHeroBackground({ width = 400, height = 345, isDark = f
   if (isDark) return null;
 
   const isEnabled = heroConfig?.enabled !== false;
-  const customUrl = heroConfig?.image_url && typeof heroConfig.image_url === 'string' && heroConfig.image_url.trim()
+  const rawUrl = heroConfig?.image_url && typeof heroConfig.image_url === 'string'
     ? heroConfig.image_url.trim()
-    : null;
-  const imageSource = customUrl ? { uri: customUrl } : HERO_SUNSET_IMAGE;
+    : '';
+  const customUrl = /^https?:\/\/.+/i.test(rawUrl) ? rawUrl : null;
+  const [imageLoadFailed, setImageLoadFailed] = useState(false);
+
+  useEffect(() => {
+    setImageLoadFailed(false);
+  }, [customUrl]);
+
+  const useCustom = Boolean(customUrl && !imageLoadFailed);
+  const imageSource = useCustom ? { uri: customUrl } : HERO_SUNSET_IMAGE;
   const resizeMode = heroConfig?.background_size === 'contain' ? 'contain' : 'cover';
   const posX = Number.isFinite(Number(heroConfig?.position_x)) ? Number(heroConfig.position_x) : 50;
   const posY = Number.isFinite(Number(heroConfig?.position_y)) ? Number(heroConfig.position_y) : 50;
@@ -238,10 +246,17 @@ export function HomeSunsetHeroBackground({ width = 400, height = 345, isDark = f
       pointerEvents="none"
     >
       <ImageBackground
+        key={useCustom ? customUrl : 'default-hero'}
         source={imageSource}
         resizeMode={resizeMode}
         style={styles.heroBgImage}
         imageStyle={dynamicImageStyle}
+        onError={(e) => {
+          if (useCustom) {
+            console.warn('[HomeSunsetHeroBackground] Failed to load remote hero image, falling back to default:', customUrl, e?.nativeEvent?.error);
+            setImageLoadFailed(true);
+          }
+        }}
       >
         {overlayContent}
       </ImageBackground>

@@ -369,7 +369,6 @@ export default function HomeScreen({ navigation }) {
         id: 'bengal-banner-1',
         title: 'Your little\nBengal escape',
         image_url: 'https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&w=1200&q=80',
-        discount_text: 'Save 10%',
       },
     ];
   }, [banners, hotels]);

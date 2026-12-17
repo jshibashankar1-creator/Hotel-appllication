@@ -259,13 +259,20 @@ export default function HeroSlider({ data, navigation, loading }) {
               {desc ? <Text style={styles.bannerSubtitle}>{desc}</Text> : null}
             </View>
 
-            {/* Save 10% pill button */}
-            <View style={styles.saveBadgePill}>
-              <Text style={styles.saveBadgeIcon}>🏷️</Text>
-              <Text style={styles.saveBadgeText}>
-                {item.discount_text || (price > 0 ? `Save 10%` : 'Save 10%')}
-              </Text>
-            </View>
+            {/* Configurable Offer Badge (hidden when disabled or text is empty) */}
+            {item.offer_badge_enabled === true && String(item.offer_badge_text || '').trim() ? (
+              <View
+                style={[
+                  styles.saveBadgePill,
+                  item.offer_badge_color ? { backgroundColor: item.offer_badge_color } : null,
+                ]}
+              >
+                <Text style={styles.saveBadgeIcon}>🏷️</Text>
+                <Text style={styles.saveBadgeText}>
+                  {String(item.offer_badge_text).trim()}
+                </Text>
+              </View>
+            ) : null}
           </View>
         </TouchableOpacity>
       </View>

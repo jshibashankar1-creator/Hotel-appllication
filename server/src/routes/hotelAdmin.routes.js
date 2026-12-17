@@ -502,10 +502,25 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
     });
   }
 
-  const { title, image_url, image_public_id, sort_order, is_active } = req.body;
+  const {
+    title,
+    image_url,
+    image_public_id,
+    sort_order,
+    is_active,
+    offer_badge_enabled,
+    offer_badge_text,
+    offer_badge_color
+  } = req.body;
   if (!image_url) {
     return res.status(400).json({ success: false, message: 'Image URL is required.' });
   }
+
+  const badgeEnabled = offer_badge_enabled === true || offer_badge_enabled === 'true';
+  const badgeText = typeof offer_badge_text === 'string' ? offer_badge_text.trim() : '';
+  const badgeColor = (typeof offer_badge_color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(offer_badge_color.trim()))
+    ? offer_badge_color.trim()
+    : '#FF6A00';
 
   const newBanner = {
     id: `BNR-${Date.now()}`,
@@ -515,6 +530,9 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
     image_public_id: image_public_id || null,
     sort_order: Number(sort_order) || 0,
     is_active: is_active !== undefined ? is_active : true,
+    offer_badge_enabled: badgeEnabled,
+    offer_badge_text: badgeText,
+    offer_badge_color: badgeColor,
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString()
   };
@@ -529,6 +547,9 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
       if (sort_order !== undefined) existing.sort_order = Number(sort_order) || 0;
       if (is_active !== undefined) existing.is_active = is_active;
       if (image_public_id !== undefined) existing.image_public_id = image_public_id;
+      if (offer_badge_enabled !== undefined) existing.offer_badge_enabled = badgeEnabled;
+      if (offer_badge_text !== undefined) existing.offer_badge_text = badgeText;
+      if (offer_badge_color !== undefined) existing.offer_badge_color = badgeColor;
       existing.updated_at = new Date().toISOString();
       createdBanner = existing;
     } else {
@@ -553,6 +574,9 @@ router.post('/banners', requireRole('hotel_admin', 'owner', 'super_admin', 'admi
             sort_order: createdBanner.sort_order,
             is_active: createdBanner.is_active,
             is_published: true,
+            offer_badge_enabled: Boolean(createdBanner.offer_badge_enabled),
+            offer_badge_text: createdBanner.offer_badge_text || '',
+            offer_badge_color: createdBanner.offer_badge_color || '#FF6A00',
           }
         },
         { upsert: true, returnDocument: 'after' }
@@ -579,7 +603,16 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
     });
   }
 
-  const { title, image_url, image_public_id, sort_order, is_active } = req.body;
+  const {
+    title,
+    image_url,
+    image_public_id,
+    sort_order,
+    is_active,
+    offer_badge_enabled,
+    offer_badge_text,
+    offer_badge_color
+  } = req.body;
   const bannerId = req.params.id;
 
   const updatedBanner = db.transaction(data => {
@@ -592,6 +625,17 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
     if (image_public_id !== undefined) target.image_public_id = image_public_id;
     if (sort_order !== undefined) target.sort_order = Number(sort_order);
     if (is_active !== undefined) target.is_active = is_active;
+    if (offer_badge_enabled !== undefined) {
+      target.offer_badge_enabled = offer_badge_enabled === true || offer_badge_enabled === 'true';
+    }
+    if (offer_badge_text !== undefined) {
+      target.offer_badge_text = typeof offer_badge_text === 'string' ? offer_badge_text.trim() : '';
+    }
+    if (offer_badge_color !== undefined) {
+      target.offer_badge_color = (typeof offer_badge_color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(offer_badge_color.trim()))
+        ? offer_badge_color.trim()
+        : '#FF6A00';
+    }
     target.updated_at = new Date().toISOString();
 
     db.syncHotelCoverFromBanners(hotel.id, data);
@@ -613,6 +657,9 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
             image_public_id: updatedBanner.image_public_id,
             sort_order: updatedBanner.sort_order,
             is_active: updatedBanner.is_active,
+            offer_badge_enabled: Boolean(updatedBanner.offer_badge_enabled),
+            offer_badge_text: updatedBanner.offer_badge_text || '',
+            offer_badge_color: updatedBanner.offer_badge_color || '#FF6A00',
           }
         },
         { upsert: true, returnDocument: 'after' }

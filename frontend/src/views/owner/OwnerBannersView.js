@@ -124,6 +124,11 @@ export async function renderOwnerBannersView(container) {
               <div style="position: absolute; top: 8px; right: 8px; background: ${b.is_active ? '#10b981' : '#64748b'}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
                 ${b.is_active ? 'ACTIVE' : 'INACTIVE'}
               </div>
+              ${b.offer_badge_enabled && b.offer_badge_text ? `
+                <div style="position: absolute; bottom: 8px; right: 8px; background: ${b.offer_badge_color || '#FF6A00'}; color: #ffffff; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.28);">
+                  ${b.offer_badge_text}
+                </div>
+              ` : ''}
             </div>
             <div style="padding: 16px;">
               <h4 style="margin: 0 0 4px 0; font-size: 15px; color: #0f172a; font-weight: 600;">${b.title || 'Untitled Banner'}</h4>
@@ -203,6 +208,9 @@ export async function renderOwnerBannersView(container) {
     const isEdit = !!existingBanner;
     let activeImageUrl = existingBanner ? existingBanner.image_url : '';
     let activePublicId = existingBanner ? existingBanner.image_public_id : null;
+    let offerBadgeEnabled = existingBanner ? Boolean(existingBanner.offer_badge_enabled) : false;
+    let offerBadgeText = existingBanner ? (existingBanner.offer_badge_text || '') : '';
+    let offerBadgeColor = existingBanner ? (existingBanner.offer_badge_color || '#FF6A00') : '#FF6A00';
     let isUploading = false;
 
     modalRoot.innerHTML = `
@@ -293,7 +301,7 @@ export async function renderOwnerBannersView(container) {
               </div>
 
               <!-- Display Order & Status -->
-              <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+              <div class="form-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 16px;">
                 <div class="form-group">
                   <label class="form-label" for="banner-order">Display Order</label>
                   <input type="number" id="banner-order" class="form-input" min="0" value="${existingBanner ? existingBanner.sort_order ?? 0 : 0}" />
@@ -306,6 +314,41 @@ export async function renderOwnerBannersView(container) {
                     <option value="false" ${existingBanner && existingBanner.is_active === false ? 'selected' : ''}>Inactive</option>
                   </select>
                   <p style="font-size: 0.72rem; color: #64748b; margin-top: 4px;">Active banners are visible to guests.</p>
+                </div>
+              </div>
+
+              <!-- Configurable Offer Badge -->
+              <div style="padding: 14px; border-radius: 10px; background: var(--bg-surface-secondary, #f8fafc); border: 1px solid var(--border-light, #e2e8f0); margin-bottom: 16px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; margin-bottom: 10px;">
+                  <input type="checkbox" id="banner-offer-enabled" ${offerBadgeEnabled ? 'checked' : ''} />
+                  <span>Enable Offer Badge</span>
+                </label>
+
+                <div style="display: grid; grid-template-columns: 1fr 120px; gap: 10px; align-items: end;">
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="banner-offer-text" style="font-size: 0.78rem;">Offer Badge Text</label>
+                    <input type="text" id="banner-offer-text" class="form-input" maxlength="40" placeholder="e.g. Save 10%, Flat 20% OFF, Special Offer" value="${offerBadgeText}" />
+                  </div>
+                  <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="banner-offer-color" style="font-size: 0.78rem;">Badge Color</label>
+                    <input type="color" id="banner-offer-color" value="${offerBadgeColor}" style="width: 100%; height: 38px; border: 1px solid var(--border-light, #cbd5e1); border-radius: 6px; padding: 2px; cursor: pointer; background: #fff;" />
+                  </div>
+                </div>
+              </div>
+
+              <!-- Live Customer App Banner Preview -->
+              <div class="form-group" style="margin-bottom: 4px;">
+                <label class="form-label" style="font-size: 0.78rem;">Live Banner Preview</label>
+                <div id="live-banner-preview-box" style="position: relative; height: 150px; border-radius: 14px; overflow: hidden; background: #1A1A2E; border: 1px solid #e2e8f0;">
+                  <img id="live-banner-preview-img" src="${activeImageUrl || ''}" alt="Live Banner Preview" style="width: 100%; height: 100%; object-fit: cover; display: ${activeImageUrl ? 'block' : 'none'};" />
+                  <div style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0.12) 0%, rgba(0,0,0,0.62) 100%); display: flex; align-items: flex-end; justify-content: space-between; padding: 14px; gap: 10px;">
+                    <div id="live-banner-preview-title" style="color: #fff; font-weight: 800; font-size: 16px; line-height: 1.25; font-family: Georgia, serif;">
+                      ${existingBanner?.title || 'Your little Bengal escape'}
+                    </div>
+                    <span id="live-banner-preview-badge" style="background: ${offerBadgeColor}; color: #fff; font-size: 11px; font-weight: 800; padding: 5px 11px; border-radius: 999px; white-space: nowrap; display: ${offerBadgeEnabled && offerBadgeText ? 'inline-block' : 'none'};">
+                      ${offerBadgeText}
+                    </span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -352,6 +395,40 @@ export async function renderOwnerBannersView(container) {
       }
     }
 
+    function syncLiveBannerPreview() {
+      const liveImg = modalRoot.querySelector('#live-banner-preview-img');
+      const liveTitle = modalRoot.querySelector('#live-banner-preview-title');
+      const liveBadge = modalRoot.querySelector('#live-banner-preview-badge');
+      const titleInput = modalRoot.querySelector('#banner-title');
+      const offerEnabledInput = modalRoot.querySelector('#banner-offer-enabled');
+      const offerTextInput = modalRoot.querySelector('#banner-offer-text');
+      const offerColorInput = modalRoot.querySelector('#banner-offer-color');
+
+      offerBadgeEnabled = Boolean(offerEnabledInput?.checked);
+      offerBadgeText = (offerTextInput?.value || '').trim();
+      offerBadgeColor = offerColorInput?.value || '#FF6A00';
+
+      if (liveImg) {
+        liveImg.src = activeImageUrl || '';
+        liveImg.style.display = activeImageUrl ? 'block' : 'none';
+      }
+      if (liveTitle) {
+        liveTitle.textContent = (titleInput?.value || '').trim() || 'Your little Bengal escape';
+      }
+      if (liveBadge) {
+        const showBadge = offerBadgeEnabled && offerBadgeText.length > 0;
+        liveBadge.style.display = showBadge ? 'inline-block' : 'none';
+        liveBadge.style.background = offerBadgeColor;
+        liveBadge.textContent = offerBadgeText;
+      }
+    }
+
+    ['#banner-title', '#banner-offer-text', '#banner-offer-color', '#banner-offer-enabled'].forEach(sel => {
+      const el = modalRoot.querySelector(sel);
+      el?.addEventListener('input', syncLiveBannerPreview);
+      el?.addEventListener('change', syncLiveBannerPreview);
+    });
+
     function renderPreview(url) {
       activeImageUrl = url;
       dropzone.className = 'upload-dropzone has-preview';
@@ -373,6 +450,7 @@ export async function renderOwnerBannersView(container) {
       `;
       if (window.lucide) window.lucide.createIcons();
       bindPreviewEvents();
+      syncLiveBannerPreview();
     }
 
     function renderEmptyDropzone() {
@@ -393,6 +471,7 @@ export async function renderOwnerBannersView(container) {
       `;
       if (window.lucide) window.lucide.createIcons();
       bindEmptyEvents();
+      syncLiveBannerPreview();
     }
 
     async function handleFileSelection(file) {
@@ -552,7 +631,10 @@ export async function renderOwnerBannersView(container) {
         image_url: activeImageUrl,
         image_public_id: activePublicId,
         sort_order: parseInt(modalRoot.querySelector('#banner-order').value) || 0,
-        is_active: modalRoot.querySelector('#banner-status').value === 'true'
+        is_active: modalRoot.querySelector('#banner-status').value === 'true',
+        offer_badge_enabled: Boolean(modalRoot.querySelector('#banner-offer-enabled')?.checked),
+        offer_badge_text: (modalRoot.querySelector('#banner-offer-text')?.value || '').trim(),
+        offer_badge_color: modalRoot.querySelector('#banner-offer-color')?.value || '#FF6A00'
       };
 
       if (activeHotel) {

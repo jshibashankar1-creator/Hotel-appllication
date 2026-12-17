@@ -80,6 +80,9 @@ router.get('/', async (req, res) => {
         hotel_id: b.hotel_id || (hotel ? hotel.id : null),
         image_url: finalImage,
         cover_image: finalImage,
+        offer_badge_enabled: Boolean(b.offer_badge_enabled),
+        offer_badge_text: b.offer_badge_text || '',
+        offer_badge_color: b.offer_badge_color || '#FF6A00',
         hotel: hotel || null,
         fallback: false
       });
@@ -95,6 +98,9 @@ router.get('/', async (req, res) => {
         title: h.name,
         image_url: h.cover_image,
         cover_image: h.cover_image,
+        offer_badge_enabled: false,
+        offer_badge_text: '',
+        offer_badge_color: '#FF6A00',
         sort_order: 100 + idx,
         is_active: true,
         created_at: h.created_at || new Date().toISOString(),

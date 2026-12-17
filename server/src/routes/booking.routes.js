@@ -102,11 +102,11 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), async (
     }
 
     // Fetch active banners (MongoDB + local db) for server-verified discount calculation
-    let hotelBanners = db.getBannersByHotel ? db.getBannersByHotel(hotel_id) : [];
+    let hotelBanners = db.getBannersByHotel ? db.getBannersByHotel(hotel.id) : [];
     if (mongoose.connection.readyState === 1) {
       try {
         const mongoBanners = await Banner.find({
-          hotel_id: String(hotel_id),
+          hotel_id: String(hotel.id),
           $or: [{ banner_type: 'hotel' }, { banner_type: { $exists: false } }]
         }).lean();
         if (mongoBanners.length > 0) {
@@ -157,7 +157,7 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), async (
       const commissionRate = settings.commission_rate || 15;
       const roomsCount = Math.max(1, Number(req.body.rooms_count) || 1);
       const originalBaseAmount = room.price_per_night * nights * roomsCount;
-      const activeOffer = resolveBestRoomOffer(hotelBanners, hotel_id, room_id);
+      const activeOffer = resolveBestRoomOffer(hotelBanners, hotel.id, room.id);
       const discountCalc = calculateDiscountedAmount(originalBaseAmount, activeOffer ? activeOffer.discountPercentage : 0);
       const baseAmount = discountCalc.finalAmount;
       const taxAmount = Math.round(baseAmount * 0.12); // 12% GST on discounted base

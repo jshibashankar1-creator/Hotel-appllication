@@ -464,53 +464,6 @@ export default function ProfileScreen({ navigation }) {
           </View>
         </View>
 
-        {/* Premium Membership & Rewards Card */}
-        <View style={[styles.rewardsCard, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
-          <View style={styles.rewardsHeaderRow}>
-            <View style={styles.rewardsBadgeRow}>
-              <View style={styles.rewardsBadgeIcon}>
-                <Ionicons name="ribbon-sharp" size={13} color="#007A8C" />
-              </View>
-              <Text style={styles.rewardsBadgeLabel}>BENGAL STAY REWARDS</Text>
-            </View>
-            <View style={styles.tierBadge}>
-              <Text style={styles.tierBadgeText}>{currentTier}</Text>
-            </View>
-          </View>
-
-          <View style={styles.pointsRow}>
-            <View>
-              <Text style={[styles.pointsLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>LOYALTY BALANCE</Text>
-              <Text style={[styles.pointsValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
-                {numericPoints.toLocaleString()}{' '}
-                <Text style={styles.pointsSuffix}>Points</Text>
-              </Text>
-            </View>
-            <View style={styles.nextTierCol}>
-              <Text style={[styles.nextTierLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>NEXT LEVEL</Text>
-              <Text style={styles.nextTierValue}>{nextTierName}</Text>
-            </View>
-          </View>
-
-          {/* Progress Bar */}
-          <View style={[styles.progressTrack, { backgroundColor: isDark ? '#334155' : '#FFE8D6' }]}>
-            <View style={[styles.progressFill, { width: `${progressRatio * 100}%` }]} />
-          </View>
-
-          <View style={styles.rewardsFooterRow}>
-            <Text style={[styles.rewardsFooterText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-              {isTopTier
-                ? 'Top VIP tier unlocked'
-                : `${pointsToNext.toLocaleString()} points to ${nextTierName}`}
-            </Text>
-            {displayMemberDate ? (
-              <Text style={[styles.rewardsMemberSince, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                {displayMemberDate}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-
         {/* Section Title */}
         <View style={styles.sectionHeaderRow}>
           <Text style={[styles.sectionTitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
@@ -846,7 +799,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 16,
     paddingTop: 16,
-    paddingBottom: 120, // Clear fixed bottom tab bar
+    paddingBottom: 32,
   },
   // Profile Card
   profileCard: {

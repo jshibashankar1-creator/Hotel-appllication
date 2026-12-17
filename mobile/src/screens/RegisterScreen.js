@@ -11,26 +11,35 @@ import {
   KeyboardAvoidingView,
   ScrollView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
-import { BengalStayLogo } from '../components/BengalMotifs';
+import { BengalCornerFlourish } from '../components/BengalMotifs';
+import AuthHeroBanner from '../components/AuthHeroBanner';
 
 export default function RegisterScreen({ route, navigation }) {
   const returnTo = route.params?.returnTo;
   const bookingState = route.params?.bookingState;
   const { isDark } = useTheme();
+  const { height: windowHeight } = useWindowDimensions();
+  const heroHeight = Math.min(240, Math.max(185, Math.round(windowHeight * 0.24)));
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
 
   const canGoBack = navigation.canGoBack();
+  const pageBg = isDark ? '#0F172A' : '#FFF8F0';
 
   const handleRegister = async () => {
     if (!name.trim()) {
@@ -42,11 +51,19 @@ export default function RegisterScreen({ route, navigation }) {
       return;
     }
     if (!phone.trim()) {
-      setErrorMessage('Please enter your contact phone number.');
+      setErrorMessage('Please enter your phone number.');
       return;
     }
     if (!password.trim() || password.length < 6) {
       setErrorMessage('Password must be at least 6 characters.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setErrorMessage('Passwords do not match.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setErrorMessage('Please accept the Terms of Service and Privacy Policy to continue.');
       return;
     }
 
@@ -70,37 +87,24 @@ export default function RegisterScreen({ route, navigation }) {
     name.trim() &&
     email.trim() &&
     phone.trim() &&
-    password.trim().length >= 6
+    password.trim().length >= 6 &&
+    confirmPassword === password &&
+    acceptedTerms
   );
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8' }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: pageBg }]}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
-        backgroundColor={isDark ? '#0F172A' : '#F8FAFC'}
+        backgroundColor={pageBg}
       />
 
-      <View style={styles.responsiveWrapper}>
-        {/* Top Header Bar with Back Button */}
-        <View style={styles.topBar}>
-          {canGoBack ? (
-            <TouchableOpacity
-              style={[styles.backButton, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#E2E8F0' }]}
-              onPress={() => navigation.goBack()}
-              activeOpacity={0.7}
-              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-            >
-              <Ionicons name="arrow-back" size={20} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
-            </TouchableOpacity>
-          ) : (
-            <View style={styles.backButtonPlaceholder} />
-          )}
-          <View style={styles.brandBadge}>
-            <BengalStayLogo size={24} showText={true} textColor={isDark ? '#F8FAFC' : '#1A1A2E'} iconColor="#007A8C" />
-          </View>
-          <View style={styles.backButtonPlaceholder} />
-        </View>
+      {/* Subtle corner heritage flourish */}
+      <View style={styles.bottomFlourish} pointerEvents="none">
+        <BengalCornerFlourish size={135} color="#FF6A00" opacity={isDark ? 0.08 : 0.11} />
+      </View>
 
+      <View style={styles.responsiveWrapper}>
         <KeyboardAvoidingView
           style={{ flex: 1 }}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -111,18 +115,34 @@ export default function RegisterScreen({ route, navigation }) {
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
-            {/* Greeting Header */}
-            <View style={styles.headerSection}>
-              <Text style={[styles.welcomeTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
-                Create your account
-              </Text>
-              <Text style={[styles.welcomeSubtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                Join Bengal Stay for your next getaway
-              </Text>
-            </View>
+            {/* Shared Curved Luxury Resort Hero Header */}
+            <AuthHeroBanner
+              height={heroHeight}
+              pageBg={pageBg}
+              isDark={isDark}
+              canGoBack={canGoBack}
+              onBack={() => navigation.goBack()}
+              gradientPrefix="registerHero"
+            />
 
-            {/* Registration Card */}
-            <View style={[styles.card, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderColor: isDark ? '#334155' : '#FFE8D6' }]}>
+            {/* Full-Width Cream Surface Continuing Smoothly Below Wave */}
+            <View
+              style={[
+                styles.formSheet,
+                {
+                  backgroundColor: pageBg,
+                },
+              ]}
+            >
+              <View style={styles.headerSection}>
+                <Text style={[styles.welcomeTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
+                  Create an Account
+                </Text>
+                <Text style={[styles.welcomeSubtitle, { color: isDark ? '#94A3B8' : '#6B7280' }]}>
+                  Join Bengal Stay and start your journey
+                </Text>
+              </View>
+
               {errorMessage ? (
                 <View style={styles.errorBanner}>
                   <Ionicons name="alert-circle-outline" size={18} color="#DC2626" style={{ marginRight: 8 }} />
@@ -132,17 +152,22 @@ export default function RegisterScreen({ route, navigation }) {
 
               {/* Full Name */}
               <View style={styles.formGroup}>
-                <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  FULL NAME
-                </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
-                  <Ionicons name="person-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
+                <View
+                  style={[
+                    styles.inputBox,
+                    {
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      borderColor: isDark ? '#334155' : '#E5E7EB',
+                    },
+                  ]}
+                >
+                  <Ionicons name="person-outline" size={18} color={isDark ? '#94A3B8' : '#4B5563'} style={styles.inputPrefixIcon} />
                   <TextInput
                     style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
-                    placeholder="Enter your full name"
-                    placeholderTextColor="#94A3B8"
+                    placeholder="Full Name"
+                    placeholderTextColor="#9CA3AF"
                     value={name}
-                    onChangeText={text => {
+                    onChangeText={(text) => {
                       setName(text);
                       if (errorMessage) setErrorMessage(null);
                     }}
@@ -153,17 +178,22 @@ export default function RegisterScreen({ route, navigation }) {
 
               {/* Email Address */}
               <View style={styles.formGroup}>
-                <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  EMAIL ADDRESS
-                </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
-                  <Ionicons name="mail-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
+                <View
+                  style={[
+                    styles.inputBox,
+                    {
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      borderColor: isDark ? '#334155' : '#E5E7EB',
+                    },
+                  ]}
+                >
+                  <Ionicons name="mail-outline" size={18} color={isDark ? '#94A3B8' : '#4B5563'} style={styles.inputPrefixIcon} />
                   <TextInput
                     style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
-                    placeholder="you@example.com"
-                    placeholderTextColor="#94A3B8"
+                    placeholder="Email address"
+                    placeholderTextColor="#9CA3AF"
                     value={email}
-                    onChangeText={text => {
+                    onChangeText={(text) => {
                       setEmail(text);
                       if (errorMessage) setErrorMessage(null);
                     }}
@@ -176,17 +206,22 @@ export default function RegisterScreen({ route, navigation }) {
 
               {/* Phone Number */}
               <View style={styles.formGroup}>
-                <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  PHONE NUMBER
-                </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
-                  <Ionicons name="call-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
+                <View
+                  style={[
+                    styles.inputBox,
+                    {
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      borderColor: isDark ? '#334155' : '#E5E7EB',
+                    },
+                  ]}
+                >
+                  <Ionicons name="call-outline" size={18} color={isDark ? '#94A3B8' : '#4B5563'} style={styles.inputPrefixIcon} />
                   <TextInput
                     style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
-                    placeholder="+91 98000 00000"
-                    placeholderTextColor="#94A3B8"
+                    placeholder="Phone Number"
+                    placeholderTextColor="#9CA3AF"
                     value={phone}
-                    onChangeText={text => {
+                    onChangeText={(text) => {
                       setPhone(text);
                       if (errorMessage) setErrorMessage(null);
                     }}
@@ -197,17 +232,22 @@ export default function RegisterScreen({ route, navigation }) {
 
               {/* Password */}
               <View style={styles.formGroup}>
-                <Text style={[styles.inputLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
-                  PASSWORD
-                </Text>
-                <View style={[styles.inputBox, { backgroundColor: isDark ? '#0F172A' : '#FFFBF8', borderColor: isDark ? '#334155' : '#E2E8F0' }]}>
-                  <Ionicons name="lock-closed-outline" size={18} color="#64748B" style={styles.inputPrefixIcon} />
+                <View
+                  style={[
+                    styles.inputBox,
+                    {
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      borderColor: isDark ? '#334155' : '#E5E7EB',
+                    },
+                  ]}
+                >
+                  <Ionicons name="lock-closed-outline" size={18} color={isDark ? '#94A3B8' : '#4B5563'} style={styles.inputPrefixIcon} />
                   <TextInput
                     style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
-                    placeholder="Minimum 6 characters"
-                    placeholderTextColor="#94A3B8"
+                    placeholder="Password"
+                    placeholderTextColor="#9CA3AF"
                     value={password}
-                    onChangeText={text => {
+                    onChangeText={(text) => {
                       setPassword(text);
                       if (errorMessage) setErrorMessage(null);
                     }}
@@ -218,39 +258,101 @@ export default function RegisterScreen({ route, navigation }) {
                     onPress={() => setShowPassword(!showPassword)}
                     style={styles.eyeButton}
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
                   >
                     <Ionicons
-                      name={showPassword ? 'eye-off-outline' : 'eye-outline'}
+                      name={showPassword ? 'eye-outline' : 'eye-off-outline'}
                       size={20}
-                      color="#64748B"
+                      color="#6B7280"
                     />
                   </TouchableOpacity>
                 </View>
               </View>
 
-              {/* Create Account Button */}
+              {/* Confirm Password */}
+              <View style={styles.formGroup}>
+                <View
+                  style={[
+                    styles.inputBox,
+                    {
+                      backgroundColor: isDark ? '#0F172A' : '#FFFFFF',
+                      borderColor: isDark ? '#334155' : '#E5E7EB',
+                    },
+                  ]}
+                >
+                  <Ionicons name="lock-open-outline" size={18} color={isDark ? '#94A3B8' : '#4B5563'} style={styles.inputPrefixIcon} />
+                  <TextInput
+                    style={[styles.textInput, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
+                    placeholder="Confirm Password"
+                    placeholderTextColor="#9CA3AF"
+                    value={confirmPassword}
+                    onChangeText={(text) => {
+                      setConfirmPassword(text);
+                      if (errorMessage) setErrorMessage(null);
+                    }}
+                    secureTextEntry={!showConfirmPassword}
+                    autoCapitalize="none"
+                  />
+                  <TouchableOpacity
+                    onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    style={styles.eyeButton}
+                    hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                    accessibilityLabel={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
+                  >
+                    <Ionicons
+                      name={showConfirmPassword ? 'eye-outline' : 'eye-off-outline'}
+                      size={20}
+                      color="#6B7280"
+                    />
+                  </TouchableOpacity>
+                </View>
+              </View>
+
+              {/* Terms of Service & Privacy Policy Checkbox */}
               <TouchableOpacity
-                style={[
-                  styles.registerButton,
-                  (!isFormValid || loading) && styles.registerButtonDisabled,
-                ]}
+                style={styles.termsRow}
+                activeOpacity={0.8}
+                onPress={() => {
+                  setAcceptedTerms(!acceptedTerms);
+                  if (errorMessage) setErrorMessage(null);
+                }}
+              >
+                <View style={[styles.checkbox, acceptedTerms && styles.checkboxChecked]}>
+                  {acceptedTerms ? <Ionicons name="checkmark" size={13} color="#FFFFFF" /> : null}
+                </View>
+                <Text style={[styles.termsText, { color: isDark ? '#CBD5E1' : '#374151' }]}>
+                  I agree to the <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
+                  <Text style={styles.termsLink}>Privacy Policy</Text>
+                </Text>
+              </TouchableOpacity>
+
+              {/* Orange Gradient Create Account Button */}
+              <TouchableOpacity
+                style={[styles.registerButtonWrap, loading && styles.buttonDisabled]}
                 onPress={handleRegister}
                 disabled={loading}
                 activeOpacity={0.88}
               >
+                <Svg width="100%" height="100%" style={StyleSheet.absoluteFill} preserveAspectRatio="none">
+                  <Defs>
+                    <LinearGradient id="registerGrad" x1="0" y1="0" x2="1" y2="0">
+                      <Stop offset="0%" stopColor="#FF9900" />
+                      <Stop offset="50%" stopColor="#F27600" />
+                      <Stop offset="100%" stopColor="#E65B00" />
+                    </LinearGradient>
+                  </Defs>
+                  <Rect x="0" y="0" width="100%" height="100%" rx="26" fill="url(#registerGrad)" />
+                </Svg>
                 {loading ? (
                   <ActivityIndicator color="#FFFFFF" size="small" />
                 ) : (
-                  <>
-                    <Text style={styles.registerButtonText}>Create Account</Text>
-                    <Ionicons name="arrow-forward" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
-                  </>
+                  <Text style={styles.registerButtonText}>Create Account</Text>
                 )}
               </TouchableOpacity>
 
               {/* Sign In Redirect */}
               <View style={styles.loginRedirectContainer}>
-                <Text style={[styles.loginRedirectText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                <Text style={[styles.loginRedirectText, { color: isDark ? '#94A3B8' : '#6B7280' }]}>
                   Already have an account?{' '}
                 </Text>
                 <TouchableOpacity onPress={() => navigation.navigate('Login', { returnTo, bookingState })}>
@@ -269,116 +371,79 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
+  bottomFlourish: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    transform: [{ rotate: '180deg' }],
+  },
   responsiveWrapper: {
     flex: 1,
     width: '100%',
     maxWidth: 520,
     alignSelf: 'center',
   },
-  /* Top Bar */
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#1A1A2E',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 3,
-      },
-      android: {
-        elevation: 1,
-      },
-    }),
-  },
-  backButtonPlaceholder: {
-    width: 38,
-  },
-  brandBadge: {
-    alignItems: 'center',
-  },
-  /* Content */
   container: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center',
-    paddingHorizontal: 20,
+  },
+  formSheet: {
+    flex: 1,
+    paddingHorizontal: 24,
     paddingTop: 8,
-    paddingBottom: 32,
+    paddingBottom: 34,
   },
   headerSection: {
-    marginBottom: 24,
     alignItems: 'center',
+    marginBottom: 22,
   },
   welcomeTitle: {
-    fontSize: 26,
+    fontSize: 28,
     fontWeight: '800',
-    letterSpacing: -0.5,
+    fontFamily: 'serif',
+    letterSpacing: -0.4,
     marginBottom: 6,
-    textAlign: 'center',
   },
   welcomeSubtitle: {
     fontSize: 14,
     fontWeight: '500',
-    textAlign: 'center',
   },
-  /* Card */
-  card: {
-    borderRadius: 20,
-    padding: 24,
+  errorBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FEE2E2',
     borderWidth: 1,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#1A1A2E',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.06,
-        shadowRadius: 10,
-      },
-      android: {
-        elevation: 3,
-      },
-      web: {
-        boxShadow: '0 4px 16px rgba(12, 35, 64, 0.06)',
-      },
-    }),
+    borderColor: '#FCA5A5',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 14,
   },
-  /* Form Inputs */
+  errorBannerText: {
+    color: '#DC2626',
+    fontSize: 13,
+    fontWeight: '500',
+    flex: 1,
+  },
   formGroup: {
-    marginBottom: 16,
-  },
-  inputLabel: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginBottom: 6,
+    marginBottom: 14,
   },
   inputBox: {
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    height: 48,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    height: 52,
   },
   inputPrefixIcon: {
-    marginRight: 10,
+    marginRight: 12,
   },
   textInput: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '500',
     height: '100%',
   },
@@ -386,57 +451,59 @@ const styles = StyleSheet.create({
     padding: 4,
     marginLeft: 6,
   },
-  /* Error Banner */
-  errorBanner: {
+  termsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FEE2E2',
-    borderWidth: 1,
-    borderColor: '#F87171',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    marginBottom: 16,
+    marginTop: 2,
+    marginBottom: 18,
   },
-  errorBannerText: {
-    fontSize: 12,
-    color: '#DC2626',
-    fontWeight: '600',
-    flex: 1,
-    lineHeight: 16,
-  },
-  /* Action Button */
-  registerButton: {
-    flexDirection: 'row',
+  checkbox: {
+    width: 18,
+    height: 18,
+    borderRadius: 5,
+    borderWidth: 1.5,
+    borderColor: '#D1D5DB',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#FF6A00',
-    borderRadius: 14,
-    height: 50,
-    marginTop: 8,
-    ...Platform.select({
-      ios: {
-        shadowColor: '#FF6A00',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 0.25,
-        shadowRadius: 6,
-      },
-      android: {
-        elevation: 3,
-      },
-    }),
+    marginRight: 8,
+    backgroundColor: '#FFFFFF',
   },
-  registerButtonDisabled: {
-    backgroundColor: '#94A3B8',
-    opacity: 0.85,
+  checkboxChecked: {
+    backgroundColor: '#FF6A00',
+    borderColor: '#FF6A00',
+  },
+  termsText: {
+    fontSize: 12.5,
+    fontWeight: '500',
+    flex: 1,
+    lineHeight: 18,
+  },
+  termsLink: {
+    color: '#FF6A00',
+    fontWeight: '600',
+    textDecorationLine: 'underline',
+  },
+  registerButtonWrap: {
+    height: 52,
+    borderRadius: 26,
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#FF6A00',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.28,
+    shadowRadius: 10,
+    elevation: 4,
+  },
+  buttonDisabled: {
+    opacity: 0.72,
   },
   registerButtonText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    letterSpacing: 0.3,
+    letterSpacing: 0.2,
   },
-  /* Login Redirect */
   loginRedirectContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
@@ -444,12 +511,12 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   loginRedirectText: {
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '500',
   },
   loginRedirectLink: {
-    color: '#FF6A00',
-    fontSize: 13,
+    fontSize: 13.5,
     fontWeight: '700',
+    color: '#FF6A00',
   },
 });

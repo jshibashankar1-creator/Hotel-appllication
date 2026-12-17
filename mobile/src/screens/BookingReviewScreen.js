@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -49,7 +49,36 @@ export default function BookingReviewScreen({ route, navigation }) {
   const { isDark } = useTheme();
 
   const hotel = route.params?.hotel;
-  const room = route.params?.selectedRoom || route.params?.room || (hotel?.rooms && hotel?.rooms[0]);
+  const initialRoom = route.params?.selectedRoom || route.params?.room || (hotel?.rooms && hotel?.rooms[0]);
+  const [liveRoom, setLiveRoom] = useState(initialRoom);
+
+  useEffect(() => {
+    setLiveRoom(initialRoom);
+  }, [initialRoom?.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (!hotel?.id) return () => {};
+    mobileApi
+      .getHotelDetails(hotel.id)
+      .then((res) => {
+        if (!active || !res?.success || !Array.isArray(res?.hotel?.rooms)) return;
+        const matched = res.hotel.rooms.find(
+          (r) =>
+            (initialRoom?.id && String(r.id) === String(initialRoom.id)) ||
+            (initialRoom?.room_name && r.room_name === initialRoom.room_name)
+        );
+        if (matched) {
+          setLiveRoom(matched);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [hotel?.id, initialRoom?.id]);
+
+  const room = liveRoom || initialRoom;
 
   const rawCheckIn = route.params?.checkInDate || route.params?.formattedCheckIn || '2026-09-22';
   const rawCheckOut = route.params?.checkOutDate || route.params?.formattedCheckOut || '2026-09-25';
@@ -72,13 +101,12 @@ export default function BookingReviewScreen({ route, navigation }) {
   const [pickupTime, setPickupTime] = useState('');
   const [errorMessage, setErrorMessage] = useState(null);
 
-  // Price Calculations (supporting active hotel room percentage discounts)
+  // Price Calculations (supporting active hotel room percentage discounts, matching backend discountEngine)
   const originalRoomRate = Number(room?.original_price || room?.price || room?.price_per_night || 0);
   const discountPct = Number(room?.discount_percentage || 0);
-  const discountedRoomRate = Number(room?.discounted_price ?? originalRoomRate);
   const originalBaseAmount = Math.round(originalRoomRate * nights * roomsCount);
-  const baseAmount = Math.round(discountedRoomRate * nights * roomsCount);
-  const discountAmount = Math.max(0, originalBaseAmount - baseAmount);
+  const discountAmount = discountPct > 0 ? Math.round((originalBaseAmount * discountPct) / 100) : 0;
+  const baseAmount = Math.max(0, originalBaseAmount - discountAmount);
   const taxesAndFees = Math.round(baseAmount * 0.12);
   const totalAmount = baseAmount + taxesAndFees;
 
@@ -488,22 +516,41 @@ export default function BookingReviewScreen({ route, navigation }) {
 
               <View style={styles.priceRow}>
                 <Text style={[styles.priceRowLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  {discountAmount > 0 ? 'Original Subtotal (' : ''}
                   ₹{originalRoomRate.toLocaleString('en-IN')} × {nights} night{nights > 1 ? 's' : ''}{roomsCount > 1 ? ` × ${roomsCount} rooms` : ''}
+                  {discountAmount > 0 ? ')' : ''}
                 </Text>
-                <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
+                <Text
+                  style={[
+                    styles.priceRowValue,
+                    { color: discountAmount > 0 ? '#94A3B8' : (isDark ? '#F8FAFC' : '#1A1A2E') },
+                    discountAmount > 0 && { textDecorationLine: 'line-through' },
+                  ]}
+                >
                   ₹{originalBaseAmount.toLocaleString('en-IN')}
                 </Text>
               </View>
 
               {discountAmount > 0 ? (
-                <View style={styles.priceRow}>
-                  <Text style={[styles.priceRowLabel, { color: '#16A34A', fontWeight: '700' }]}>
-                    Offer Discount ({discountPct}% OFF)
-                  </Text>
-                  <Text style={[styles.priceRowValue, { color: '#16A34A', fontWeight: '700' }]}>
-                    -₹{discountAmount.toLocaleString('en-IN')}
-                  </Text>
-                </View>
+                <>
+                  <View style={styles.priceRow}>
+                    <Text style={[styles.priceRowLabel, { color: '#16A34A', fontWeight: '700' }]}>
+                      Offer Discount ({discountPct}% OFF)
+                    </Text>
+                    <Text style={[styles.priceRowValue, { color: '#16A34A', fontWeight: '700' }]}>
+                      -₹{discountAmount.toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+
+                  <View style={styles.priceRow}>
+                    <Text style={[styles.priceRowLabel, { color: isDark ? '#E2E8F0' : '#1A1A2E', fontWeight: '700' }]}>
+                      Discounted Subtotal
+                    </Text>
+                    <Text style={[styles.priceRowValue, { color: isDark ? '#F8FAFC' : '#1A1A2E', fontWeight: '700' }]}>
+                      ₹{baseAmount.toLocaleString('en-IN')}
+                    </Text>
+                  </View>
+                </>
               ) : null}
 
               <View style={styles.priceRow}>

@@ -482,10 +482,35 @@ export async function renderOwnerBannersView(container) {
       }
     }
 
+    let discountTouchedManually = Boolean(existingBanner);
+
+    function syncOfferBadgeToDiscount(event) {
+      const targetId = event?.target?.id;
+      if (targetId === 'banner-discount-enabled' || targetId === 'banner-discount-pct') {
+        discountTouchedManually = true;
+      }
+      if (
+        !discountTouchedManually &&
+        (targetId === 'banner-offer-enabled' || targetId === 'banner-offer-text')
+      ) {
+        const badgeChecked = Boolean(modalRoot.querySelector('#banner-offer-enabled')?.checked);
+        const badgeText = modalRoot.querySelector('#banner-offer-text')?.value || '';
+        const pctMatch = badgeText.match(/(\d+(?:\.\d+)?)/);
+        const parsedPct = pctMatch ? Math.min(90, Math.max(0, Number(pctMatch[1]))) : 0;
+        const discCheckbox = modalRoot.querySelector('#banner-discount-enabled');
+        const discPctInput = modalRoot.querySelector('#banner-discount-pct');
+        if (badgeChecked && parsedPct > 0 && discCheckbox && discPctInput) {
+          discCheckbox.checked = true;
+          discPctInput.value = String(parsedPct);
+        }
+      }
+      syncLiveBannerPreview();
+    }
+
     ['#banner-title', '#banner-offer-text', '#banner-offer-color', '#banner-offer-enabled', '#banner-discount-enabled', '#banner-discount-pct'].forEach(sel => {
       const el = modalRoot.querySelector(sel);
-      el?.addEventListener('input', syncLiveBannerPreview);
-      el?.addEventListener('change', syncLiveBannerPreview);
+      el?.addEventListener('input', syncOfferBadgeToDiscount);
+      el?.addEventListener('change', syncOfferBadgeToDiscount);
     });
     syncLiveBannerPreview();
 

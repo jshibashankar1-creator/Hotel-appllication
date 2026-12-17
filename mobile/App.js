@@ -2,7 +2,7 @@ import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { View, StyleSheet, Platform } from 'react-native';
 import { BlurView } from 'expo-blur';
 
@@ -43,23 +43,32 @@ function MainTabNavigator() {
 
   return (
     <Tab.Navigator
+      tabBar={(props) => {
+        const currentRouteName = props.state.routes[props.state.index]?.name;
+        if (currentRouteName === 'Profile') {
+          return null;
+        }
+        return <BottomTabBar {...props} />;
+      }}
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: '#FF6A00',
         tabBarInactiveTintColor: '#6B7280',
-        tabBarStyle: {
-          backgroundColor: '#FFFFFF',
-          borderTopWidth: 1,
-          borderTopColor: '#FFE8D6',
-          height: Platform.OS === 'ios' ? 84 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
-          paddingTop: 8,
-          elevation: 8,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: -2 },
-          shadowOpacity: 0.05,
-          shadowRadius: 6,
-        },
+        tabBarStyle: route.name === 'Profile'
+          ? { display: 'none', height: 0, paddingBottom: 0, paddingTop: 0, borderTopWidth: 0, elevation: 0 }
+          : {
+              backgroundColor: '#FFFFFF',
+              borderTopWidth: 1,
+              borderTopColor: '#FFE8D6',
+              height: Platform.OS === 'ios' ? 84 : 64,
+              paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+              paddingTop: 8,
+              elevation: 8,
+              shadowColor: '#000',
+              shadowOffset: { width: 0, height: -2 },
+              shadowOpacity: 0.05,
+              shadowRadius: 6,
+            },
         tabBarLabelStyle: {
           fontSize: 11,
           fontWeight: '600',
@@ -83,7 +92,14 @@ function MainTabNavigator() {
       <Tab.Screen name="Explore" component={SearchScreen} options={{ title: 'Explore' }} />
       <Tab.Screen name="Bookings" component={MyBookingsScreen} options={{ title: 'Bookings' }} />
       <Tab.Screen name="Deals" component={MyFoodOrdersScreen} options={{ title: 'Orders' }} />
-      <Tab.Screen name="Profile" component={ProfileScreen} options={{ title: 'Profile' }} />
+      <Tab.Screen
+        name="Profile"
+        component={ProfileScreen}
+        options={{
+          title: 'Profile',
+          tabBarStyle: { display: 'none' },
+        }}
+      />
     </Tab.Navigator>
   );
 }

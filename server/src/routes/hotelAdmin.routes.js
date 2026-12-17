@@ -646,7 +646,7 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
   } = req.body;
   const bannerId = req.params.id;
 
-  const updatedBanner = db.transaction(data => {
+  let updatedBanner = db.transaction(data => {
     if (!data.banners) data.banners = [];
     const target = data.banners.find(b => b.id === bannerId && b.hotel_id === hotel.id);
     if (!target) return null;
@@ -687,6 +687,72 @@ router.put('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin', 'a
     db.syncHotelCoverFromBanners(hotel.id, data);
     return target;
   });
+
+  if (!updatedBanner && mongoose.connection.readyState === 1) {
+    try {
+      const lookupFilter = mongoose.Types.ObjectId.isValid(bannerId)
+        ? { $or: [{ id: bannerId }, { _id: bannerId }] }
+        : { id: bannerId };
+      const existingMongo = await Banner.findOne(lookupFilter).lean();
+      if (existingMongo) {
+        if (String(existingMongo.hotel_id || '') !== String(hotel.id)) {
+          return res.status(403).json({
+            success: false,
+            message: 'Access denied: You are not authorized to modify banners for another hotel property.'
+          });
+        }
+
+        const merged = {
+          ...existingMongo,
+          id: existingMongo.id || String(existingMongo._id),
+          hotel_id: hotel.id,
+          title: title !== undefined ? title : (existingMongo.title || ''),
+          image_url: image_url !== undefined ? image_url : (existingMongo.image_url || existingMongo.cover_image || ''),
+          image_public_id: image_public_id !== undefined ? image_public_id : existingMongo.image_public_id,
+          sort_order: sort_order !== undefined ? Number(sort_order) : (existingMongo.sort_order ?? 0),
+          is_active: is_active !== undefined ? is_active : (existingMongo.is_active !== false),
+          offer_badge_enabled: offer_badge_enabled !== undefined
+            ? (offer_badge_enabled === true || offer_badge_enabled === 'true')
+            : Boolean(existingMongo.offer_badge_enabled),
+          offer_badge_text: offer_badge_text !== undefined
+            ? (typeof offer_badge_text === 'string' ? offer_badge_text.trim() : '')
+            : (existingMongo.offer_badge_text || ''),
+          offer_badge_color: offer_badge_color !== undefined
+            ? ((typeof offer_badge_color === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(offer_badge_color.trim()))
+              ? offer_badge_color.trim()
+              : '#FF6A00')
+            : (existingMongo.offer_badge_color || '#FF6A00'),
+          discount_enabled: discount_enabled !== undefined
+            ? (discount_enabled === true || discount_enabled === 'true')
+            : Boolean(existingMongo.discount_enabled),
+          discount_percentage: discount_percentage !== undefined
+            ? clampDiscountPercentage(discount_percentage)
+            : clampDiscountPercentage(existingMongo.discount_percentage),
+          eligible_room_ids: eligible_room_ids !== undefined
+            ? (Array.isArray(eligible_room_ids) ? eligible_room_ids.filter(Boolean).map(String) : [])
+            : (Array.isArray(existingMongo.eligible_room_ids) ? existingMongo.eligible_room_ids : []),
+          offer_valid_from: offer_valid_from !== undefined
+            ? (offer_valid_from ? String(offer_valid_from).trim() : null)
+            : existingMongo.offer_valid_from,
+          offer_valid_until: offer_valid_until !== undefined
+            ? (offer_valid_until ? String(offer_valid_until).trim() : null)
+            : existingMongo.offer_valid_until,
+          updated_at: new Date().toISOString(),
+        };
+
+        db.transaction(data => {
+          if (!data.banners) data.banners = [];
+          const idx = data.banners.findIndex(b => b.id === merged.id);
+          if (idx >= 0) data.banners[idx] = merged;
+          else data.banners.push(merged);
+          db.syncHotelCoverFromBanners(hotel.id, data);
+        });
+        updatedBanner = merged;
+      }
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner lookup during update failed:', err.message);
+    }
+  }
 
   if (!updatedBanner) {
     return res.status(404).json({ success: false, message: 'Banner not found or unauthorized.' });
@@ -734,7 +800,7 @@ router.patch('/banners/:id/status', requireRole('hotel_admin', 'owner', 'super_a
   }
   const bannerId = req.params.id;
 
-  const updatedBanner = db.transaction(data => {
+  let updatedBanner = db.transaction(data => {
     if (!data.banners) data.banners = [];
     const target = data.banners.find(b => b.id === bannerId && b.hotel_id === hotel.id);
     if (!target) return null;
@@ -745,6 +811,25 @@ router.patch('/banners/:id/status', requireRole('hotel_admin', 'owner', 'super_a
     db.syncHotelCoverFromBanners(hotel.id, data);
     return target;
   });
+
+  if (!updatedBanner && mongoose.connection.readyState === 1) {
+    try {
+      const existingMongo = await Banner.findOne({ id: bannerId }).lean();
+      if (existingMongo) {
+        if (String(existingMongo.hotel_id || '') !== String(hotel.id)) {
+          return res.status(403).json({ success: false, message: 'Access denied: You are not authorized to modify banners for another hotel property.' });
+        }
+        updatedBanner = { ...existingMongo, id: existingMongo.id || String(existingMongo._id), is_active, updated_at: new Date().toISOString() };
+        db.transaction(data => {
+          if (!data.banners) data.banners = [];
+          data.banners.push(updatedBanner);
+          db.syncHotelCoverFromBanners(hotel.id, data);
+        });
+      }
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner status lookup failed:', err.message);
+    }
+  }
 
   if (!updatedBanner) {
     return res.status(404).json({ success: false, message: 'Banner not found or unauthorized.' });
@@ -781,6 +866,20 @@ router.delete('/banners/:id', requireRole('hotel_admin', 'owner', 'super_admin',
       db.syncHotelCoverFromBanners(hotel.id, data);
     }
   });
+
+  if (!deleted && mongoose.connection.readyState === 1) {
+    try {
+      const existingMongo = await Banner.findOne({ id: bannerId }).lean();
+      if (existingMongo) {
+        if (String(existingMongo.hotel_id || '') !== String(hotel.id)) {
+          return res.status(403).json({ success: false, message: 'Access denied: You are not authorized to delete banners for another hotel property.' });
+        }
+        deleted = true;
+      }
+    } catch (err) {
+      console.warn('[HotelAdmin] MongoDB Banner delete lookup failed:', err.message);
+    }
+  }
 
   if (!deleted) {
     return res.status(404).json({ success: false, message: 'Banner not found or unauthorized.' });

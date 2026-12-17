@@ -206,7 +206,7 @@ export async function renderOwnerBannersView(container) {
 
   function openBannerModal(existingBanner = null) {
     const isEdit = !!existingBanner;
-    let activeImageUrl = existingBanner ? existingBanner.image_url : '';
+    let activeImageUrl = existingBanner ? (existingBanner.image_url || existingBanner.cover_image || '') : '';
     let activePublicId = existingBanner ? existingBanner.image_public_id : null;
     let offerBadgeEnabled = existingBanner ? Boolean(existingBanner.offer_badge_enabled) : false;
     let offerBadgeText = existingBanner ? (existingBanner.offer_badge_text || '') : '';
@@ -264,7 +264,7 @@ export async function renderOwnerBannersView(container) {
                   <div class="upload-dropzone ${activeImageUrl ? 'has-preview' : ''}" id="banner-photo-dropzone">
                     ${activeImageUrl ? `
                       <div class="upload-preview-wrapper" id="upload-preview-container">
-                        <img src="${activeImageUrl}" alt="Banner Preview" class="upload-preview-img" id="upload-preview-img" style="height: 160px; object-fit: cover; width: 100%; border-radius: 6px;" />
+                        <img src="${activeImageUrl}" alt="Banner Preview" class="upload-preview-img" id="upload-preview-img" style="height: 160px; object-fit: cover; width: 100%; border-radius: 6px;" onerror="this.onerror=null; this.style.opacity='0.4';" />
                         <div class="upload-preview-badge">
                           <i data-lucide="check" style="width: 12px; height: 12px;"></i> Ready
                         </div>
@@ -645,6 +645,12 @@ export async function renderOwnerBannersView(container) {
         renderEmptyDropzone();
         clearStatus();
       });
+    }
+
+    if (activeImageUrl) {
+      bindPreviewEvents();
+    } else {
+      bindEmptyEvents();
     }
 
     dropzone.addEventListener('click', () => {

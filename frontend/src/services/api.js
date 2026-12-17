@@ -970,30 +970,39 @@ class ApiService {
     } catch (err) {
       if (err.status === 404) {
         const res = await this.request('/settings');
-        const heroUrl = res?.settings?.home_hero_bg_image || null;
+        const ps = res?.settings || {};
+        const heroUrl = ps.home_hero_bg_image || null;
         return {
           success: true,
           image_url: heroUrl,
           hero_image: heroUrl,
-          public_id: res?.settings?.home_hero_bg_public_id || null,
-          updated_at: res?.settings?.home_hero_bg_updated_at || null
+          public_id: ps.home_hero_bg_public_id || null,
+          enabled: ps.home_hero_bg_enabled !== false,
+          position_x: ps.home_hero_bg_position_x ?? 50,
+          position_y: ps.home_hero_bg_position_y ?? 50,
+          background_size: ps.home_hero_bg_size || 'cover',
+          overlay_opacity: ps.home_hero_bg_overlay_opacity ?? 0.35,
+          updated_at: ps.home_hero_bg_updated_at || null
         };
       }
       throw err;
     }
   }
 
-  async updateHomeHero(imageUrl, publicId = null) {
+  async updateHomeHero(imageUrlOrConfig, publicId = null) {
+    const payload = (imageUrlOrConfig && typeof imageUrlOrConfig === 'object')
+      ? imageUrlOrConfig
+      : { image_url: imageUrlOrConfig, public_id: publicId };
     try {
       return await this.request('/settings/home-hero', {
         method: 'PUT',
-        body: JSON.stringify({ image_url: imageUrl, public_id: publicId })
+        body: JSON.stringify(payload)
       });
     } catch (err) {
       if (err.status === 404) {
         return await this.request('/settings', {
           method: 'PUT',
-          body: JSON.stringify({ home_hero_bg_image: imageUrl })
+          body: JSON.stringify({ home_hero_bg_image: payload.image_url ?? null })
         });
       }
       throw err;

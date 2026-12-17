@@ -1,8 +1,33 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
+import { PlatformSettings } from '../models/PlatformSettings.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 
 const router = Router();
+
+function clampNumber(value, min, max, fallback) {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.min(max, Math.max(min, num));
+}
+
+function formatHeroResponse(source = {}) {
+  const imageUrl = source.home_hero_bg_image ?? source.image_url ?? null;
+  return {
+    image_url: imageUrl,
+    hero_image: imageUrl,
+    public_id: source.home_hero_bg_public_id ?? source.public_id ?? null,
+    enabled: source.home_hero_bg_enabled !== undefined
+      ? Boolean(source.home_hero_bg_enabled)
+      : (source.enabled !== undefined ? Boolean(source.enabled) : true),
+    position_x: clampNumber(source.home_hero_bg_position_x ?? source.position_x, 0, 100, 50),
+    position_y: clampNumber(source.home_hero_bg_position_y ?? source.position_y, 0, 100, 50),
+    background_size: (source.home_hero_bg_size ?? source.background_size) === 'contain' ? 'contain' : 'cover',
+    overlay_opacity: clampNumber(source.home_hero_bg_overlay_opacity ?? source.overlay_opacity, 0, 1, 0.35),
+    updated_at: source.home_hero_bg_updated_at ?? source.updated_at ?? null
+  };
+}
 
 // GET /api/settings
 router.get('/', (req, res) => {
@@ -11,25 +36,87 @@ router.get('/', (req, res) => {
 });
 
 // GET /api/settings/home-hero (Public endpoint for Customer App & Web discovery)
-router.get('/home-hero', (req, res) => {
+router.get('/home-hero', async (req, res) => {
+  try {
+    if (mongoose.connection.readyState === 1) {
+      const mongoDoc = await PlatformSettings.findOne().lean();
+      if (mongoDoc && (mongoDoc.home_hero_bg_image !== undefined || mongoDoc.home_hero_bg_updated_at)) {
+        return res.json({
+          success: true,
+          ...formatHeroResponse(mongoDoc)
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[Settings] MongoDB read fallback to local db:', err.message);
+  }
+
   const hero = db.getHomeHero();
   return res.json({
     success: true,
-    image_url: hero.image_url,
-    hero_image: hero.image_url,
-    public_id: hero.public_id,
-    updated_at: hero.updated_at
+    ...formatHeroResponse(hero)
   });
 });
 
 // PUT /api/settings/home-hero (Super Admin only: Update or replace home hero background)
-router.put('/home-hero', authenticate, requireRole('super_admin'), (req, res) => {
-  const { image_url, public_id } = req.body;
-  if (!image_url || typeof image_url !== 'string') {
-    return res.status(400).json({ success: false, message: 'Image URL is required.' });
+router.put('/home-hero', authenticate, requireRole('super_admin'), async (req, res) => {
+  const {
+    image_url,
+    public_id,
+    enabled,
+    position_x,
+    position_y,
+    background_size,
+    overlay_opacity
+  } = req.body || {};
+
+  const currentHero = db.getHomeHero();
+  const nextImageUrl = image_url !== undefined ? (image_url ? String(image_url).trim() : null) : currentHero.image_url;
+  const nextPublicId = public_id !== undefined ? (public_id || null) : currentHero.public_id;
+  const nextEnabled = enabled !== undefined ? Boolean(enabled) : currentHero.enabled;
+  const nextPosX = clampNumber(position_x, 0, 100, currentHero.position_x);
+  const nextPosY = clampNumber(position_y, 0, 100, currentHero.position_y);
+  const nextBgSize = background_size !== undefined
+    ? (background_size === 'contain' ? 'contain' : 'cover')
+    : currentHero.background_size;
+  const nextOverlayOpacity = clampNumber(overlay_opacity, 0, 1, currentHero.overlay_opacity);
+
+  if (nextImageUrl && !/^https?:\/\/|^\//i.test(nextImageUrl)) {
+    return res.status(400).json({ success: false, message: 'Invalid hero image URL.' });
   }
 
-  const updatedSettings = db.setHomeHero(image_url, public_id || null);
+  const updatedSettings = db.setHomeHero({
+    image_url: nextImageUrl,
+    public_id: nextPublicId,
+    enabled: nextEnabled,
+    position_x: nextPosX,
+    position_y: nextPosY,
+    background_size: nextBgSize,
+    overlay_opacity: nextOverlayOpacity
+  });
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await PlatformSettings.findOneAndUpdate(
+        {},
+        {
+          $set: {
+            home_hero_bg_image: nextImageUrl,
+            home_hero_bg_public_id: nextPublicId,
+            home_hero_bg_enabled: nextEnabled,
+            home_hero_bg_position_x: nextPosX,
+            home_hero_bg_position_y: nextPosY,
+            home_hero_bg_size: nextBgSize,
+            home_hero_bg_overlay_opacity: nextOverlayOpacity,
+            home_hero_bg_updated_at: new Date()
+          }
+        },
+        { upsert: true, new: true }
+      );
+    } catch (err) {
+      console.warn('[Settings] MongoDB PlatformSettings sync error:', err.message);
+    }
+  }
 
   db.addAuditLog({
     admin_id: req.user.id,
@@ -37,23 +124,45 @@ router.put('/home-hero', authenticate, requireRole('super_admin'), (req, res) =>
     admin_role: req.user.role,
     action: 'HERO_IMAGE_UPDATED',
     resource: 'PlatformSettings',
-    details: 'Updated Customer App Home hero background image.',
+    details: 'Updated Customer App Home hero background configuration.',
     ip_address: req.ip || '127.0.0.1'
   });
 
+  const formatted = formatHeroResponse(updatedSettings);
   return res.json({
     success: true,
-    message: 'Home hero background image updated successfully.',
-    image_url: updatedSettings.home_hero_bg_image,
-    public_id: updatedSettings.home_hero_bg_public_id,
-    updated_at: updatedSettings.home_hero_bg_updated_at,
+    message: 'Home hero background settings updated successfully.',
+    ...formatted,
     settings: updatedSettings
   });
 });
 
-// DELETE /api/settings/home-hero (Super Admin only: Remove home hero background)
-router.delete('/home-hero', authenticate, requireRole('super_admin'), (req, res) => {
+// DELETE /api/settings/home-hero (Super Admin only: Reset home hero background to default)
+router.delete('/home-hero', authenticate, requireRole('super_admin'), async (req, res) => {
   const updatedSettings = db.removeHomeHero();
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await PlatformSettings.findOneAndUpdate(
+        {},
+        {
+          $set: {
+            home_hero_bg_image: null,
+            home_hero_bg_public_id: null,
+            home_hero_bg_enabled: true,
+            home_hero_bg_position_x: 50,
+            home_hero_bg_position_y: 50,
+            home_hero_bg_size: 'cover',
+            home_hero_bg_overlay_opacity: 0.35,
+            home_hero_bg_updated_at: new Date()
+          }
+        },
+        { upsert: true, new: true }
+      );
+    } catch (err) {
+      console.warn('[Settings] MongoDB PlatformSettings reset error:', err.message);
+    }
+  }
 
   db.addAuditLog({
     admin_id: req.user.id,
@@ -61,15 +170,14 @@ router.delete('/home-hero', authenticate, requireRole('super_admin'), (req, res)
     admin_role: req.user.role,
     action: 'HERO_IMAGE_REMOVED',
     resource: 'PlatformSettings',
-    details: 'Removed Customer App Home hero background image.',
+    details: 'Reset Customer App Home hero background to default.',
     ip_address: req.ip || '127.0.0.1'
   });
 
   return res.json({
     success: true,
-    message: 'Home hero background image removed successfully.',
-    image_url: null,
-    public_id: null,
+    message: 'Home hero background reset to default successfully.',
+    ...formatHeroResponse(updatedSettings),
     settings: updatedSettings
   });
 });

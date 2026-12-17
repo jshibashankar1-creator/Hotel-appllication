@@ -22,6 +22,11 @@ export async function renderAdminSettingsView(container) {
   let heroPublicId = null;
   let stagedImage = null;
   let stagedPublicId = null;
+  let heroEnabled = true;
+  let heroPosX = 50;
+  let heroPosY = 50;
+  let heroBgSize = 'cover';
+  let heroOverlayOpacity = 0.35;
   let globalFoodBanners = [];
   let gfbError = null;
 
@@ -66,6 +71,11 @@ export async function renderAdminSettingsView(container) {
       heroPublicId = heroRes?.public_id || settings.home_hero_bg_public_id || null;
       stagedImage = heroImage;
       stagedPublicId = heroPublicId;
+      heroEnabled = heroRes?.enabled !== undefined ? Boolean(heroRes.enabled) : (settings.home_hero_bg_enabled !== false);
+      heroPosX = Number.isFinite(Number(heroRes?.position_x)) ? Number(heroRes.position_x) : (settings.home_hero_bg_position_x ?? 50);
+      heroPosY = Number.isFinite(Number(heroRes?.position_y)) ? Number(heroRes.position_y) : (settings.home_hero_bg_position_y ?? 50);
+      heroBgSize = (heroRes?.background_size || settings.home_hero_bg_size) === 'contain' ? 'contain' : 'cover';
+      heroOverlayOpacity = Number.isFinite(Number(heroRes?.overlay_opacity)) ? Number(heroRes.overlay_opacity) : (settings.home_hero_bg_overlay_opacity ?? 0.35);
       render();
     } catch (err) {
       container.innerHTML = `<div class="panel-card" style="color: var(--status-danger);">Error: ${err.message}</div>`;
@@ -107,10 +117,22 @@ export async function renderAdminSettingsView(container) {
 
               <div class="upload-dropzone ${activeImage ? 'has-preview' : ''}" id="hero-dropzone">
                 ${activeImage ? `
-                  <div class="upload-preview-wrapper" style="position: relative; width: 100%; border-radius: var(--radius-md); overflow: hidden; max-height: 260px;">
-                    <img src="${activeImage}" alt="Customer App Hero Background" id="hero-preview-img" style="width: 100%; height: 240px; object-fit: cover; display: block; border-radius: var(--radius-md);" />
-                    <div class="upload-preview-overlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; gap: 12px; opacity: 0; transition: opacity 0.2s ease;">
-                      <button type="button" class="btn btn-secondary btn-sm" id="btn-change-hero" style="color: #fff; border-color: rgba(255,255,255,0.6); background: rgba(0,0,0,0.4);">
+                  <div class="upload-preview-wrapper" style="position: relative; width: 100%; border-radius: var(--radius-md); overflow: hidden; height: 220px; background: #FFFBF8;">
+                    <img
+                      src="${activeImage}"
+                      alt="Customer App Hero Background"
+                      id="hero-preview-img"
+                      style="width: 100%; height: 100%; object-fit: ${heroBgSize}; object-position: ${heroPosX}% ${heroPosY}%; display: ${heroEnabled ? 'block' : 'none'}; border-radius: var(--radius-md);"
+                    />
+                    <div
+                      id="hero-preview-readability"
+                      style="position: absolute; inset: 0; background: rgba(255, 248, 240, ${heroEnabled ? heroOverlayOpacity : 1}); display: flex; flex-direction: column; justify-content: center; padding: 18px; pointer-events: none;"
+                    >
+                      <div style="font-family: Georgia, serif; font-size: 20px; font-weight: 800; color: #1A1A2E; line-height: 1.2;">A comfortable stay.</div>
+                      <div style="font-family: Georgia, serif; font-size: 20px; font-weight: 800; color: #FF6A00; line-height: 1.2;">Great local food.</div>
+                    </div>
+                    <div class="upload-preview-overlay" style="position: absolute; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: flex-end; justify-content: flex-end; padding: 12px; opacity: 0; transition: opacity 0.2s ease;">
+                      <button type="button" class="btn btn-secondary btn-sm" id="btn-change-hero" style="color: #fff; border-color: rgba(255,255,255,0.6); background: rgba(0,0,0,0.55);">
                         <i data-lucide="camera" style="width: 14px; height: 14px;"></i> Change Photo
                       </button>
                     </div>
@@ -121,12 +143,52 @@ export async function renderAdminSettingsView(container) {
                       <i data-lucide="image" style="width: 28px; height: 28px;"></i>
                     </div>
                     <div class="upload-dropzone-text" style="font-weight: 600; margin-top: 8px;">Drag & drop home hero background image here</div>
-                    <div class="upload-dropzone-subtext" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 12px;">Supports JPG, JPEG, PNG, and WebP (Max 5 MB)</div>
+                    <div class="upload-dropzone-subtext" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 12px;">Supports JPG, JPEG, PNG, and WebP (Max 5 MB) · Currently using default sunset beach</div>
                     <button type="button" class="upload-btn-trigger" id="btn-upload-hero-trigger">
                       <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload Hero Image
                     </button>
                   </div>
                 `}
+              </div>
+
+              <!-- Background Display & Positioning Controls -->
+              <div style="margin-top: 16px; padding: 14px; border-radius: var(--radius-md); background: var(--bg-surface-secondary, #f8fafc); border: 1px solid var(--border-light, #e2e8f0); display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px;">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.85rem;">
+                  <input type="checkbox" id="hero-enabled-toggle" ${heroEnabled ? 'checked' : ''} />
+                  <span>Enable Hero Background</span>
+                </label>
+
+                <div>
+                  <label class="form-label" style="font-size: 0.78rem; margin-bottom: 4px; display: block;">Background Size</label>
+                  <select class="form-select" id="hero-bg-size" style="width: 100%; padding: 6px 10px;">
+                    <option value="cover" ${heroBgSize === 'cover' ? 'selected' : ''}>Cover (Fill Hero)</option>
+                    <option value="contain" ${heroBgSize === 'contain' ? 'selected' : ''}>Contain (Fit Full Image)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px;">
+                    <label class="form-label" style="margin: 0;">Horizontal Position (X)</label>
+                    <span id="hero-pos-x-val" style="font-weight: 600;">${heroPosX}%</span>
+                  </div>
+                  <input type="range" id="hero-pos-x" min="0" max="100" value="${heroPosX}" style="width: 100%;" />
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px;">
+                    <label class="form-label" style="margin: 0;">Vertical Position (Y)</label>
+                    <span id="hero-pos-y-val" style="font-weight: 600;">${heroPosY}%</span>
+                  </div>
+                  <input type="range" id="hero-pos-y" min="0" max="100" value="${heroPosY}" style="width: 100%;" />
+                </div>
+
+                <div>
+                  <div style="display: flex; justify-content: space-between; font-size: 0.78rem; margin-bottom: 4px;">
+                    <label class="form-label" style="margin: 0;">Readability Overlay Opacity</label>
+                    <span id="hero-overlay-opacity-val" style="font-weight: 600;">${Math.round(heroOverlayOpacity * 100)}%</span>
+                  </div>
+                  <input type="range" id="hero-overlay-opacity" min="0" max="1" step="0.05" value="${heroOverlayOpacity}" style="width: 100%;" />
+                </div>
               </div>
 
               <!-- Upload Progress Bar -->
@@ -149,17 +211,15 @@ export async function renderAdminSettingsView(container) {
                   type="button"
                   class="btn btn-outline-danger"
                   id="btn-remove-hero"
-                  ${!activeImage ? 'disabled' : ''}
                 >
-                  <i data-lucide="trash-2"></i> Remove
+                  <i data-lucide="rotate-ccw"></i> Reset to Default
                 </button>
                 <button
                   type="button"
                   class="btn btn-primary"
                   id="btn-submit-hero"
-                  ${!activeImage ? 'disabled style="opacity: 0.5; cursor: not-allowed;"' : ''}
                 >
-                  <i data-lucide="save"></i> Submit / Save Changes
+                  <i data-lucide="save"></i> Save Changes
                 </button>
               </div>
             </div>
@@ -340,16 +400,65 @@ export async function renderAdminSettingsView(container) {
       };
     }
 
-    // Remove photo action handler
+    // Live-sync hero preview controls
+    const enabledToggle = container.querySelector('#hero-enabled-toggle');
+    const bgSizeSelect = container.querySelector('#hero-bg-size');
+    const posXInput = container.querySelector('#hero-pos-x');
+    const posYInput = container.querySelector('#hero-pos-y');
+    const opacityInput = container.querySelector('#hero-overlay-opacity');
+
+    function syncHeroPreview() {
+      const previewImg = container.querySelector('#hero-preview-img');
+      const previewReadability = container.querySelector('#hero-preview-readability');
+      const posXVal = container.querySelector('#hero-pos-x-val');
+      const posYVal = container.querySelector('#hero-pos-y-val');
+      const opacityVal = container.querySelector('#hero-overlay-opacity-val');
+
+      if (posXVal) posXVal.textContent = `${heroPosX}%`;
+      if (posYVal) posYVal.textContent = `${heroPosY}%`;
+      if (opacityVal) opacityVal.textContent = `${Math.round(heroOverlayOpacity * 100)}%`;
+
+      if (previewImg) {
+        previewImg.style.display = heroEnabled ? 'block' : 'none';
+        previewImg.style.objectFit = heroBgSize;
+        previewImg.style.objectPosition = `${heroPosX}% ${heroPosY}%`;
+      }
+      if (previewReadability) {
+        previewReadability.style.background = `rgba(255, 248, 240, ${heroEnabled ? heroOverlayOpacity : 1})`;
+      }
+    }
+
+    enabledToggle?.addEventListener('change', (e) => {
+      heroEnabled = Boolean(e.target.checked);
+      syncHeroPreview();
+    });
+    bgSizeSelect?.addEventListener('change', (e) => {
+      heroBgSize = e.target.value === 'contain' ? 'contain' : 'cover';
+      syncHeroPreview();
+    });
+    posXInput?.addEventListener('input', (e) => {
+      heroPosX = Number(e.target.value) || 0;
+      syncHeroPreview();
+    });
+    posYInput?.addEventListener('input', (e) => {
+      heroPosY = Number(e.target.value) || 0;
+      syncHeroPreview();
+    });
+    opacityInput?.addEventListener('input', (e) => {
+      heroOverlayOpacity = Number(e.target.value) || 0;
+      syncHeroPreview();
+    });
+
+    // Reset to Default action handler
     async function handleRemove(e) {
       if (e) e.stopPropagation();
-      if (!confirm('Are you sure you want to remove the customer app home hero background image?')) {
-        return; // User canceled confirmation - image remains unchanged
+      if (!confirm('Reset the customer app home hero background to the default sunset beach?')) {
+        return;
       }
 
       if (removeBtn) {
         removeBtn.disabled = true;
-        removeBtn.innerHTML = `<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Removing...`;
+        removeBtn.innerHTML = `<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Resetting...`;
       }
       if (submitBtn) submitBtn.disabled = true;
       if (window.lucide) window.lucide.createIcons();
@@ -360,19 +469,24 @@ export async function renderAdminSettingsView(container) {
         heroPublicId = null;
         stagedImage = null;
         stagedPublicId = null;
+        heroEnabled = true;
+        heroPosX = 50;
+        heroPosY = 50;
+        heroBgSize = 'cover';
+        heroOverlayOpacity = 0.35;
 
-        window.showToast?.('Hero image removed successfully.', 'success');
+        window.showToast?.('Hero background reset to default.', 'success');
         render();
-        showStatus('Home hero background image removed successfully.', 'success');
+        showStatus('Home hero background reset to default successfully.', 'success');
       } catch (err) {
-        console.error('Failed to remove hero image:', err);
-        showStatus(err.message || 'Failed to remove hero image. Please try again.', 'error');
-        window.showToast?.(err.message || 'Failed to remove hero image.', 'error');
+        console.error('Failed to reset hero image:', err);
+        showStatus(err.message || 'Failed to reset hero image. Please try again.', 'error');
+        window.showToast?.(err.message || 'Failed to reset hero image.', 'error');
         if (removeBtn) {
           removeBtn.disabled = false;
-          removeBtn.innerHTML = `<i data-lucide="trash-2"></i> Remove`;
+          removeBtn.innerHTML = `<i data-lucide="rotate-ccw"></i> Reset to Default`;
         }
-        if (submitBtn && (heroImage || stagedImage)) submitBtn.disabled = false;
+        if (submitBtn) submitBtn.disabled = false;
         if (window.lucide) window.lucide.createIcons();
       }
     }
@@ -380,13 +494,8 @@ export async function renderAdminSettingsView(container) {
     // Submit / Save Changes action handler
     async function handleSubmit(e) {
       if (e) e.stopPropagation();
-      const activeUrl = stagedImage || heroImage;
-      const activePublicId = stagedPublicId || heroPublicId;
-
-      if (!activeUrl) {
-        showStatus('No hero image selected. Please choose or upload an image first.', 'error');
-        return;
-      }
+      const activeUrl = stagedImage || heroImage || null;
+      const activePublicId = stagedPublicId || heroPublicId || null;
 
       if (submitBtn) {
         submitBtn.disabled = true;
@@ -396,13 +505,21 @@ export async function renderAdminSettingsView(container) {
       if (window.lucide) window.lucide.createIcons();
 
       try {
-        const res = await api.updateHomeHero(activeUrl, activePublicId);
-        heroImage = res.image_url || activeUrl;
-        heroPublicId = res.public_id || activePublicId;
+        const res = await api.updateHomeHero({
+          image_url: activeUrl,
+          public_id: activePublicId,
+          enabled: heroEnabled,
+          position_x: heroPosX,
+          position_y: heroPosY,
+          background_size: heroBgSize,
+          overlay_opacity: heroOverlayOpacity
+        });
+        heroImage = res.image_url ?? activeUrl;
+        heroPublicId = res.public_id ?? activePublicId;
         stagedImage = heroImage;
         stagedPublicId = heroPublicId;
 
-        showStatus('Customer app home hero background image saved and active!', 'success');
+        showStatus('Customer app home hero background settings saved and active!', 'success');
         window.showToast?.('Hero background updated successfully.', 'success');
 
         if (submitBtn) {
@@ -414,17 +531,17 @@ export async function renderAdminSettingsView(container) {
 
         setTimeout(() => {
           if (submitBtn) {
-            submitBtn.innerHTML = `<i data-lucide="save"></i> Submit / Save Changes`;
+            submitBtn.innerHTML = `<i data-lucide="save"></i> Save Changes`;
             if (window.lucide) window.lucide.createIcons();
           }
         }, 2200);
       } catch (err) {
-        console.error('Failed to submit hero image:', err);
-        showStatus(err.message || 'Failed to save home hero background image.', 'error');
+        console.error('Failed to submit hero settings:', err);
+        showStatus(err.message || 'Failed to save home hero background settings.', 'error');
         window.showToast?.(err.message || 'Failed to save hero background.', 'error');
         if (submitBtn) {
           submitBtn.disabled = false;
-          submitBtn.innerHTML = `<i data-lucide="save"></i> Submit / Save Changes`;
+          submitBtn.innerHTML = `<i data-lucide="save"></i> Save Changes`;
         }
         if (removeBtn) removeBtn.disabled = false;
         if (window.lucide) window.lucide.createIcons();

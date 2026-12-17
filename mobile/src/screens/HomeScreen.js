@@ -20,7 +20,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { useCart, getFoodId } from '../context/CartContext';
-import { BengalStayLogo } from '../components/BengalMotifs';
+import { BengalStayLogo, HomeSunsetHeroBackground } from '../components/BengalMotifs';
 import HotelCard from '../components/HotelCard';
 import HeroSlider from '../components/HeroSlider';
 import DatePickerModal from '../components/DatePickerModal';
@@ -61,6 +61,7 @@ export default function HomeScreen({ navigation }) {
 
   const [foodItems, setFoodItems] = useState([]);
   const [globalFoodBanners, setGlobalFoodBanners] = useState([]);
+  const [heroConfig, setHeroConfig] = useState(null);
   const [foodLoading, setFoodLoading] = useState(false);
   const [foodError, setFoodError] = useState(null);
   const [selectedFood, setSelectedFood] = useState(null);
@@ -120,6 +121,7 @@ export default function HomeScreen({ navigation }) {
     fetchBanners(controller.signal);
     fetchFoodItems(controller.signal);
     fetchGlobalFoodBanners(controller.signal);
+    fetchHeroConfig(controller.signal);
 
     return () => {
       controller.abort();
@@ -127,9 +129,12 @@ export default function HomeScreen({ navigation }) {
   }, []);
 
   useEffect(() => {
-    if (!isFocused || activeCategory !== 'food') return undefined;
+    if (!isFocused) return undefined;
     const controller = new AbortController();
-    fetchGlobalFoodBanners(controller.signal);
+    fetchHeroConfig(controller.signal);
+    if (activeCategory === 'food') {
+      fetchGlobalFoodBanners(controller.signal);
+    }
     return () => controller.abort();
   }, [isFocused, activeCategory]);
 
@@ -141,9 +146,23 @@ export default function HomeScreen({ navigation }) {
       fetchBanners(),
       fetchFoodItems(),
       fetchGlobalFoodBanners(),
+      fetchHeroConfig(),
     ]);
     setRefreshing(false);
   };
+
+  async function fetchHeroConfig(signal) {
+    try {
+      const res = await mobileApi.getHomeHero({ signal });
+      if (signal?.aborted) return;
+      if (res && res.success !== false) {
+        setHeroConfig(res);
+      }
+    } catch (err) {
+      if (err.name === 'AbortError' || err.isCancelled || signal?.aborted) return;
+      console.warn('[HOME] Error fetching dynamic hero background:', err.message);
+    }
+  }
 
   async function fetchGlobalFoodBanners(signal) {
     const seq = ++requestSeqRef.current.foodBanners;
@@ -366,25 +385,29 @@ export default function HomeScreen({ navigation }) {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#FF6A00" />
           }
         >
+          {/* Decorative Peach/Orange Gradient + Dynamic/Default Beach Hero Background */}
+          <HomeSunsetHeroBackground width={width} height={345} isDark={isDark} heroConfig={heroConfig} />
+
           {/* Header Row: Logo & Brand on Left, Cart Badge & Notification on Right */}
           <View style={styles.headerRow}>
-            <BengalStayLogo size={34} textColor={isDark ? '#FF8533' : '#FF6A00'} iconColor={isDark ? '#FF8533' : '#FF6A00'} />
+            <BengalStayLogo
+              size={34}
+              textColor={isDark ? '#F8FAFC' : '#1A1A2E'}
+              accentColor={isDark ? '#FF8533' : '#FF6A00'}
+              iconColor={isDark ? '#FF8533' : '#FF6A00'}
+            />
             <View style={styles.headerActions}>
-              {(activeCategory === 'food' || cartCount > 0) ? (
-                <TouchableOpacity
-                  style={styles.cartHeaderButton}
-                  activeOpacity={0.85}
-                  onPress={() => setCartVisible(true)}
-                  accessibilityLabel="Open food cart"
-                >
-                  <Ionicons name="cart-outline" size={23} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
-                  {cartCount > 0 ? (
-                    <View style={styles.cartBadge}>
-                      <Text style={styles.cartBadgeText}>{cartCount}</Text>
-                    </View>
-                  ) : null}
-                </TouchableOpacity>
-              ) : null}
+              <TouchableOpacity
+                style={styles.cartHeaderButton}
+                activeOpacity={0.85}
+                onPress={() => setCartVisible(true)}
+                accessibilityLabel="Open food cart"
+              >
+                <Ionicons name="cart-outline" size={24} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
+                <View style={styles.cartBadge}>
+                  <Text style={styles.cartBadgeText}>{cartCount}</Text>
+                </View>
+              </TouchableOpacity>
               <TouchableOpacity style={styles.bellButton} activeOpacity={0.8}>
                 <Ionicons name="notifications-outline" size={24} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
                 <View style={styles.notificationDot} />
@@ -423,16 +446,16 @@ export default function HomeScreen({ navigation }) {
               style={[
                 styles.togglePill,
                 activeCategory === 'hotels' ? styles.togglePillActive : styles.togglePillInactive,
-                { backgroundColor: activeCategory === 'hotels' ? '#FF6A00' : (isDark ? '#1E293B' : '#FFF3EB') }
+                { backgroundColor: activeCategory === 'hotels' ? '#FF6A00' : (isDark ? '#1E293B' : '#FFF5EC') }
               ]}
               activeOpacity={0.85}
               onPress={() => setActiveCategory('hotels')}
             >
               <Ionicons
                 name="bed"
-                size={18}
+                size={19}
                 color={activeCategory === 'hotels' ? '#FFFFFF' : '#FF6A00'}
-                style={{ marginRight: 6 }}
+                style={{ marginRight: 7 }}
               />
               <Text style={[
                 styles.toggleText,
@@ -446,16 +469,16 @@ export default function HomeScreen({ navigation }) {
               style={[
                 styles.togglePill,
                 activeCategory === 'food' ? styles.togglePillActive : styles.togglePillInactive,
-                { backgroundColor: activeCategory === 'food' ? '#FF6A00' : (isDark ? '#1E293B' : '#FFF3EB') }
+                { backgroundColor: activeCategory === 'food' ? '#FF6A00' : (isDark ? '#1E293B' : '#FFF5EC') }
               ]}
               activeOpacity={0.85}
               onPress={() => setActiveCategory('food')}
             >
               <Ionicons
                 name="restaurant"
-                size={17}
+                size={18}
                 color={activeCategory === 'food' ? '#FFFFFF' : '#FF6A00'}
-                style={{ marginRight: 6 }}
+                style={{ marginRight: 7 }}
               />
               <Text style={[
                 styles.toggleText,
@@ -893,28 +916,28 @@ const styles = StyleSheet.create({
   },
   notificationDot: {
     position: 'absolute',
-    top: 8,
+    top: 7,
     right: 8,
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#FF6A00', // Orange unread dot
+    backgroundColor: '#EF4444', // Red unread dot matching reference
   },
   locationContainer: {
-    marginBottom: 16,
+    marginBottom: 18,
   },
   locationPill: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 11,
     borderRadius: 24,
     borderWidth: 1,
     borderColor: '#FFE8D6',
     shadowColor: '#1A1A2E',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
     elevation: 2,
   },
   locationPinIcon: {
@@ -926,23 +949,24 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   heroHeadingContainer: {
-    marginBottom: 18,
-    marginTop: 4,
+    marginBottom: 26,
+    marginTop: 6,
+    paddingRight: 96,
   },
   heroHeadingStay: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '800',
     fontFamily: 'serif',
     letterSpacing: -0.5,
-    lineHeight: 38,
+    lineHeight: 34,
   },
   heroHeadingFood: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '800',
     fontFamily: 'serif',
     color: '#FF6A00', // Orange accent line
     letterSpacing: -0.5,
-    lineHeight: 38,
+    lineHeight: 34,
   },
   toggleRow: {
     flexDirection: 'row',
@@ -1103,12 +1127,12 @@ const styles = StyleSheet.create({
   },
   cartBadge: {
     position: 'absolute',
-    top: 4,
-    right: 3,
-    minWidth: 17,
-    height: 17,
+    top: 2,
+    right: 2,
+    minWidth: 18,
+    height: 18,
     borderRadius: 9,
-    backgroundColor: '#FF6A00',
+    backgroundColor: '#EF4444',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 4,

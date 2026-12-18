@@ -336,8 +336,17 @@ class MobileApiService {
     const mimeType = asset.mimeType || (ext === 'png' ? 'image/png' : (ext === 'webp' ? 'image/webp' : 'image/jpeg'));
 
     const formData = new FormData();
-    if (Platform.OS === 'web' && asset.file) {
-      formData.append('image', asset.file);
+    if (Platform.OS === 'web') {
+      let webFile = asset.file;
+      if (!webFile) {
+        const uriRes = await fetch(uri);
+        const blob = await uriRes.blob();
+        const resolvedType = blob.type || mimeType || 'image/jpeg';
+        webFile = typeof File !== 'undefined'
+          ? new File([blob], filename, { type: resolvedType })
+          : blob;
+      }
+      formData.append('image', webFile);
     } else {
       formData.append('image', {
         uri,

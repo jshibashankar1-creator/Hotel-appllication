@@ -68,6 +68,43 @@ describe('Customer Profile Photo Upload & Persistence Suite', () => {
     assert.strictEqual(res.status, 400);
     const body = await res.json();
     assert.strictEqual(body.success, false);
+    assert.match(body.message, /expected field "image"/i);
+  });
+
+  test('2b. POST /api/uploads/profile-photo rejects non-image file type (400)', async () => {
+    const fd = new FormData();
+    fd.append('image', new Blob(['not an image'], { type: 'text/plain' }), 'notes.txt');
+    const res = await fetch(`${baseUrl}/uploads/profile-photo`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${custToken}` },
+      body: fd,
+    });
+    assert.strictEqual(res.status, 400);
+    const body = await res.json();
+    assert.strictEqual(body.success, false);
+    assert.match(body.message, /invalid file type/i);
+  });
+
+  test('2c. POST /api/uploads/profile-photo accepts real multipart image File/Blob in field "image"', async () => {
+    // Minimal 1x1 PNG bytes
+    const pngBytes = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=',
+      'base64'
+    );
+    const fd = new FormData();
+    fd.append('image', new Blob([pngBytes], { type: 'image/png' }), 'avatar.png');
+    const res = await fetch(`${baseUrl}/uploads/profile-photo`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${custToken}` },
+      body: fd,
+    });
+    const body = await res.json();
+    // Confirms Multer parsed req.file from field "image" (never 400 missing-image error)
+    assert.notStrictEqual(res.status, 400, `Unexpected 400 validation failure: ${body.message}`);
+    assert.ok(
+      res.status === 200 || /cloudinary/i.test(body.message || ''),
+      `Expected Cloudinary upload or config response, got HTTP ${res.status}: ${body.message}`
+    );
   });
 
   test('3. PUT /api/auth/profile updates own avatar, does not leak password, and supports removing photo', async () => {

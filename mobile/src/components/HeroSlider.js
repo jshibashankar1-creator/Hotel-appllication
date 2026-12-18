@@ -258,21 +258,6 @@ export default function HeroSlider({ data, navigation, loading }) {
               </Text>
               {desc ? <Text style={styles.bannerSubtitle}>{desc}</Text> : null}
             </View>
-
-            {/* Configurable Offer Badge (hidden when disabled or text is empty) */}
-            {item.offer_badge_enabled === true && String(item.offer_badge_text || '').trim() ? (
-              <View
-                style={[
-                  styles.saveBadgePill,
-                  item.offer_badge_color ? { backgroundColor: item.offer_badge_color } : null,
-                ]}
-              >
-                <Text style={styles.saveBadgeIcon}>🏷️</Text>
-                <Text style={styles.saveBadgeText}>
-                  {String(item.offer_badge_text).trim()}
-                </Text>
-              </View>
-            ) : null}
           </View>
         </TouchableOpacity>
       </View>

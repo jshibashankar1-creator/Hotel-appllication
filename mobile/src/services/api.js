@@ -67,11 +67,11 @@ class MobileApiService {
     await this._persistSession(null, null);
   }
 
-  setToken(token, user) {
+  async setToken(token, user) {
     this.token = token || null;
     this.currentUser = user || null;
     this._sessionRestored = true;
-    this._persistSession(this.token, this.currentUser);
+    await this._persistSession(this.token, this.currentUser);
   }
 
   async logout() {
@@ -252,7 +252,7 @@ class MobileApiService {
       body: JSON.stringify({ email, password, requiredRole: 'customer' }),
       ...options
     });
-    this.setToken(data.token, data.user);
+    await this.setToken(data.token, data.user);
     return data;
   }
 
@@ -262,7 +262,7 @@ class MobileApiService {
       body: JSON.stringify({ name, email, password, phone, role: 'customer' }),
       ...options
     });
-    this.setToken(data.token, data.user);
+    await this.setToken(data.token, data.user);
     return data;
   }
 

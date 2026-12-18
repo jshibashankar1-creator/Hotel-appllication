@@ -650,9 +650,12 @@ export default function ProfileScreen({ navigation }) {
                   </View>
                 ) : null}
 
-                <View style={styles.modalActions}>
+                <View style={styles.photoModalActions}>
                   <TouchableOpacity
-                    style={styles.modalCancelBtn}
+                    style={[
+                      styles.photoCancelBtn,
+                      { backgroundColor: isDark ? '#334155' : '#F1F5F9' },
+                    ]}
                     onPress={() => {
                       if (!photoUploading) {
                         setPendingPhotoAsset(null);
@@ -660,18 +663,27 @@ export default function ProfileScreen({ navigation }) {
                       }
                     }}
                     disabled={photoUploading}
+                    activeOpacity={0.8}
                   >
-                    <Text style={[styles.modalCancelText, { color: isDark ? '#CBD5E1' : '#64748B' }]}>Cancel</Text>
+                    <Text
+                      numberOfLines={1}
+                      style={[styles.modalCancelText, { color: isDark ? '#CBD5E1' : '#64748B' }]}
+                    >
+                      Cancel
+                    </Text>
                   </TouchableOpacity>
                   <TouchableOpacity
-                    style={[styles.modalSaveBtn, photoUploading && { opacity: 0.7 }]}
+                    style={[styles.photoSaveBtn, photoUploading && { opacity: 0.7 }]}
                     onPress={handleSaveProfilePhoto}
                     disabled={photoUploading}
+                    activeOpacity={0.85}
                   >
                     {photoUploading ? (
                       <ActivityIndicator size="small" color="#FFFFFF" />
                     ) : (
-                      <Text style={styles.modalSaveText}>Save Photo</Text>
+                      <Text numberOfLines={1} style={styles.modalSaveText}>
+                        Save Photo
+                      </Text>
                     )}
                   </TouchableOpacity>
                 </View>
@@ -1218,8 +1230,35 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   photoPreviewContainer: {
+    width: '100%',
     alignItems: 'center',
     paddingTop: 8,
+  },
+  photoModalActions: {
+    width: '100%',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: 14,
+    marginTop: 14,
+  },
+  photoCancelBtn: {
+    minWidth: 84,
+    height: 46,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  photoSaveBtn: {
+    minWidth: 124,
+    flexShrink: 0,
+    height: 46,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    backgroundColor: '#FF6A00',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   photoPreviewCircle: {
     width: 128,

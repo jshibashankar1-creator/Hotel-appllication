@@ -99,10 +99,8 @@ export default function ProfileScreen({ navigation }) {
         }));
       }
 
-      const [profRes, rewRes, memRes, setRes] = await Promise.allSettled([
+      const [profRes, setRes] = await Promise.allSettled([
         mobileApi.getProfile({ signal }),
-        mobileApi.getRewards({ signal }),
-        mobileApi.getMembership({ signal }),
         mobileApi.getSettings({ signal }),
       ]);
 
@@ -117,22 +115,6 @@ export default function ProfileScreen({ navigation }) {
           phone: u.phone || prev.phone,
           avatar: u.avatar || prev.avatar,
           memberSince: u.createdAt ? new Date(u.createdAt).getFullYear().toString() : prev.memberSince,
-        }));
-      }
-
-      if (rewRes.status === 'fulfilled' && rewRes.value?.success) {
-        setProfile(prev => ({
-          ...prev,
-          rewardPoints: rewRes.value.rewards?.points_balance ?? 0,
-        }));
-      }
-
-      if (memRes.status === 'fulfilled' && memRes.value?.success) {
-        const mem = memRes.value.membership;
-        setProfile(prev => ({
-          ...prev,
-          membershipTier: mem.membership_tier || prev.membershipTier,
-          membershipStartDate: mem.start_date || null,
         }));
       }
 
@@ -324,45 +306,6 @@ export default function ProfileScreen({ navigation }) {
     }
   };
 
-  // Membership & Rewards calculation based on actual API data
-  const rawPoints = profile.rewardPoints;
-  const numericPoints = typeof rawPoints === 'number' ? rawPoints : 0;
-  const currentTier = (profile.membershipTier || 'Member').trim();
-  const normalizedTier = currentTier.toUpperCase();
-
-  let nextTierName = 'Gold VIP';
-  let targetPoints = 2500;
-
-  if (normalizedTier.includes('VIP') || normalizedTier.includes('PLATINUM')) {
-    nextTierName = 'Elite VIP';
-    targetPoints = 10000;
-  } else if (normalizedTier.includes('GOLD')) {
-    nextTierName = 'Platinum VIP';
-    targetPoints = 5000;
-  } else {
-    nextTierName = 'Gold VIP';
-    targetPoints = 2500;
-  }
-
-  const isTopTier = normalizedTier.includes('VIP') && numericPoints >= targetPoints;
-  const pointsToNext = Math.max(0, targetPoints - numericPoints);
-  const progressRatio = isTopTier ? 1 : Math.min(1, Math.max(0.08, numericPoints / targetPoints));
-
-  // Member date display (only when real data exists)
-  const displayMemberDate = profile.membershipStartDate
-    ? `Member since ${new Date(profile.membershipStartDate).toLocaleDateString('en-IN', { month: 'short', year: 'numeric' })}`
-    : (profile.memberSince && profile.memberSince !== 'N/A' ? `Member since ${profile.memberSince}` : null);
-
-  const handleRewardsPress = () => {
-    Alert.alert(
-      `${currentTier.toUpperCase()} Privileges`,
-      `Your balance: ${numericPoints.toLocaleString()} points.\n\n` +
-      (isTopTier
-        ? 'You have achieved our top membership tier with priority upgrades and personalized assistance.'
-        : `Earn ${pointsToNext.toLocaleString()} more points with confirmed stays to unlock ${nextTierName}.`)
-    );
-  };
-
   const menuOptions = [
     {
       id: 'personal',
@@ -400,25 +343,11 @@ export default function ProfileScreen({ navigation }) {
       action: fetchPaymentMethods,
     },
     {
-      id: 'offers',
-      title: 'Exclusive VIP Offers',
-      subtitle: 'Personalized stays & discounts',
-      iconName: 'pricetag-outline',
-      action: () => navigation.navigate('Offers'),
-    },
-    {
       id: 'support',
       title: '24/7 Concierge Support',
       subtitle: 'Dedicated priority assistance & desk',
       iconName: 'chatbubbles-outline',
       action: () => navigation.navigate('Support'),
-    },
-    {
-      id: 'rewards',
-      title: 'Rewards & Membership',
-      subtitle: `${currentTier} tier privileges & benefits`,
-      iconName: 'ribbon-outline',
-      action: handleRewardsPress,
     },
     {
       id: 'settings',
@@ -490,14 +419,6 @@ export default function ProfileScreen({ navigation }) {
               <Text style={[styles.userEmail, { color: isDark ? '#94A3B8' : '#64748B' }]} numberOfLines={1}>
                 {profile.email === 'N/A' ? 'guest@bengalstay.com' : profile.email}
               </Text>
-
-              {/* Membership Tier Pill */}
-              <View style={styles.tierPill}>
-                <Ionicons name="diamond" size={11} color="#007A8C" style={{ marginRight: 5 }} />
-                <Text style={styles.tierPillText}>
-                  {currentTier.toUpperCase()} VIP
-                </Text>
-              </View>
             </View>
           </View>
         </View>

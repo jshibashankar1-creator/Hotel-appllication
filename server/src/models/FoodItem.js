@@ -1,10 +1,16 @@
 import mongoose from 'mongoose';
 
 const foodItemSchema = new mongoose.Schema({
+  id: {
+    type: String,
+    unique: true,
+    sparse: true,
+    index: true
+  },
   hotel: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'Hotel',
-    required: true
+    required: false
   },
   hotel_id: {
     type: String,

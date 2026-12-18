@@ -3,11 +3,13 @@ import mongoose from 'mongoose';
 const HotelSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true, index: true },
   owner_id: { type: String, required: true, index: true },
+  hotel_admin_id: { type: String, default: null, index: true },
   owner_name: { type: String, required: true },
   name: { type: String, required: true, index: true },
   hotel_type: { type: String, default: 'Luxury Hotel' },
   description: { type: String, default: '' },
   address: { type: String, required: true },
+  area: { type: String, default: '' },
   city: { type: String, required: true, index: true },
   state: { type: String, required: true },
   country: { type: String, default: 'India' },

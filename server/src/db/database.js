@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import mongoose from 'mongoose';
+import { AuditLog } from '../models/AuditLog.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -736,6 +738,7 @@ class RelationalDatabase {
     const log = {
       id: `LOG-${Date.now().toString(36).toUpperCase()}-${Math.floor(100 + Math.random() * 900)}`,
       timestamp: new Date().toISOString(),
+      created_at: new Date().toISOString(),
       ...entry
     };
     this.transaction(data => {
@@ -743,6 +746,11 @@ class RelationalDatabase {
       data.audit_logs.unshift(log);
       if (data.audit_logs.length > 500) data.audit_logs.pop(); // Keep last 500 logs
     });
+    if (mongoose.connection.readyState === 1) {
+      AuditLog.updateOne({ id: log.id }, { $setOnInsert: log }, { upsert: true }).catch((err) => {
+        console.warn('[AuditLog] MongoDB persist warning:', err.message);
+      });
+    }
     return log;
   }
 

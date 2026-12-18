@@ -6,6 +6,12 @@ import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
+import {
+  persistModelUpsert,
+  Booking,
+  Payment,
+  RoomAvailability,
+} from '../db/mongoPersistence.js';
 
 const router = Router();
 
@@ -224,23 +230,29 @@ router.post('/create-order', authenticate, async (req, res) => {
       }
     });
 
+    const createdOrderPayment = {
+      id: `ORD-${Date.now().toString(36).toUpperCase()}`,
+      razorpay_order_id: rzpOrder.id,
+      customer_id: req.user.id,
+      customer_name: req.user.name,
+      hotel_id: hotel.id,
+      hotel_name: hotel.name,
+      room_id: room.id,
+      amount: pricing.totalAmount,
+      currency: 'INR',
+      rooms_count: rCount,
+      guests_count: Number(guests_count) || 2,
+      payment_method: 'Razorpay',
+      status: 'created',
+      created_at: new Date().toISOString()
+    };
+
     db.transaction((data) => {
-      data.payments.unshift({
-        id: `ORD-${Date.now().toString(36).toUpperCase()}`,
-        razorpay_order_id: rzpOrder.id,
-        customer_id: req.user.id,
-        customer_name: req.user.name,
-        hotel_id: hotel.id,
-        room_id: room.id,
-        amount: pricing.totalAmount,
-        currency: 'INR',
-        rooms_count: rCount,
-        guests_count: Number(guests_count) || 2,
-        status: 'created',
-        created_at: new Date().toISOString()
-      });
+      data.payments.unshift(createdOrderPayment);
       return true;
     });
+
+    await persistModelUpsert(Payment, { id: createdOrderPayment.id }, createdOrderPayment);
 
     return res.status(201).json({
       success: true,
@@ -439,6 +451,7 @@ router.post('/verify', authenticate, async (req, res) => {
     }
 
     // 3. ATOMIC TRANSACTION: Check Availability, Lock Inventory & Commit Booking
+    const updatedAvailabilities = [];
     const result = db.transaction((data) => {
       // Re-verify availability
       for (const d of dateList) {
@@ -465,6 +478,7 @@ router.post('/verify', authenticate, async (req, res) => {
         } else {
           avail.booked_count += rCount;
         }
+        updatedAvailabilities.push(avail);
       }
 
       const settings = data.platform_settings || { commission_rate: 10 };
@@ -548,6 +562,12 @@ router.post('/verify', authenticate, async (req, res) => {
       return { booking: bookingObj, payment: paymentObj };
     });
 
+    await persistModelUpsert(Booking, { id: result.booking.id }, result.booking);
+    await persistModelUpsert(Payment, { id: result.payment.id }, result.payment);
+    for (const avail of updatedAvailabilities) {
+      await persistModelUpsert(RoomAvailability, { room_id: avail.room_id, date: avail.date }, avail);
+    }
+
     return res.status(200).json({
       success: true,
       message: 'Razorpay payment verified and booking confirmed successfully!',
@@ -566,7 +586,7 @@ router.post('/verify', authenticate, async (req, res) => {
 // ============================================================================
 // 3. POST /api/payments/webhook — Razorpay Webhook Handler
 // ============================================================================
-router.post('/webhook', (req, res) => {
+router.post('/webhook', async (req, res) => {
   try {
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
     const signature = req.headers['x-razorpay-signature'];
@@ -593,6 +613,7 @@ router.post('/webhook', (req, res) => {
       const orderId = paymentPayload.order_id;
       const paymentId = paymentPayload.id;
 
+      let updatedWebhookPayment = null;
       db.transaction((data) => {
         let paymentRecord = data.payments.find(p => p.razorpay_order_id === orderId);
         if (paymentRecord && paymentRecord.status !== 'successful') {
@@ -601,10 +622,14 @@ router.post('/webhook', (req, res) => {
              // We just mark payment record as successful if it's missing verification.
              paymentRecord.status = 'successful';
              paymentRecord.razorpay_payment_id = paymentId;
+             updatedWebhookPayment = paymentRecord;
            }
         }
         return true;
       });
+      if (updatedWebhookPayment) {
+        await persistModelUpsert(Payment, { id: updatedWebhookPayment.id }, updatedWebhookPayment);
+      }
     }
 
     // Acknowledge receipt

@@ -14,6 +14,7 @@ const BookingSchema = new mongoose.Schema({
   check_in_date: { type: String, required: true }, // YYYY-MM-DD
   check_out_date: { type: String, required: true }, // YYYY-MM-DD
   nights: { type: Number, required: true },
+  rooms_count: { type: Number, default: 1 },
   guests_count: { type: Number, default: 2 },
   original_base_amount: { type: Number, default: 0 },
   discount_percentage: { type: Number, default: 0 },
@@ -26,7 +27,7 @@ const BookingSchema = new mongoose.Schema({
   commission_rate: { type: Number, default: 15 },
   commission_amount: { type: Number, required: true }, // 15% platform take
   owner_payout: { type: Number, required: true }, // 85% owner net share
-  payment_status: { type: String, enum: ['paid', 'pending', 'refunded', 'failed'], default: 'paid' },
+  payment_status: { type: String, enum: ['paid', 'successful', 'pending', 'refunded', 'failed'], default: 'paid' },
   booking_status: {
     type: String,
     enum: ['confirmed', 'checked_in', 'checked_out', 'cancelled'],

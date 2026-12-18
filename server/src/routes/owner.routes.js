@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { db } from '../db/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { persistModelUpsert, OwnerProfile, Hotel } from '../db/mongoPersistence.js';
 
 const router = Router();
 
@@ -34,66 +35,78 @@ router.get('/kyc', authenticate, requireRole('super_admin', 'admin'), (req, res)
 });
 
 // PUT & PATCH /api/owners/:userId/kyc (Hotel / Super Admin: Approve or Reject owner KYC)
-const handleOwnerKycUpdate = (req, res) => {
-  let { status, reason } = req.body;
-  if (status === 'approved') status = 'verified';
-  if (!['verified', 'rejected', 'pending'].includes(status)) {
-    return res.status(400).json({ success: false, message: 'Status must be verified, rejected, or pending.' });
+const handleOwnerKycUpdate = async (req, res) => {
+  try {
+    let { status, reason } = req.body;
+    if (status === 'approved') status = 'verified';
+    if (!['verified', 'rejected', 'pending'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Status must be verified, rejected, or pending.' });
+    }
+
+    const activatedHotels = [];
+    const updatedProfile = db.transaction((data) => {
+      let profile = data.owner_profiles.find(o => o.user_id === req.params.userId);
+      if (!profile) {
+        profile = {
+          user_id: req.params.userId,
+          business_name: 'Hospitality Stays',
+          business_reg_no: 'REG-AUTO',
+          pan_no: 'PAN-AUTO',
+          gstin: 'GST-AUTO',
+          bank_account: 'Bank details pending',
+          address: 'India',
+          kyc_status: 'pending',
+          rejection_reason: null,
+          submitted_at: new Date().toISOString(),
+          verified_at: null
+        };
+        data.owner_profiles.push(profile);
+      }
+
+      profile.kyc_status = status;
+      if (status === 'verified') {
+        profile.verified_at = new Date().toISOString();
+        profile.rejection_reason = null;
+        // Auto-activate under_review hotels of this owner
+        data.hotels.forEach(h => {
+          if (h.owner_id === req.params.userId && h.status === 'under_review') {
+            h.status = 'active';
+            activatedHotels.push(h);
+          }
+        });
+      } else if (status === 'rejected') {
+        profile.rejection_reason = reason || 'Documentation incomplete.';
+        profile.verified_at = null;
+      }
+
+      return profile;
+    });
+
+    await persistModelUpsert(OwnerProfile, { user_id: updatedProfile.user_id }, updatedProfile);
+    for (const h of activatedHotels) {
+      await persistModelUpsert(Hotel, { id: h.id }, h);
+    }
+
+    db.addAuditLog({
+      admin_id: req.user.id,
+      admin_name: req.user.name,
+      admin_role: req.user.role,
+      action: status === 'verified' ? 'OWNER_KYC_VERIFIED' : 'OWNER_KYC_REJECTED',
+      resource: 'OwnerProfile',
+      resource_id: req.params.userId,
+      details: `Owner KYC status set to '${status}'.`,
+      ip_address: req.ip || '127.0.0.1'
+    });
+
+    return res.json({
+      success: true,
+      message: `Owner KYC status updated to ${status.toUpperCase()}.`,
+      profile: updatedProfile
+    });
+  } catch (err) {
+    console.error('Owner KYC persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist owner KYC update.' });
   }
-
-  const updatedProfile = db.transaction((data) => {
-    let profile = data.owner_profiles.find(o => o.user_id === req.params.userId);
-    if (!profile) {
-      profile = {
-        user_id: req.params.userId,
-        business_name: 'Hospitality Stays',
-        business_reg_no: 'REG-AUTO',
-        pan_no: 'PAN-AUTO',
-        gstin: 'GST-AUTO',
-        bank_account: 'Bank details pending',
-        address: 'India',
-        kyc_status: 'pending',
-        rejection_reason: null,
-        submitted_at: new Date().toISOString(),
-        verified_at: null
-      };
-      data.owner_profiles.push(profile);
-    }
-
-    profile.kyc_status = status;
-    if (status === 'verified') {
-      profile.verified_at = new Date().toISOString();
-      profile.rejection_reason = null;
-      // Auto-activate under_review hotels of this owner
-      data.hotels.forEach(h => {
-        if (h.owner_id === req.params.userId && h.status === 'under_review') {
-          h.status = 'active';
-        }
-      });
-    } else if (status === 'rejected') {
-      profile.rejection_reason = reason || 'Documentation incomplete.';
-      profile.verified_at = null;
-    }
-
-    return profile;
-  });
-
-  db.addAuditLog({
-    admin_id: req.user.id,
-    admin_name: req.user.name,
-    admin_role: req.user.role,
-    action: status === 'verified' ? 'OWNER_KYC_VERIFIED' : 'OWNER_KYC_REJECTED',
-    resource: 'OwnerProfile',
-    resource_id: req.params.userId,
-    details: `Owner KYC status set to '${status}'.`,
-    ip_address: req.ip || '127.0.0.1'
-  });
-
-  return res.json({
-    success: true,
-    message: `Owner KYC status updated to ${status.toUpperCase()}.`,
-    profile: updatedProfile
-  });
 };
 
 router.put('/:userId/kyc', authenticate, requireRole('super_admin', 'admin'), handleOwnerKycUpdate);

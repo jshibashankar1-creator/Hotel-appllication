@@ -2,6 +2,13 @@ import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { db } from '../db/database.js';
+import {
+  isMongoReady,
+  persistModelUpsert,
+  User,
+  Hotel,
+  OwnerProfile,
+} from '../db/mongoPersistence.js';
 import { authenticate, JWT_SECRET, requireRole, requireSuperAdmin, revokeToken } from '../middleware/auth.js';
 import { ADMIN_ROLES, DEFAULT_ROLE_PERMISSIONS } from '../models/User.js';
 
@@ -54,6 +61,8 @@ router.post('/admin/setup', async (req, res) => {
       data.users.push(superAdmin);
       return superAdmin;
     });
+
+    await persistModelUpsert(User, { id: newAdmin.id }, newAdmin);
 
     db.addAuditLog({
       admin_id: newAdmin.id,
@@ -139,10 +148,14 @@ router.post('/admin/login', async (req, res) => {
     }
 
     // Record last login
+    const loginTime = new Date().toISOString();
     db.transaction(data => {
       const target = data.users.find(u => u.id === user.id);
-      if (target) target.lastLoginAt = new Date().toISOString();
+      if (target) target.lastLoginAt = loginTime;
     });
+    if (isMongoReady()) {
+      await User.updateOne({ id: user.id }, { $set: { lastLoginAt: loginTime } });
+    }
 
     const token = jwt.sign({ userId: user.id, email: user.email, role: user.role }, JWT_SECRET, { expiresIn: '7d' });
 
@@ -226,10 +239,14 @@ const handleHotelAdminLogin = async (req, res) => {
     const hotel = db.getHotels().find(h => h.owner_id === user.id || h.hotel_admin_id === user.id || h.id === user.hotel_id);
 
     // Record last login
+    const hotelLoginTime = new Date().toISOString();
     db.transaction(data => {
       const target = data.users.find(u => u.id === user.id);
-      if (target) target.lastLoginAt = new Date().toISOString();
+      if (target) target.lastLoginAt = hotelLoginTime;
     });
+    if (isMongoReady()) {
+      await User.updateOne({ id: user.id }, { $set: { lastLoginAt: hotelLoginTime } });
+    }
 
     const token = jwt.sign(
       { userId: user.id, email: user.email, role: user.role, hotelId: hotel ? hotel.id : null },
@@ -403,10 +420,14 @@ const handleUnifiedLogin = async (req, res, loginScope = null) => {
     const hotel = db.getHotels().find(h => h.owner_id === user.id || h.hotel_admin_id === user.id || h.id === user.hotel_id);
 
     // Update last login timestamp
+    const unifiedLoginTime = new Date().toISOString();
     db.transaction(data => {
       const target = data.users.find(u => u.id === user.id);
-      if (target) target.lastLoginAt = new Date().toISOString();
+      if (target) target.lastLoginAt = unifiedLoginTime;
     });
+    if (isMongoReady()) {
+      await User.updateOne({ id: user.id }, { $set: { lastLoginAt: unifiedLoginTime } });
+    }
 
     const token = jwt.sign(
       {
@@ -494,11 +515,13 @@ router.post('/register', async (req, res) => {
     const assignedStatus = assignedRole === 'hotel_admin' ? 'pending' : 'active';
     const userId = `USR-${Date.now().toString(36).toUpperCase()}`;
 
+    let createdHotelObj = null;
+    let createdOwnerProfileObj = null;
     const newUser = db.transaction((data) => {
       let hotelId = null;
       if (assignedRole === 'hotel_admin' && hotel_name) {
         hotelId = `HTL-${(data.hotels.length + 1).toString().padStart(3, '0')}`;
-        data.hotels.push({
+        createdHotelObj = {
           id: hotelId,
           name: hotel_name,
           address: hotel_address || 'Pending Location',
@@ -506,10 +529,12 @@ router.post('/register', async (req, res) => {
           state: 'Maharashtra',
           pincode: '400001',
           owner_id: userId,
+          owner_name: name,
           hotel_admin_id: userId,
           status: 'under_review',
           created_at: new Date().toISOString()
-        });
+        };
+        data.hotels.push(createdHotelObj);
       }
 
       const user = {
@@ -529,19 +554,31 @@ router.post('/register', async (req, res) => {
       data.users.push(user);
 
       if (assignedRole === 'hotel_admin') {
-        data.owner_profiles.push({
+        createdOwnerProfileObj = {
           user_id: userId,
           hotel_id: hotelId,
           business_name: hotel_name || name,
+          pan_no: 'PENDING',
+          gstin: 'PENDING',
+          bank_account: 'PENDING',
           kyc_status: 'pending',
           rejection_reason: null,
           submitted_at: new Date().toISOString(),
           verified_at: null
-        });
+        };
+        data.owner_profiles.push(createdOwnerProfileObj);
       }
 
       return user;
     });
+
+    await persistModelUpsert(User, { id: newUser.id }, newUser);
+    if (createdHotelObj) {
+      await persistModelUpsert(Hotel, { id: createdHotelObj.id }, createdHotelObj);
+    }
+    if (createdOwnerProfileObj) {
+      await persistModelUpsert(OwnerProfile, { user_id: createdOwnerProfileObj.user_id }, createdOwnerProfileObj);
+    }
 
     const token = jwt.sign(
       { userId: newUser.id, email: newUser.email, role: newUser.role, hotelId: newUser.hotel_id },
@@ -636,44 +673,53 @@ router.get('/profile', authenticate, (req, res) => {
 });
 
 // PUT /api/auth/profile
-router.put('/profile', authenticate, (req, res) => {
-  const { name, email, phone, avatar, address } = req.body;
-  const user = db.getUserById(req.user.id);
-  if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
+router.put('/profile', authenticate, async (req, res) => {
+  try {
+    const { name, email, phone, avatar, address } = req.body;
+    const user = db.getUserById(req.user.id);
+    if (!user) return res.status(404).json({ success: false, message: 'User not found.' });
 
-  // Validate email format and duplicates if changed
-  if (email && email.toLowerCase() !== user.email.toLowerCase()) {
-    const existing = db.getUserByEmail(email);
-    if (existing) {
-      return res.status(400).json({ success: false, message: 'Email is already in use.' });
-    }
-  }
-
-  const updatedUser = db.transaction((data) => {
-    const idx = data.users.findIndex(u => u.id === req.user.id);
-    if (idx !== -1) {
-      if (name) data.users[idx].name = name;
-      if (email) data.users[idx].email = email.toLowerCase();
-      if (phone !== undefined) data.users[idx].phone = phone;
-      if (avatar !== undefined) data.users[idx].avatar = avatar;
-      if (address !== undefined) data.users[idx].address = address;
-    }
-    return data.users[idx];
-  });
-
-  const safeUser = updatedUser
-    ? {
-        id: updatedUser.id,
-        name: updatedUser.name,
-        email: updatedUser.email,
-        phone: updatedUser.phone || '',
-        avatar: updatedUser.avatar || '',
-        address: updatedUser.address || '',
-        role: updatedUser.role,
+    // Validate email format and duplicates if changed
+    if (email && email.toLowerCase() !== user.email.toLowerCase()) {
+      const existing = db.getUserByEmail(email);
+      if (existing) {
+        return res.status(400).json({ success: false, message: 'Email is already in use.' });
       }
-    : null;
+    }
 
-  return res.json({ success: true, message: 'Profile updated successfully.', user: safeUser });
+    const updatedUser = db.transaction((data) => {
+      const idx = data.users.findIndex(u => u.id === req.user.id);
+      if (idx !== -1) {
+        if (name) data.users[idx].name = name;
+        if (email) data.users[idx].email = email.toLowerCase();
+        if (phone !== undefined) data.users[idx].phone = phone;
+        if (avatar !== undefined) data.users[idx].avatar = avatar;
+        if (address !== undefined) data.users[idx].address = address;
+      }
+      return data.users[idx];
+    });
+
+    if (updatedUser) {
+      await persistModelUpsert(User, { id: updatedUser.id }, updatedUser);
+    }
+
+    const safeUser = updatedUser
+      ? {
+          id: updatedUser.id,
+          name: updatedUser.name,
+          email: updatedUser.email,
+          phone: updatedUser.phone || '',
+          avatar: updatedUser.avatar || '',
+          address: updatedUser.address || '',
+          role: updatedUser.role,
+        }
+      : null;
+
+    return res.json({ success: true, message: 'Profile updated successfully.', user: safeUser });
+  } catch (err) {
+    console.error('Profile update persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist profile changes.' });
+  }
 });
 
 // GET /api/auth/settings

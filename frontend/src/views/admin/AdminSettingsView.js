@@ -770,30 +770,6 @@ export async function renderAdminSettingsView(container) {
                 <input type="checkbox" name="isActive" ${existing?.isActive !== false ? 'checked' : ''} />
                 <span>Active (Published in Customer App)</span>
               </label>
-              <div style="padding: 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: grid; gap: 10px;">
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
-                  <input type="checkbox" name="discountEnabled" ${existing?.discountEnabled ? 'checked' : ''} />
-                  <span>Enable Real Food Percentage Discount</span>
-                </label>
-                <div style="display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px;">
-                  <div>
-                    <label class="form-label" style="font-size: 12px;">Discount (%)</label>
-                    <input type="number" name="discountPercentage" class="form-input" min="0" max="90" value="${existing?.discountPercentage ?? 0}" />
-                  </div>
-                  <div>
-                    <label class="form-label" style="font-size: 12px;">Valid From</label>
-                    <input type="date" name="offerValidFrom" class="form-input" value="${existing?.offerValidFrom ? String(existing.offerValidFrom).slice(0, 10) : ''}" />
-                  </div>
-                  <div>
-                    <label class="form-label" style="font-size: 12px;">Valid Until</label>
-                    <input type="date" name="offerValidUntil" class="form-input" value="${existing?.offerValidUntil ? String(existing.offerValidUntil).slice(0, 10) : ''}" />
-                  </div>
-                </div>
-                <div>
-                  <label class="form-label" style="font-size: 12px;">Eligible Food IDs (Optional, comma-separated; leave blank for all items)</label>
-                  <input type="text" name="eligibleFoodIds" class="form-input" placeholder="e.g. FD-001, FD-002" value="${Array.isArray(existing?.eligibleFoodIds) ? existing.eligibleFoodIds.join(', ') : ''}" />
-                </div>
-              </div>
               <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;">
                 <button type="button" id="cancel-gfb-modal" class="btn btn-secondary">Cancel</button>
                 <button type="submit" id="gfb-submit-btn" class="btn btn-primary">${isEdit ? 'Save Banner' : 'Publish Banner'}</button>
@@ -895,14 +871,6 @@ export async function renderAdminSettingsView(container) {
           ctaLabel: String(fd.get('ctaLabel') || '').trim(),
           displayOrder: Number(fd.get('displayOrder')) || 0,
           isActive: fd.get('isActive') === 'on',
-          discountEnabled: fd.get('discountEnabled') === 'on',
-          discountPercentage: Math.min(90, Math.max(0, Number(fd.get('discountPercentage')) || 0)),
-          offerValidFrom: String(fd.get('offerValidFrom') || '').trim() || null,
-          offerValidUntil: String(fd.get('offerValidUntil') || '').trim() || null,
-          eligibleFoodIds: String(fd.get('eligibleFoodIds') || '')
-            .split(',')
-            .map(s => s.trim())
-            .filter(Boolean),
           image: finalImage,
           imagePublicId: publicId,
         };

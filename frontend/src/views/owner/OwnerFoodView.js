@@ -704,27 +704,6 @@ export async function renderOwnerFoodView(container) {
                   <input type="checkbox" name="isActive" id="fb-active-input" />
                 </label>
 
-                <div class="food-banner-field food-banner-field-wide" style="padding: 12px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: grid; gap: 10px;">
-                  <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600;">
-                    <input type="checkbox" name="discountEnabled" id="fb-discount-enabled" ${existing?.discountEnabled ? 'checked' : ''} />
-                    <span>Enable Real Food Percentage Discount</span>
-                  </label>
-                  <div style="display: grid; grid-template-columns: 110px 1fr 1fr; gap: 8px;">
-                    <div>
-                      <label class="food-banner-label" for="fb-discount-pct">Discount (%)</label>
-                      <input type="number" name="discountPercentage" id="fb-discount-pct" class="form-input" min="0" max="90" value="${existing?.discountPercentage ?? 0}" />
-                    </div>
-                    <div>
-                      <label class="food-banner-label" for="fb-valid-from">Valid From</label>
-                      <input type="date" name="offerValidFrom" id="fb-valid-from" class="form-input" value="${existing?.offerValidFrom ? String(existing.offerValidFrom).slice(0, 10) : ''}" />
-                    </div>
-                    <div>
-                      <label class="food-banner-label" for="fb-valid-until">Valid Until</label>
-                      <input type="date" name="offerValidUntil" id="fb-valid-until" class="form-input" value="${existing?.offerValidUntil ? String(existing.offerValidUntil).slice(0, 10) : ''}" />
-                    </div>
-                  </div>
-                </div>
-
                 <div class="food-banner-field food-banner-field-wide">
                   <div class="food-banner-preview-heading">
                     <label class="food-banner-label" for="fb-preview-card">Live preview</label>
@@ -898,10 +877,6 @@ export async function renderOwnerFoodView(container) {
         ctaLabel: String(fd.get('ctaLabel') || '').trim(),
         displayOrder: Number(fd.get('displayOrder')) || 0,
         isActive: fd.get('isActive') === 'on',
-        discountEnabled: fd.get('discountEnabled') === 'on',
-        discountPercentage: Math.min(90, Math.max(0, Number(fd.get('discountPercentage')) || 0)),
-        offerValidFrom: String(fd.get('offerValidFrom') || '').trim() || null,
-        offerValidUntil: String(fd.get('offerValidUntil') || '').trim() || null,
         image,
         imagePublicId: currentPublicId,
       };

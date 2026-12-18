@@ -75,8 +75,11 @@ const UserSchema = new mongoose.Schema({
   status: { type: String, enum: USER_STATUSES, default: 'active', index: true },
   permissions: [{ type: String }],
   createdBy: { type: String, default: 'system' },
+  hotel_id: { type: String, default: null, index: true },
+  address: { type: String, default: '' },
   lastLoginAt: { type: Date, default: null },
-  avatar: { type: String, default: '' }
+  avatar: { type: String, default: '' },
+  created_at: { type: Date, default: Date.now }
 }, { timestamps: true });
 
 // Ensure permissions array is populated on save if empty

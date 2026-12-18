@@ -4,6 +4,7 @@ import Razorpay from 'razorpay';
 import FoodItem from '../models/FoodItem.js';
 import FoodOrder from '../models/FoodOrder.js';
 import { Banner } from '../models/Banner.js';
+import { persistModelUpsert, persistModelDelete } from '../db/mongoPersistence.js';
 import { Hotel } from '../models/Hotel.js';
 import { db } from '../db/database.js';
 import { isMongoConnected } from '../db/mongo.js';
@@ -1401,6 +1402,8 @@ router.post('/admin', async (req, res) => {
       hotel_id: hotelId,
     });
 
+    await persistModelUpsert(FoodItem, { id: newFood.id }, newFood);
+
     res.status(201).json({ success: true, data: enrichRelationalFoodItem(newFood) });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1423,6 +1426,9 @@ router.put('/admin/:id', async (req, res) => {
 
     const { hotel_id: _ignoreHotelId, hotel: _ignoreHotel, ...safeUpdates } = req.body;
     const updated = db.updateFoodItem(req.params.id, safeUpdates);
+    if (updated) {
+      await persistModelUpsert(FoodItem, { id: updated.id }, updated);
+    }
     res.status(200).json({ success: true, data: enrichRelationalFoodItem(updated) });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1444,6 +1450,7 @@ router.delete('/admin/:id', async (req, res) => {
     }
 
     db.deleteFoodItem(req.params.id);
+    await persistModelDelete(FoodItem, { id: foodItem.id || req.params.id });
     res.status(200).json({ success: true, data: {} });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });

@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
+import { persistModelUpsert, Hotel, Room } from '../db/mongoPersistence.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
 
@@ -278,7 +279,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/hotels/onboard (Owner & Hotel Admin Registration)
-router.post('/onboard', authenticate, requireRole('owner', 'hotel_admin'), (req, res) => {
+router.post('/onboard', authenticate, requireRole('owner', 'hotel_admin'), async (req, res) => {
   try {
     const {
       name,
@@ -331,9 +332,10 @@ router.post('/onboard', authenticate, requireRole('owner', 'hotel_admin'), (req,
       data.hotels.push(hotelObj);
 
       // Create initial rooms if provided
+      const createdRooms = [];
       if (rooms && Array.isArray(rooms)) {
         rooms.forEach((r, idx) => {
-          data.rooms.push({
+          const roomDoc = {
             id: `RM-${hotelId}-${idx + 1}`,
             hotel_id: hotelId,
             room_name: r.room_name || 'Deluxe Room',
@@ -344,17 +346,24 @@ router.post('/onboard', authenticate, requireRole('owner', 'hotel_admin'), (req,
             price_per_night: Number(r.price_per_night) || 5000,
             photos: r.photos || [hotelObj.cover_image],
             is_active: true
-          });
+          };
+          data.rooms.push(roomDoc);
+          createdRooms.push(roomDoc);
         });
       }
 
-      return hotelObj;
+      return { hotelObj, createdRooms };
     });
+
+    await persistModelUpsert(Hotel, { id: newHotel.hotelObj.id }, newHotel.hotelObj);
+    for (const r of newHotel.createdRooms) {
+      await persistModelUpsert(Room, { id: r.id }, r);
+    }
 
     return res.status(201).json({
       success: true,
       message: 'Hotel property submitted successfully for administrative review.',
-      hotel: newHotel
+      hotel: newHotel.hotelObj
     });
   } catch (err) {
     console.error('Hotel onboarding error:', err);
@@ -363,75 +372,91 @@ router.post('/onboard', authenticate, requireRole('owner', 'hotel_admin'), (req,
 });
 
 // PUT /api/hotels/:id (Owner or Admin updates hotel info)
-router.put('/:id', authenticate, (req, res) => {
-  const hotel = db.getHotelById(req.params.id);
-  if (!hotel) {
-    return res.status(404).json({ success: false, message: 'Hotel not found.' });
-  }
-
-  const isPlatformAdmin = ['super_admin', 'admin'].includes(req.user.role);
-  const isOwner = hotel.owner_id === req.user.id;
-  const isAssignedHotelAdmin = hotel.hotel_admin_id === req.user.id || hotel.id === req.user.hotel_id;
-
-  if (!isPlatformAdmin && !isOwner && !isAssignedHotelAdmin) {
-    return res.status(403).json({ success: false, message: 'You are not authorized to update this hotel.' });
-  }
-
-  const updatedHotel = db.transaction((data) => {
-    const idx = data.hotels.findIndex(h => h.id === req.params.id);
-    if (idx !== -1) {
-      data.hotels[idx] = {
-        ...data.hotels[idx],
-        ...req.body,
-        id: hotel.id,
-        owner_id: hotel.owner_id // preserve ownership
-      };
-      // Priority rule: active first banner is source of truth
-      db.syncHotelCoverFromBanners(hotel.id, data);
-      return data.hotels[idx];
+router.put('/:id', authenticate, async (req, res) => {
+  try {
+    const hotel = db.getHotelById(req.params.id);
+    if (!hotel) {
+      return res.status(404).json({ success: false, message: 'Hotel not found.' });
     }
-    return null;
-  });
 
-  return res.json({ success: true, message: 'Hotel updated successfully.', hotel: updatedHotel });
+    const isPlatformAdmin = ['super_admin', 'admin'].includes(req.user.role);
+    const isOwner = hotel.owner_id === req.user.id;
+    const isAssignedHotelAdmin = hotel.hotel_admin_id === req.user.id || hotel.id === req.user.hotel_id;
+
+    if (!isPlatformAdmin && !isOwner && !isAssignedHotelAdmin) {
+      return res.status(403).json({ success: false, message: 'You are not authorized to update this hotel.' });
+    }
+
+    const updatedHotel = db.transaction((data) => {
+      const idx = data.hotels.findIndex(h => h.id === req.params.id);
+      if (idx !== -1) {
+        data.hotels[idx] = {
+          ...data.hotels[idx],
+          ...req.body,
+          id: hotel.id,
+          owner_id: hotel.owner_id // preserve ownership
+        };
+        // Priority rule: active first banner is source of truth
+        db.syncHotelCoverFromBanners(hotel.id, data);
+        return data.hotels[idx];
+      }
+      return null;
+    });
+
+    if (updatedHotel) {
+      await persistModelUpsert(Hotel, { id: updatedHotel.id }, updatedHotel);
+    }
+
+    return res.json({ success: true, message: 'Hotel updated successfully.', hotel: updatedHotel });
+  } catch (err) {
+    console.error('Hotel update persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist hotel update.' });
+  }
 });
 
 // PUT /api/hotels/:id/status (Hotel / Super Admin verifies/rejects/suspends hotel)
-router.put('/:id/status', authenticate, requireRole('super_admin', 'admin'), (req, res) => {
-  const { status } = req.body;
-  if (!['active', 'under_review', 'suspended'].includes(status)) {
-    return res.status(400).json({ success: false, message: 'Invalid status. Must be active, under_review, or suspended.' });
-  }
-
-  const updatedHotel = db.transaction((data) => {
-    const idx = data.hotels.findIndex(h => h.id === req.params.id);
-    if (idx !== -1) {
-      data.hotels[idx].status = status;
-      return data.hotels[idx];
+router.put('/:id/status', authenticate, requireRole('super_admin', 'admin'), async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!['active', 'under_review', 'suspended'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status. Must be active, under_review, or suspended.' });
     }
-    return null;
-  });
 
-  if (!updatedHotel) {
-    return res.status(404).json({ success: false, message: 'Hotel not found.' });
+    const updatedHotel = db.transaction((data) => {
+      const idx = data.hotels.findIndex(h => h.id === req.params.id);
+      if (idx !== -1) {
+        data.hotels[idx].status = status;
+        return data.hotels[idx];
+      }
+      return null;
+    });
+
+    if (!updatedHotel) {
+      return res.status(404).json({ success: false, message: 'Hotel not found.' });
+    }
+
+    await persistModelUpsert(Hotel, { id: updatedHotel.id }, updatedHotel);
+
+    db.addAuditLog({
+      admin_id: req.user.id,
+      admin_name: req.user.name,
+      admin_role: req.user.role,
+      action: status === 'active' ? 'HOTEL_APPROVED' : 'HOTEL_SUSPENDED',
+      resource: 'Hotel',
+      resource_id: updatedHotel.id,
+      details: `Hotel '${updatedHotel.name}' status set to '${status}'.`,
+      ip_address: req.ip || '127.0.0.1'
+    });
+
+    return res.json({
+      success: true,
+      message: `Hotel status updated to ${status.toUpperCase()}.`,
+      hotel: updatedHotel
+    });
+  } catch (err) {
+    console.error('Hotel status persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist hotel status.' });
   }
-
-  db.addAuditLog({
-    admin_id: req.user.id,
-    admin_name: req.user.name,
-    admin_role: req.user.role,
-    action: status === 'active' ? 'HOTEL_APPROVED' : 'HOTEL_SUSPENDED',
-    resource: 'Hotel',
-    resource_id: updatedHotel.id,
-    details: `Hotel '${updatedHotel.name}' status set to '${status}'.`,
-    ip_address: req.ip || '127.0.0.1'
-  });
-
-  return res.json({
-    success: true,
-    message: `Hotel status updated to ${status.toUpperCase()}.`,
-    hotel: updatedHotel
-  });
 });
 
 export default router;

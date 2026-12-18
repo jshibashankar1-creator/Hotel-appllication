@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
+import { persistModelUpsert, persistModelDelete, Hotel, Room, Booking, RoomAvailability } from '../db/mongoPersistence.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { clampDiscountPercentage } from '../utils/discountEngine.js';
 
@@ -101,34 +102,43 @@ router.get('/hotel', handleGetHotel);
 router.get('/property', handleGetHotel);
 
 // 3. PUT /api/hotel-admin/property & /hotel — Update Assigned Hotel Details
-const handleUpdateHotel = (req, res) => {
-  const hotel = getAssignedHotel(req, res);
-  if (!hotel) return;
+const handleUpdateHotel = async (req, res) => {
+  try {
+    const hotel = getAssignedHotel(req, res);
+    if (!hotel) return;
 
-  const { name, description, address, city, state, postal_code, pincode, amenities, cover_image, gallery } = req.body;
+    const { name, description, address, city, state, postal_code, pincode, amenities, cover_image, gallery } = req.body;
 
-  const updatedHotel = db.transaction(data => {
-    const target = data.hotels.find(h => h.id === hotel.id);
-    if (!target) return null;
+    const updatedHotel = db.transaction(data => {
+      const target = data.hotels.find(h => h.id === hotel.id);
+      if (!target) return null;
 
-    if (name) target.name = name.trim();
-    if (description !== undefined) target.description = description;
-    if (address !== undefined) target.address = address;
-    if (city !== undefined) target.city = city;
-    if (state !== undefined) target.state = state;
-    if (postal_code !== undefined) target.postal_code = postal_code;
-    if (pincode !== undefined) target.pincode = pincode;
-    if (amenities !== undefined) target.amenities = amenities;
-    if (cover_image !== undefined) target.cover_image = cover_image;
-    if (gallery !== undefined) target.gallery = gallery;
+      if (name) target.name = name.trim();
+      if (description !== undefined) target.description = description;
+      if (address !== undefined) target.address = address;
+      if (city !== undefined) target.city = city;
+      if (state !== undefined) target.state = state;
+      if (postal_code !== undefined) target.postal_code = postal_code;
+      if (pincode !== undefined) target.pincode = pincode;
+      if (amenities !== undefined) target.amenities = amenities;
+      if (cover_image !== undefined) target.cover_image = cover_image;
+      if (gallery !== undefined) target.gallery = gallery;
 
-    // Defined priority rule: active first banner is source of truth
-    db.syncHotelCoverFromBanners(hotel.id, data);
+      // Defined priority rule: active first banner is source of truth
+      db.syncHotelCoverFromBanners(hotel.id, data);
 
-    return target;
-  });
+      return target;
+    });
 
-  return res.json({ success: true, message: 'Property details updated successfully.', hotel: updatedHotel, property: updatedHotel });
+    if (updatedHotel) {
+      await persistModelUpsert(Hotel, { id: updatedHotel.id }, updatedHotel);
+    }
+
+    return res.json({ success: true, message: 'Property details updated successfully.', hotel: updatedHotel, property: updatedHotel });
+  } catch (err) {
+    console.error('Hotel admin property update error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist property update.' });
+  }
 };
 router.put('/hotel', handleUpdateHotel);
 router.put('/property', handleUpdateHotel);
@@ -142,78 +152,108 @@ router.get('/rooms', (req, res) => {
 });
 
 // 5. POST /api/hotel-admin/rooms — Create Room in this hotel
-router.post('/rooms', requireRole('hotel_admin'), (req, res) => {
-  const hotel = getAssignedHotel(req, res);
-  if (!hotel) return;
+router.post('/rooms', requireRole('hotel_admin'), async (req, res) => {
+  try {
+    const hotel = getAssignedHotel(req, res);
+    if (!hotel) return;
 
-  const { name, type, base_price, total_inventory, max_occupancy, bed_type, amenities, images } = req.body;
-  if (!name || !base_price) {
-    return res.status(400).json({ success: false, message: 'Room name and base price are required.' });
+    const { name, room_name, type, room_type, base_price, price_per_night, total_inventory, max_occupancy, max_guests, bed_type, amenities, images, photos } = req.body;
+    const finalName = (room_name || name || '').trim();
+    const finalPrice = Number(price_per_night ?? base_price);
+    if (!finalName || !finalPrice) {
+      return res.status(400).json({ success: false, message: 'Room name and base price are required.' });
+    }
+
+    const newRoom = {
+      id: `RM-${Date.now()}`,
+      hotel_id: hotel.id,
+      room_name: finalName,
+      name: finalName,
+      room_type: room_type || type || 'Deluxe Room',
+      type: room_type || type || 'Deluxe Room',
+      price_per_night: finalPrice,
+      base_price: finalPrice,
+      total_inventory: Number(total_inventory) || 1,
+      max_guests: Number(max_guests ?? max_occupancy) || 2,
+      max_occupancy: Number(max_guests ?? max_occupancy) || 2,
+      bed_type: bed_type || 'King Bed',
+      amenities: amenities || ['Wi-Fi', 'Air Conditioning', 'Ensuite Bathroom'],
+      photos: photos || images || [],
+      images: images || photos || [],
+      is_active: true,
+      created_at: new Date().toISOString()
+    };
+
+    await persistModelUpsert(Room, { id: newRoom.id }, newRoom);
+    db.transaction(data => {
+      data.rooms.push(newRoom);
+    });
+
+    return res.status(201).json({ success: true, message: 'Room category created.', room: newRoom });
+  } catch (err) {
+    console.error('Hotel admin room create error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist room.' });
   }
-
-  const newRoom = {
-    id: `RM-${Date.now()}`,
-    hotel_id: hotel.id,
-    name: name.trim(),
-    type: type || 'Deluxe Room',
-    base_price: Number(base_price),
-    total_inventory: Number(total_inventory) || 1,
-    max_occupancy: Number(max_occupancy) || 2,
-    bed_type: bed_type || 'King Bed',
-    amenities: amenities || ['Wi-Fi', 'Air Conditioning', 'Ensuite Bathroom'],
-    images: images || [],
-    created_at: new Date().toISOString()
-  };
-
-  db.transaction(data => {
-    data.rooms.push(newRoom);
-  });
-
-  return res.status(201).json({ success: true, message: 'Room category created.', room: newRoom });
 });
 
 // 6. PUT /api/hotel-admin/rooms/:id — Update Room belonging to this hotel
-router.put('/rooms/:id', requireRole('hotel_admin'), (req, res) => {
-  const hotel = getAssignedHotel(req, res);
-  if (!hotel) return;
+router.put('/rooms/:id', requireRole('hotel_admin'), async (req, res) => {
+  try {
+    const hotel = getAssignedHotel(req, res);
+    if (!hotel) return;
 
-  const roomId = req.params.id;
-  const updatedRoom = db.transaction(data => {
-    const target = data.rooms.find(r => r.id === roomId && r.hotel_id === hotel.id);
-    if (!target) return null;
+    const roomId = req.params.id;
+    const updatedRoom = db.transaction(data => {
+      const target = data.rooms.find(r => r.id === roomId && r.hotel_id === hotel.id);
+      if (!target) return null;
 
-    Object.assign(target, req.body, { id: target.id, hotel_id: hotel.id });
-    return target;
-  });
+      Object.assign(target, req.body, { id: target.id, hotel_id: hotel.id });
+      if (req.body.name && !req.body.room_name) target.room_name = req.body.name;
+      if (req.body.base_price !== undefined && req.body.price_per_night === undefined) target.price_per_night = Number(req.body.base_price);
+      return target;
+    });
 
-  if (!updatedRoom) {
-    return res.status(404).json({ success: false, message: 'Room not found or does not belong to your hotel.' });
+    if (!updatedRoom) {
+      return res.status(404).json({ success: false, message: 'Room not found or does not belong to your hotel.' });
+    }
+
+    await persistModelUpsert(Room, { id: updatedRoom.id }, updatedRoom);
+
+    return res.json({ success: true, message: 'Room updated.', room: updatedRoom });
+  } catch (err) {
+    console.error('Hotel admin room update error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist room update.' });
   }
-
-  return res.json({ success: true, message: 'Room updated.', room: updatedRoom });
 });
 
 // 6b. DELETE /api/hotel-admin/rooms/:id — Delete Room strictly belonging to this hotel
-router.delete('/rooms/:id', requireRole('hotel_admin'), (req, res) => {
-  const hotel = getAssignedHotel(req, res);
-  if (!hotel) return;
+router.delete('/rooms/:id', requireRole('hotel_admin'), async (req, res) => {
+  try {
+    const hotel = getAssignedHotel(req, res);
+    if (!hotel) return;
 
-  const roomId = req.params.id;
-  let deleted = false;
+    const roomId = req.params.id;
+    let deleted = false;
 
-  db.transaction(data => {
-    const idx = data.rooms.findIndex(r => r.id === roomId && r.hotel_id === hotel.id);
-    if (idx !== -1) {
-      data.rooms.splice(idx, 1);
-      deleted = true;
+    db.transaction(data => {
+      const idx = data.rooms.findIndex(r => r.id === roomId && r.hotel_id === hotel.id);
+      if (idx !== -1) {
+        data.rooms.splice(idx, 1);
+        deleted = true;
+      }
+    });
+
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Room not found or does not belong to your hotel.' });
     }
-  });
 
-  if (!deleted) {
-    return res.status(404).json({ success: false, message: 'Room not found or does not belong to your hotel.' });
+    await persistModelDelete(Room, { id: roomId, hotel_id: hotel.id });
+
+    return res.json({ success: true, message: 'Room category deleted successfully.' });
+  } catch (err) {
+    console.error('Hotel admin room delete error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to delete room from database.' });
   }
-
-  return res.json({ success: true, message: 'Room category deleted successfully.' });
 });
 
 // 7. GET /api/hotel-admin/availability — Availability matrix for hotel rooms
@@ -229,47 +269,61 @@ router.get('/availability', (req, res) => {
 });
 
 // 7b. PUT & POST /api/hotel-admin/availability — Block or update room availability
-const handleUpdateAvailability = (req, res) => {
-  const hotel = getAssignedHotel(req, res);
-  if (!hotel) return;
+const handleUpdateAvailability = async (req, res) => {
+  try {
+    const hotel = getAssignedHotel(req, res);
+    if (!hotel) return;
 
-  const { roomId, room_id, date, dates, isBlocked, is_available, status, reason } = req.body;
-  const targetRoomId = roomId || room_id;
+    const { roomId, room_id, date, dates, isBlocked, is_available, status, reason } = req.body;
+    const targetRoomId = roomId || room_id;
 
-  const rooms = db.getRoomsByHotelId(hotel.id);
-  const belongs = rooms.some(r => r.id === targetRoomId);
-  if (!belongs) {
-    return res.status(403).json({ success: false, message: 'Room does not belong to your assigned hotel property.' });
-  }
+    const rooms = db.getRoomsByHotelId(hotel.id);
+    const belongs = rooms.some(r => r.id === targetRoomId);
+    if (!belongs) {
+      return res.status(403).json({ success: false, message: 'Room does not belong to your assigned hotel property.' });
+    }
 
-  const datesToUpdate = Array.isArray(dates) ? dates : (date ? [date] : []);
-  if (datesToUpdate.length === 0) {
-    return res.status(400).json({ success: false, message: 'At least one date is required.' });
-  }
+    const datesToUpdate = Array.isArray(dates) ? dates : (date ? [date] : []);
+    if (datesToUpdate.length === 0) {
+      return res.status(400).json({ success: false, message: 'At least one date is required.' });
+    }
 
-  db.transaction(data => {
-    if (!data.room_availability) data.room_availability = [];
-    datesToUpdate.forEach(d => {
-      const existing = data.room_availability.find(a => a.room_id === targetRoomId && a.date === d);
-      if (existing) {
-        existing.status = status || (isBlocked ? 'maintenance' : 'available');
-        existing.is_available = is_available !== undefined ? is_available : !isBlocked;
-        existing.reason = reason || existing.reason;
-      } else {
-        data.room_availability.push({
-          id: `AVL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
-          hotel_id: hotel.id,
-          room_id: targetRoomId,
-          date: d,
-          status: status || (isBlocked ? 'maintenance' : 'available'),
-          is_available: is_available !== undefined ? is_available : !isBlocked,
-          reason: reason || 'Front desk management'
-        });
-      }
+    const touchedAvail = [];
+    db.transaction(data => {
+      if (!data.room_availability) data.room_availability = [];
+      datesToUpdate.forEach(d => {
+        let existing = data.room_availability.find(a => a.room_id === targetRoomId && a.date === d);
+        if (existing) {
+          existing.status = status || (isBlocked ? 'maintenance' : 'available');
+          existing.is_available = is_available !== undefined ? is_available : !isBlocked;
+          existing.reason = reason || existing.reason;
+        } else {
+          existing = {
+            id: `AVL-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
+            hotel_id: hotel.id,
+            room_id: targetRoomId,
+            date: d,
+            booked_count: 0,
+            blocked_count: 0,
+            status: status || (isBlocked ? 'maintenance' : 'available'),
+            is_available: is_available !== undefined ? is_available : !isBlocked,
+            reason: reason || 'Front desk management'
+          };
+          data.room_availability.push(existing);
+        }
+        touchedAvail.push(existing);
+      });
     });
-  });
 
-  return res.json({ success: true, message: 'Room availability updated.' });
+    for (const avail of touchedAvail) {
+      await persistModelUpsert(RoomAvailability, { room_id: avail.room_id, date: avail.date }, avail);
+    }
+
+    return res.json({ success: true, message: 'Room availability updated.' });
+  } catch (err) {
+    console.error('Hotel admin availability persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist availability.' });
+  }
 };
 router.put('/availability', handleUpdateAvailability);
 router.post('/availability', handleUpdateAvailability);
@@ -302,60 +356,74 @@ router.get('/check-ins', (req, res) => {
 });
 
 // 9. POST & PUT /api/hotel-admin/check-in — Check in guest
-const handleCheckIn = (req, res) => {
-  const hotel = getAssignedHotel(req, res);
-  if (!hotel) return;
+const handleCheckIn = async (req, res) => {
+  try {
+    const hotel = getAssignedHotel(req, res);
+    if (!hotel) return;
 
-  const bookingId = req.body.bookingId || req.body.id || req.params.id;
-  if (!bookingId) {
-    return res.status(400).json({ success: false, message: 'Booking ID is required.' });
-  }
-
-  let updatedBooking = null;
-  db.transaction(data => {
-    const b = data.bookings.find(item => (item.id === bookingId || item.booking_code === bookingId) && item.hotel_id === hotel.id);
-    if (b) {
-      b.booking_status = 'checked_in';
-      b.check_in_time = new Date().toISOString();
-      updatedBooking = b;
+    const bookingId = req.body.bookingId || req.body.id || req.params.id;
+    if (!bookingId) {
+      return res.status(400).json({ success: false, message: 'Booking ID is required.' });
     }
-  });
 
-  if (!updatedBooking) {
-    return res.status(404).json({ success: false, message: 'Booking not found for your property.' });
+    let updatedBooking = null;
+    db.transaction(data => {
+      const b = data.bookings.find(item => (item.id === bookingId || item.booking_code === bookingId) && item.hotel_id === hotel.id);
+      if (b) {
+        b.booking_status = 'checked_in';
+        b.check_in_time = new Date().toISOString();
+        updatedBooking = b;
+      }
+    });
+
+    if (!updatedBooking) {
+      return res.status(404).json({ success: false, message: 'Booking not found for your property.' });
+    }
+
+    await persistModelUpsert(Booking, { id: updatedBooking.id }, updatedBooking);
+
+    return res.json({ success: true, message: 'Guest checked in successfully.', booking: updatedBooking });
+  } catch (err) {
+    console.error('Hotel admin check-in persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist check-in.' });
   }
-
-  return res.json({ success: true, message: 'Guest checked in successfully.', booking: updatedBooking });
 };
 router.post('/check-in', handleCheckIn);
 router.put('/check-in', handleCheckIn);
 router.post('/check-in/:id', handleCheckIn);
 
 // 10. POST & PUT /api/hotel-admin/check-out — Check out guest
-const handleCheckOut = (req, res) => {
-  const hotel = getAssignedHotel(req, res);
-  if (!hotel) return;
+const handleCheckOut = async (req, res) => {
+  try {
+    const hotel = getAssignedHotel(req, res);
+    if (!hotel) return;
 
-  const bookingId = req.body.bookingId || req.body.id || req.params.id;
-  if (!bookingId) {
-    return res.status(400).json({ success: false, message: 'Booking ID is required.' });
-  }
-
-  let updatedBooking = null;
-  db.transaction(data => {
-    const b = data.bookings.find(item => (item.id === bookingId || item.booking_code === bookingId) && item.hotel_id === hotel.id);
-    if (b) {
-      b.booking_status = 'checked_out';
-      b.check_out_time = new Date().toISOString();
-      updatedBooking = b;
+    const bookingId = req.body.bookingId || req.body.id || req.params.id;
+    if (!bookingId) {
+      return res.status(400).json({ success: false, message: 'Booking ID is required.' });
     }
-  });
 
-  if (!updatedBooking) {
-    return res.status(404).json({ success: false, message: 'Booking not found for your property.' });
+    let updatedBooking = null;
+    db.transaction(data => {
+      const b = data.bookings.find(item => (item.id === bookingId || item.booking_code === bookingId) && item.hotel_id === hotel.id);
+      if (b) {
+        b.booking_status = 'checked_out';
+        b.check_out_time = new Date().toISOString();
+        updatedBooking = b;
+      }
+    });
+
+    if (!updatedBooking) {
+      return res.status(404).json({ success: false, message: 'Booking not found for your property.' });
+    }
+
+    await persistModelUpsert(Booking, { id: updatedBooking.id }, updatedBooking);
+
+    return res.json({ success: true, message: 'Guest checked out successfully.', booking: updatedBooking });
+  } catch (err) {
+    console.error('Hotel admin check-out persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist check-out.' });
   }
-
-  return res.json({ success: true, message: 'Guest checked out successfully.', booking: updatedBooking });
 };
 router.post('/check-out', handleCheckOut);
 router.put('/check-out', handleCheckOut);

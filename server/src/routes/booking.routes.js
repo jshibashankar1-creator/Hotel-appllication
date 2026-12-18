@@ -4,6 +4,13 @@ import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
+import {
+  persistModelUpsert,
+  Booking,
+  Payment,
+  RoomAvailability,
+  Refund,
+} from '../db/mongoPersistence.js';
 
 const router = Router();
 
@@ -124,6 +131,8 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), async (
     }
 
     // ATOMIC TRANSACTION: Check Availability, Lock Inventory, Calculate Commission & Create Booking
+    const updatedAvailabilities = [];
+    let createdPaymentObj = null;
     const result = db.transaction((data) => {
       // 1. Validate availability for each night
       for (const d of dateList) {
@@ -150,6 +159,7 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), async (
         } else {
           avail.booked_count += 1;
         }
+        updatedAvailabilities.push(avail);
       }
 
       // 3. Financial calculations (Backend Driven & Verified with Active Hotel Offer)
@@ -207,7 +217,7 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), async (
 
       // 4. Create Payment record
       const txnId = `TXN-${Date.now().toString(36).toUpperCase()}`;
-      data.payments.unshift({
+      createdPaymentObj = {
         id: `PAY-${Date.now().toString(36).toUpperCase()}`,
         transaction_id: txnId,
         booking_id: bookingId,
@@ -220,10 +230,19 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), async (
         gateway_reference: `rzp_live_${txnId.toLowerCase()}`,
         status: 'successful',
         created_at: new Date().toISOString()
-      });
+      };
+      data.payments.unshift(createdPaymentObj);
 
       return bookingObj;
     });
+
+    await persistModelUpsert(Booking, { id: result.id }, result);
+    if (createdPaymentObj) {
+      await persistModelUpsert(Payment, { id: createdPaymentObj.id }, createdPaymentObj);
+    }
+    for (const avail of updatedAvailabilities) {
+      await persistModelUpsert(RoomAvailability, { room_id: avail.room_id, date: avail.date }, avail);
+    }
 
     return res.status(201).json({
       success: true,
@@ -286,126 +305,157 @@ router.get('/:id', authenticate, (req, res) => {
 });
 
 // PUT & POST /api/bookings/:id/checkin (Owner/Admin check-in)
-const checkinHandler = (req, res) => {
-  const booking = db.getBookingById(req.params.id);
-  if (!booking) {
-    return res.status(404).json({ success: false, message: 'Booking not found.' });
-  }
-
-  if (booking.booking_status !== 'confirmed') {
-    return res.status(400).json({ success: false, message: `Cannot check-in booking with status '${booking.booking_status}'. Must be 'confirmed'.` });
-  }
-
-  const updatedBooking = db.transaction((data) => {
-    const idx = data.bookings.findIndex(b => b.id === booking.id);
-    if (idx !== -1) {
-      data.bookings[idx].booking_status = 'checked_in';
-      return data.bookings[idx];
+const checkinHandler = async (req, res) => {
+  try {
+    const booking = db.getBookingById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found.' });
     }
-    return null;
-  });
 
-  return res.json({ success: true, message: 'Guest successfully checked in.', booking: updatedBooking });
+    if (booking.booking_status !== 'confirmed') {
+      return res.status(400).json({ success: false, message: `Cannot check-in booking with status '${booking.booking_status}'. Must be 'confirmed'.` });
+    }
+
+    const updatedBooking = db.transaction((data) => {
+      const idx = data.bookings.findIndex(b => b.id === booking.id);
+      if (idx !== -1) {
+        data.bookings[idx].booking_status = 'checked_in';
+        return data.bookings[idx];
+      }
+      return null;
+    });
+
+    if (updatedBooking) {
+      await persistModelUpsert(Booking, { id: updatedBooking.id }, updatedBooking);
+    }
+
+    return res.json({ success: true, message: 'Guest successfully checked in.', booking: updatedBooking });
+  } catch (err) {
+    console.error('Check-in persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist check-in.' });
+  }
 };
 
 router.put('/:id/checkin', authenticate, requireRole('owner', 'hotel_admin', 'admin'), checkinHandler);
 router.post('/:id/checkin', authenticate, requireRole('owner', 'hotel_admin', 'admin'), checkinHandler);
 
 // PUT & POST /api/bookings/:id/checkout (Owner/Admin check-out)
-const checkoutHandler = (req, res) => {
-  const booking = db.getBookingById(req.params.id);
-  if (!booking) {
-    return res.status(404).json({ success: false, message: 'Booking not found.' });
-  }
-
-  if (booking.booking_status !== 'checked_in') {
-    return res.status(400).json({ success: false, message: `Cannot check-out booking with status '${booking.booking_status}'. Must be 'checked_in'.` });
-  }
-
-  const updatedBooking = db.transaction((data) => {
-    const idx = data.bookings.findIndex(b => b.id === booking.id);
-    if (idx !== -1) {
-      data.bookings[idx].booking_status = 'checked_out';
-      return data.bookings[idx];
+const checkoutHandler = async (req, res) => {
+  try {
+    const booking = db.getBookingById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found.' });
     }
-    return null;
-  });
 
-  return res.json({ success: true, message: 'Guest successfully checked out.', booking: updatedBooking });
+    if (booking.booking_status !== 'checked_in') {
+      return res.status(400).json({ success: false, message: `Cannot check-out booking with status '${booking.booking_status}'. Must be 'checked_in'.` });
+    }
+
+    const updatedBooking = db.transaction((data) => {
+      const idx = data.bookings.findIndex(b => b.id === booking.id);
+      if (idx !== -1) {
+        data.bookings[idx].booking_status = 'checked_out';
+        return data.bookings[idx];
+      }
+      return null;
+    });
+
+    if (updatedBooking) {
+      await persistModelUpsert(Booking, { id: updatedBooking.id }, updatedBooking);
+    }
+
+    return res.json({ success: true, message: 'Guest successfully checked out.', booking: updatedBooking });
+  } catch (err) {
+    console.error('Check-out persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist check-out.' });
+  }
 };
 
 router.put('/:id/checkout', authenticate, requireRole('owner', 'hotel_admin', 'admin'), checkoutHandler);
 router.post('/:id/checkout', authenticate, requireRole('owner', 'hotel_admin', 'admin'), checkoutHandler);
 
 // POST /api/bookings/:id/cancel (Customer requests cancellation & refund)
-router.post('/:id/cancel', authenticate, (req, res) => {
-  const { reason } = req.body;
-  const booking = db.getBookingById(req.params.id);
-  if (!booking) {
-    return res.status(404).json({ success: false, message: 'Booking not found.' });
-  }
-
-  if (req.user.role === 'customer' && booking.customer_id !== req.user.id) {
-    return res.status(403).json({ success: false, message: 'Unauthorized.' });
-  }
-
-  if (['cancelled', 'checked_out'].includes(booking.booking_status)) {
-    return res.status(400).json({ success: false, message: `Cannot cancel a booking with status '${booking.booking_status}'.` });
-  }
-
-  const result = db.transaction((data) => {
-    // 1. Update booking status
-    const bIdx = data.bookings.findIndex(b => b.id === booking.id);
-    data.bookings[bIdx].booking_status = 'cancelled';
-    data.bookings[bIdx].cancellation_reason = reason || 'Customer requested cancellation.';
-    if (data.bookings[bIdx].pickup && data.bookings[bIdx].pickup.required) {
-      data.bookings[bIdx].pickup.status = 'cancelled';
+router.post('/:id/cancel', authenticate, async (req, res) => {
+  try {
+    const { reason } = req.body;
+    const booking = db.getBookingById(req.params.id);
+    if (!booking) {
+      return res.status(404).json({ success: false, message: 'Booking not found.' });
     }
 
-    // 2. Release inventory
-    const dateList = getDatesInRange(booking.check_in_date, booking.check_out_date);
-    for (const d of dateList) {
-      const avail = data.room_availability.find(a => a.room_id === booking.room_id && a.date === d);
-      if (avail && avail.booked_count > 0) {
-        avail.booked_count -= 1;
+    if (req.user.role === 'customer' && booking.customer_id !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Unauthorized.' });
+    }
+
+    if (['cancelled', 'checked_out'].includes(booking.booking_status)) {
+      return res.status(400).json({ success: false, message: `Cannot cancel a booking with status '${booking.booking_status}'.` });
+    }
+
+    const releasedAvailabilities = [];
+    const result = db.transaction((data) => {
+      // 1. Update booking status
+      const bIdx = data.bookings.findIndex(b => b.id === booking.id);
+      data.bookings[bIdx].booking_status = 'cancelled';
+      data.bookings[bIdx].cancellation_reason = reason || 'Customer requested cancellation.';
+      if (data.bookings[bIdx].pickup && data.bookings[bIdx].pickup.required) {
+        data.bookings[bIdx].pickup.status = 'cancelled';
       }
+
+      // 2. Release inventory
+      const dateList = getDatesInRange(booking.check_in_date, booking.check_out_date);
+      for (const d of dateList) {
+        const avail = data.room_availability.find(a => a.room_id === booking.room_id && a.date === d);
+        if (avail && avail.booked_count > 0) {
+          avail.booked_count -= 1;
+          releasedAvailabilities.push(avail);
+        }
+      }
+
+      // 3. Create Refund Record
+      const settings = data.platform_settings || { cancel_fee_pct: 10 };
+      const feePct = settings.cancel_fee_pct || 10;
+      const feeAmount = Math.round(booking.total_amount * (feePct / 100));
+      const refundAmount = booking.total_amount - feeAmount;
+
+      const refundObj = {
+        id: `REF-${Date.now().toString(36).toUpperCase()}`,
+        refund_code: `REF-${Math.floor(1000 + Math.random() * 9000)}`,
+        booking_id: booking.id,
+        booking_code: booking.booking_code,
+        customer_id: booking.customer_id,
+        customer_name: booking.customer_name,
+        hotel_name: booking.hotel_name,
+        booking_amount: booking.total_amount,
+        fee_amount: feeAmount,
+        refund_amount: refundAmount,
+        reason: reason || 'Customer cancellation',
+        status: 'pending',
+        admin_notes: null,
+        requested_at: new Date().toISOString(),
+        processed_at: null
+      };
+      data.refunds.unshift(refundObj);
+
+      return { booking: data.bookings[bIdx], refund: refundObj };
+    });
+
+    await persistModelUpsert(Booking, { id: result.booking.id }, result.booking);
+    await persistModelUpsert(Refund, { id: result.refund.id }, result.refund);
+    for (const avail of releasedAvailabilities) {
+      await persistModelUpsert(RoomAvailability, { room_id: avail.room_id, date: avail.date }, avail);
     }
 
-    // 3. Create Refund Record
-    const settings = data.platform_settings || { cancel_fee_pct: 10 };
-    const feePct = settings.cancel_fee_pct || 10;
-    const feeAmount = Math.round(booking.total_amount * (feePct / 100));
-    const refundAmount = booking.total_amount - feeAmount;
-
-    const refundObj = {
-      id: `REF-${Date.now().toString(36).toUpperCase()}`,
-      refund_code: `REF-${Math.floor(1000 + Math.random() * 9000)}`,
-      booking_id: booking.id,
-      booking_code: booking.booking_code,
-      customer_id: booking.customer_id,
-      customer_name: booking.customer_name,
-      hotel_name: booking.hotel_name,
-      booking_amount: booking.total_amount,
-      fee_amount: feeAmount,
-      refund_amount: refundAmount,
-      reason: reason || 'Customer cancellation',
-      status: 'pending',
-      admin_notes: null,
-      requested_at: new Date().toISOString(),
-      processed_at: null
-    };
-    data.refunds.unshift(refundObj);
-
-    return { booking: data.bookings[bIdx], refund: refundObj };
-  });
-
-  return res.json({
-    success: true,
-    message: 'Booking cancelled. Refund request submitted for Administrator Review.',
-    booking: result.booking,
-    refund: result.refund,
-    result
-  });
+    return res.json({
+      success: true,
+      message: 'Booking cancelled. Refund request submitted for Administrator Review.',
+      booking: result.booking,
+      refund: result.refund,
+      result
+    });
+  } catch (err) {
+    console.error('Booking cancel persistence error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to persist booking cancellation.' });
+  }
 });
 
 export default router;

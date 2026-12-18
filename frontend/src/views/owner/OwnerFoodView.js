@@ -575,7 +575,9 @@ export async function renderOwnerFoodView(container) {
       <div style="border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
         <div style="position: relative; height: 140px; background: #f1f5f9;">
           <img src="${b.image}" alt="${b.title || 'Food Banner'}" style="width: 100%; height: 100%; object-fit: cover;" />
+          <!-- Offer badge card preview commented out (preserved for future restore)
           ${b.offerText ? `<span style="position: absolute; top: 10px; left: 10px; background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">${b.offerText}</span>` : ''}
+          -->
           <span class="badge ${b.isActive !== false ? 'badge-success' : 'badge-warning'}" style="position: absolute; top: 10px; right: 10px;">
             ${b.isActive !== false ? 'Active' : 'Disabled'}
           </span>
@@ -677,10 +679,12 @@ export async function renderOwnerFoodView(container) {
                   <label class="food-banner-label" for="fb-title-input">Title</label>
                   <input type="text" name="title" id="fb-title-input" class="form-input" placeholder="Weekend Biryani Feast" />
                 </div>
+                <!-- Offer badge input commented out (preserved for future restore)
                 <div class="food-banner-field">
                   <label class="food-banner-label" for="fb-offer-input">Offer badge <span>Optional</span></label>
                   <input type="text" name="offerText" id="fb-offer-input" class="form-input" placeholder="10% OFF" />
                 </div>
+                -->
 
                 <div class="food-banner-field food-banner-field-wide">
                   <label class="food-banner-label" for="fb-subtitle-input">Subtitle / description</label>
@@ -873,7 +877,7 @@ export async function renderOwnerFoodView(container) {
         hotelId: activeHotel?.id,
         title: String(fd.get('title') || '').trim(),
         subtitle: String(fd.get('subtitle') || '').trim(),
-        offerText: String(fd.get('offerText') || '').trim(),
+        // offerText: String(fd.get('offerText') || '').trim(), // Commented out to preserve existing DB values
         ctaLabel: String(fd.get('ctaLabel') || '').trim(),
         displayOrder: Number(fd.get('displayOrder')) || 0,
         isActive: fd.get('isActive') === 'on',

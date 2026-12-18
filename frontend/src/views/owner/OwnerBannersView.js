@@ -124,11 +124,13 @@ export async function renderOwnerBannersView(container) {
               <div style="position: absolute; top: 8px; right: 8px; background: ${b.is_active ? '#10b981' : '#64748b'}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
                 ${b.is_active ? 'ACTIVE' : 'INACTIVE'}
               </div>
+              <!-- Offer Badge card preview commented out (preserved for future restore)
               ${b.offer_badge_enabled && b.offer_badge_text ? `
                 <div style="position: absolute; bottom: 8px; right: 8px; background: ${b.offer_badge_color || '#FF6A00'}; color: #ffffff; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.28);">
                   ${b.offer_badge_text}
                 </div>
               ` : ''}
+              -->
             </div>
             <div style="padding: 16px;">
               <h4 style="margin: 0 0 4px 0; font-size: 15px; color: #0f172a; font-weight: 600;">${b.title || 'Untitled Banner'}</h4>
@@ -324,7 +326,7 @@ export async function renderOwnerBannersView(container) {
                 </div>
               </div>
 
-              <!-- Configurable Offer Badge & Real Percentage Discount -->
+              <!-- Configurable Offer Badge UI commented out (preserved for future restore)
               <div style="padding: 14px; border-radius: 10px; background: var(--bg-surface-secondary, #f8fafc); border: 1px solid var(--border-light, #e2e8f0); margin-bottom: 16px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; margin-bottom: 10px;">
                   <input type="checkbox" id="banner-offer-enabled" ${offerBadgeEnabled ? 'checked' : ''} />
@@ -342,6 +344,7 @@ export async function renderOwnerBannersView(container) {
                   </div>
                 </div>
               </div>
+              -->
 
               <!-- Live Customer App Banner Preview -->
               <div class="form-group" style="margin-bottom: 4px;">
@@ -352,9 +355,11 @@ export async function renderOwnerBannersView(container) {
                     <div id="live-banner-preview-title" style="color: #fff; font-weight: 800; font-size: 16px; line-height: 1.25; font-family: Georgia, serif;">
                       ${existingBanner?.title || 'Your little Bengal escape'}
                     </div>
+                    <!-- Live Offer Badge preview commented out (preserved for future restore)
                     <span id="live-banner-preview-badge" style="background: ${offerBadgeColor}; color: #fff; font-size: 11px; font-weight: 800; padding: 5px 11px; border-radius: 999px; white-space: nowrap; display: ${offerBadgeEnabled && offerBadgeText ? 'inline-block' : 'none'};">
                       ${offerBadgeText}
                     </span>
+                    -->
                   </div>
                 </div>
               </div>
@@ -660,9 +665,11 @@ export async function renderOwnerBannersView(container) {
         image_public_id: activePublicId,
         sort_order: parseInt(modalRoot.querySelector('#banner-order').value) || 0,
         is_active: modalRoot.querySelector('#banner-status').value === 'true',
+        /* Offer badge payload fields commented out to preserve existing DB values
         offer_badge_enabled: Boolean(modalRoot.querySelector('#banner-offer-enabled')?.checked),
         offer_badge_text: (modalRoot.querySelector('#banner-offer-text')?.value || '').trim(),
         offer_badge_color: modalRoot.querySelector('#banner-offer-color')?.value || '#FF6A00',
+        */
       };
 
       if (activeHotel) {

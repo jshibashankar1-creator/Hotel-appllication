@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   Text,
@@ -7,54 +7,29 @@ import {
   SafeAreaView,
   StatusBar,
   TouchableOpacity,
-  Image,
+  ActivityIndicator,
 } from 'react-native';
 import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeProvider';
+import { useWishlist } from '../context/WishlistContext';
 import HotelCard from '../components/HotelCard';
 
-
-import { mobileApi } from '../services/api';
-
 export default function WishlistScreen({ navigation }) {
-  const [favorites, setFavorites] = useState([]);
-  const [savedHotels, setSavedHotels] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { isDark } = useTheme();
+  const { savedHotels, loading, toggleWishlist, refreshWishlist } = useWishlist();
 
   React.useEffect(() => {
-    fetchWishlist();
-  }, []);
-
-  const fetchWishlist = async () => {
-    setLoading(true);
-    try {
-      const res = await mobileApi.getWishlist();
-      if (res.success) {
-        setSavedHotels(res.hotels || []);
-        setFavorites((res.hotels || []).map(h => h.id));
-      }
-    } catch (e) {
-      console.warn('Failed to load wishlist:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
+    refreshWishlist();
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      refreshWishlist();
+    });
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [navigation, refreshWishlist]);
 
   const toggleFavorite = async (hotelId) => {
-    const isFav = favorites.includes(hotelId);
-    try {
-      if (isFav) {
-        setFavorites(favorites.filter(id => id !== hotelId));
-        setSavedHotels(savedHotels.filter(h => h.id !== hotelId));
-        await mobileApi.removeWishlist(hotelId);
-      } else {
-        // Technically not possible from this screen since only saved hotels are shown,
-        // but adding for completeness
-        setFavorites([...favorites, hotelId]);
-        await mobileApi.addWishlist(hotelId);
-      }
-    } catch (e) {
-      console.warn('Failed to toggle wishlist:', e);
-    }
+    await toggleWishlist(hotelId);
   };
 
   const handleSelectHotel = (hotel) => {
@@ -67,29 +42,33 @@ export default function WishlistScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryDark} />
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F1115' : '#FFFBF8' }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={isDark ? '#0F1115' : '#FFFFFF'} />
       
       {/* Header */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Saved Luxury Stays</Text>
-        <Text style={styles.subtitle}>
+      <View style={[styles.header, { backgroundColor: isDark ? '#181C24' : '#FFFFFF', borderBottomColor: isDark ? '#2A303A' : '#FFE8D6' }]}>
+        <Text style={[styles.title, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Saved Luxury Stays</Text>
+        <Text style={[styles.subtitle, { color: isDark ? '#94A3B8' : '#64748B' }]}>
           {savedHotels.length} {savedHotels.length === 1 ? 'property' : 'properties'} saved for your next trip
         </Text>
       </View>
 
       {/* List */}
-      <View style={styles.content}>
-        {savedHotels.length === 0 ? (
+      <View style={[styles.content, { backgroundColor: isDark ? '#0F1115' : '#FFFBF8' }]}>
+        {loading && savedHotels.length === 0 ? (
+          <View style={styles.emptyContainer}>
+            <ActivityIndicator size="large" color="#FF6A00" />
+          </View>
+        ) : savedHotels.length === 0 ? (
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyIcon}>🤍</Text>
-            <Text style={styles.emptyTitle}>Your Wishlist is Empty</Text>
-            <Text style={styles.emptyText}>
+            <Text style={[styles.emptyTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Your Wishlist is Empty</Text>
+            <Text style={[styles.emptyText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
               Explore our hand-curated luxury hotels and save your favorites here.
             </Text>
             <TouchableOpacity
               style={styles.exploreBtn}
-              onPress={() => navigation.navigate('Search')}
+              onPress={() => navigation.navigate('MainTabs', { screen: 'Explore' })}
             >
               <Text style={styles.exploreBtnText}>Explore Luxury Hotels</Text>
             </TouchableOpacity>
@@ -97,7 +76,7 @@ export default function WishlistScreen({ navigation }) {
         ) : (
           <FlatList
             data={savedHotels}
-            keyExtractor={item => item.id}
+            keyExtractor={item => String(item.id || item._id)}
             contentContainerStyle={styles.listContainer}
             showsVerticalScrollIndicator={false}
             renderItem={({ item }) => (

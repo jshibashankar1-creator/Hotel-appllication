@@ -8,7 +8,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const I1=a=>Array.from(a.attributes).reduce((e,o)=>(e[o.name]=o.value,e),{}),R1=a=>typeof a=="string"?a:!a||!a.class?"":a.class&&typeof a.class=="string"?a.class.split(" "):a.class&&Array.isArray(a.class)?a.class:"",F1=a=>a.flatMap(R1).map(o=>o.trim()).filter(Boolean).filter((o,r,s)=>s.indexOf(o)===r).join(" "),O1=a=>a.replace(/(\w)(\w*)(_|-|\s*)/g,(e,o,r)=>o.toUpperCase()+r.toLowerCase()),kt=(a,{nameAttr:e,icons:o,attrs:r})=>{var h;const s=a.getAttribute(e);if(s==null)return;const l=O1(s),d=o[l];if(!d)return console.warn(`${a.outerHTML} icon name was not found in the provided icons object.`);const n=I1(a),[i,v,c]=d,u={...v,"data-lucide":s,...r,...n},b=F1(["lucide",`lucide-${s}`,n,r]);b&&Object.assign(u,{class:b});const g=D1([i,u,c]);return(h=a.parentNode)==null?void 0:h.replaceChild(g,a)};/**
+ */const I1=a=>Array.from(a.attributes).reduce((e,o)=>(e[o.name]=o.value,e),{}),R1=a=>typeof a=="string"?a:!a||!a.class?"":a.class&&typeof a.class=="string"?a.class.split(" "):a.class&&Array.isArray(a.class)?a.class:"",O1=a=>a.flatMap(R1).map(o=>o.trim()).filter(Boolean).filter((o,r,s)=>s.indexOf(o)===r).join(" "),F1=a=>a.replace(/(\w)(\w*)(_|-|\s*)/g,(e,o,r)=>o.toUpperCase()+r.toLowerCase()),kt=(a,{nameAttr:e,icons:o,attrs:r})=>{var h;const s=a.getAttribute(e);if(s==null)return;const l=F1(s),d=o[l];if(!d)return console.warn(`${a.outerHTML} icon name was not found in the provided icons object.`);const n=I1(a),[i,v,c]=d,u={...v,"data-lucide":s,...r,...n},b=O1(["lucide",`lucide-${s}`,n,r]);b&&Object.assign(u,{class:b});const g=D1([i,u,c]);return(h=a.parentNode)==null?void 0:h.replaceChild(g,a)};/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -288,12 +288,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fo=["svg",t,[["rect",{width:"20",height:"5",x:"2",y:"3",rx:"1"}],["path",{d:"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"}],["path",{d:"M10 12h4"}]]];/**
+ */const Oo=["svg",t,[["rect",{width:"20",height:"5",x:"2",y:"3",rx:"1"}],["path",{d:"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"}],["path",{d:"M10 12h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oo=["svg",t,[["path",{d:"M3 3v18h18"}],["path",{d:"M7 12v5h12V8l-5 5-4-4Z"}]]];/**
+ */const Fo=["svg",t,[["path",{d:"M3 3v18h18"}],["path",{d:"M7 12v5h12V8l-5 5-4-4Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -598,12 +598,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["path",{d:"M8 8h8"}],["path",{d:"M8 12h8"}],["path",{d:"m13 17-5-1h1a4 4 0 0 0 0-8"}]]];/**
+ */const Oi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["path",{d:"M8 8h8"}],["path",{d:"M8 12h8"}],["path",{d:"m13 17-5-1h1a4 4 0 0 0 0-8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["line",{x1:"12",x2:"12",y1:"16",y2:"12"}],["line",{x1:"12",x2:"12.01",y1:"8",y2:"8"}]]];/**
+ */const Fi=["svg",t,[["path",{d:"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z"}],["line",{x1:"12",x2:"12",y1:"16",y2:"12"}],["line",{x1:"12",x2:"12.01",y1:"8",y2:"8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -878,12 +878,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fs=["svg",t,[["path",{d:"M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"}]]];/**
+ */const Os=["svg",t,[["path",{d:"M11.767 19.089c4.924.868 6.14-6.025 1.216-6.894m-1.216 6.894L5.86 18.047m5.908 1.042-.347 1.97m1.563-8.864c4.924.869 6.14-6.025 1.215-6.893m-1.215 6.893-3.94-.694m5.155-6.2L8.29 4.26m5.908 1.042.348-1.97M7.48 20.364l3.126-17.727"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Os=["svg",t,[["circle",{cx:"9",cy:"9",r:"7"}],["circle",{cx:"15",cy:"15",r:"7"}]]];/**
+ */const Fs=["svg",t,[["circle",{cx:"9",cy:"9",r:"7"}],["circle",{cx:"15",cy:"15",r:"7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -943,17 +943,17 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const t2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M8 8v3"}],["path",{d:"M12 6v7"}],["path",{d:"M16 8v3"}]]];/**
+ */const tr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M8 8v3"}],["path",{d:"M12 6v7"}],["path",{d:"M16 8v3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const e2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"m9 9.5 2 2 4-4"}]]];/**
+ */const er=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"m9 9.5 2 2 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const a2=["svg",t,[["path",{d:"M2 16V4a2 2 0 0 1 2-2h11"}],["path",{d:"M5 14H4a2 2 0 1 0 0 4h1"}],["path",{d:"M22 18H11a2 2 0 1 0 0 4h11V6H11a2 2 0 0 0-2 2v12"}]]];/**
+ */const ar=["svg",t,[["path",{d:"M2 16V4a2 2 0 0 1 2-2h11"}],["path",{d:"M5 14H4a2 2 0 1 0 0 4h1"}],["path",{d:"M22 18H11a2 2 0 1 0 0 4h11V6H11a2 2 0 0 0-2 2v12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -963,157 +963,157 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const o2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M12 13V7"}],["path",{d:"m9 10 3 3 3-3"}]]];/**
+ */const or=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M12 13V7"}],["path",{d:"m9 10 3 3 3-3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const i2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"9",cy:"12",r:"1"}],["path",{d:"M8 12v-2a4 4 0 0 1 8 0v2"}],["circle",{cx:"15",cy:"12",r:"1"}]]];/**
+ */const ir=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"9",cy:"12",r:"1"}],["path",{d:"M8 12v-2a4 4 0 0 1 8 0v2"}],["circle",{cx:"15",cy:"12",r:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const s2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M16 8.2C16 7 15 6 13.8 6c-.8 0-1.4.3-1.8.9-.4-.6-1-.9-1.8-.9C9 6 8 7 8 8.2c0 .6.3 1.2.7 1.6C10 11.1 12 13 12 13s2-1.9 3.3-3.1c.4-.4.7-1 .7-1.7z"}]]];/**
+ */const sr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M16 8.2C16 7 15 6 13.8 6c-.8 0-1.4.3-1.8.9-.4-.6-1-.9-1.8-.9C9 6 8 7 8 8.2c0 .6.3 1.2.7 1.6C10 11.1 12 13 12 13s2-1.9 3.3-3.1c.4-.4.7-1 .7-1.7z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const r2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"10",cy:"8",r:"2"}],["path",{d:"m20 13.7-2.1-2.1c-.8-.8-2-.8-2.8 0L9.7 17"}]]];/**
+ */const rr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"10",cy:"8",r:"2"}],["path",{d:"m20 13.7-2.1-2.1c-.8-.8-2-.8-2.8 0L9.7 17"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const d2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H14"}],["path",{d:"M20 8v14H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"14",cy:"8",r:"2"}],["path",{d:"m20 2-4.5 4.5"}],["path",{d:"m19 3 1 1"}]]];/**
+ */const dr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H14"}],["path",{d:"M20 8v14H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"14",cy:"8",r:"2"}],["path",{d:"m20 2-4.5 4.5"}],["path",{d:"m19 3 1 1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const n2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H10"}],["path",{d:"M20 15v7H6.5a2.5 2.5 0 0 1 0-5H20"}],["rect",{width:"8",height:"5",x:"12",y:"6",rx:"1"}],["path",{d:"M18 6V4a2 2 0 1 0-4 0v2"}]]];/**
+ */const nr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H10"}],["path",{d:"M20 15v7H6.5a2.5 2.5 0 0 1 0-5H20"}],["rect",{width:"8",height:"5",x:"12",y:"6",rx:"1"}],["path",{d:"M18 6V4a2 2 0 1 0-4 0v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const l2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["polyline",{points:"10 2 10 10 13 7 16 10 16 2"}]]];/**
+ */const lr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["polyline",{points:"10 2 10 10 13 7 16 10 16 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const c2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M9 10h6"}]]];/**
+ */const cr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M9 10h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const p2=["svg",t,[["path",{d:"M8 3H2v15h7c1.7 0 3 1.3 3 3V7c0-2.2-1.8-4-4-4Z"}],["path",{d:"m16 12 2 2 4-4"}],["path",{d:"M22 6V3h-6c-2.2 0-4 1.8-4 4v14c0-1.7 1.3-3 3-3h7v-2.3"}]]];/**
+ */const pr=["svg",t,[["path",{d:"M8 3H2v15h7c1.7 0 3 1.3 3 3V7c0-2.2-1.8-4-4-4Z"}],["path",{d:"m16 12 2 2 4-4"}],["path",{d:"M22 6V3h-6c-2.2 0-4 1.8-4 4v14c0-1.7 1.3-3 3-3h7v-2.3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const h2=["svg",t,[["path",{d:"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"}],["path",{d:"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"}],["path",{d:"M6 8h2"}],["path",{d:"M6 12h2"}],["path",{d:"M16 8h2"}],["path",{d:"M16 12h2"}]]];/**
+ */const hr=["svg",t,[["path",{d:"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"}],["path",{d:"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"}],["path",{d:"M6 8h2"}],["path",{d:"M6 12h2"}],["path",{d:"M16 8h2"}],["path",{d:"M16 12h2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const v2=["svg",t,[["path",{d:"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"}],["path",{d:"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"}]]];/**
+ */const vr=["svg",t,[["path",{d:"M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"}],["path",{d:"M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const u2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M9 10h6"}],["path",{d:"M12 7v6"}]]];/**
+ */const ur=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M9 10h6"}],["path",{d:"M12 7v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const m2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M8 7h6"}],["path",{d:"M8 11h8"}]]];/**
+ */const mr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M8 7h6"}],["path",{d:"M8 11h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const g2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M16 8V6H8v2"}],["path",{d:"M12 6v7"}],["path",{d:"M10 13h4"}]]];/**
+ */const gr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M16 8V6H8v2"}],["path",{d:"M12 6v7"}],["path",{d:"M10 13h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const y2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2"}],["path",{d:"M18 2h2v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M12 13V7"}],["path",{d:"m9 10 3-3 3 3"}],["path",{d:"m9 5 3-3 3 3"}]]];/**
+ */const yr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2"}],["path",{d:"M18 2h2v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M12 13V7"}],["path",{d:"m9 10 3-3 3 3"}],["path",{d:"m9 5 3-3 3 3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const f2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M12 13V7"}],["path",{d:"m9 10 3-3 3 3"}]]];/**
+ */const fr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"M12 13V7"}],["path",{d:"m9 10 3-3 3 3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const b2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"12",cy:"8",r:"2"}],["path",{d:"M15 13a3 3 0 1 0-6 0"}]]];/**
+ */const br=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["circle",{cx:"12",cy:"8",r:"2"}],["path",{d:"M15 13a3 3 0 1 0-6 0"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const M2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"m14.5 7-5 5"}],["path",{d:"m9.5 7 5 5"}]]];/**
+ */const Mr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}],["path",{d:"m14.5 7-5 5"}],["path",{d:"m9.5 7 5 5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const x2=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}]]];/**
+ */const xr=["svg",t,[["path",{d:"M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const w2=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"}],["path",{d:"m9 10 2 2 4-4"}]]];/**
+ */const wr=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"}],["path",{d:"m9 10 2 2 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const k2=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}],["line",{x1:"15",x2:"9",y1:"10",y2:"10"}]]];/**
+ */const kr=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}],["line",{x1:"15",x2:"9",y1:"10",y2:"10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const S2=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}],["line",{x1:"12",x2:"12",y1:"7",y2:"13"}],["line",{x1:"15",x2:"9",y1:"10",y2:"10"}]]];/**
+ */const Sr=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}],["line",{x1:"12",x2:"12",y1:"7",y2:"13"}],["line",{x1:"15",x2:"9",y1:"10",y2:"10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const C2=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"}],["path",{d:"m14.5 7.5-5 5"}],["path",{d:"m9.5 7.5 5 5"}]]];/**
+ */const Cr=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"}],["path",{d:"m14.5 7.5-5 5"}],["path",{d:"m9.5 7.5 5 5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const H2=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}]]];/**
+ */const Hr=["svg",t,[["path",{d:"m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const L2=["svg",t,[["path",{d:"M4 9V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"}],["path",{d:"M8 8v1"}],["path",{d:"M12 8v1"}],["path",{d:"M16 8v1"}],["rect",{width:"20",height:"12",x:"2",y:"9",rx:"2"}],["circle",{cx:"8",cy:"15",r:"2"}],["circle",{cx:"16",cy:"15",r:"2"}]]];/**
+ */const Lr=["svg",t,[["path",{d:"M4 9V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"}],["path",{d:"M8 8v1"}],["path",{d:"M12 8v1"}],["path",{d:"M16 8v1"}],["rect",{width:"20",height:"12",x:"2",y:"9",rx:"2"}],["circle",{cx:"8",cy:"15",r:"2"}],["circle",{cx:"16",cy:"15",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const A2=["svg",t,[["path",{d:"M12 6V2H8"}],["path",{d:"m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z"}],["path",{d:"M2 12h2"}],["path",{d:"M9 11v2"}],["path",{d:"M15 11v2"}],["path",{d:"M20 12h2"}]]];/**
+ */const Ar=["svg",t,[["path",{d:"M12 6V2H8"}],["path",{d:"m8 18-4 4V8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2Z"}],["path",{d:"M2 12h2"}],["path",{d:"M9 11v2"}],["path",{d:"M15 11v2"}],["path",{d:"M20 12h2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const $2=["svg",t,[["path",{d:"M13.67 8H18a2 2 0 0 1 2 2v4.33"}],["path",{d:"M2 14h2"}],["path",{d:"M20 14h2"}],["path",{d:"M22 22 2 2"}],["path",{d:"M8 8H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 1.414-.586"}],["path",{d:"M9 13v2"}],["path",{d:"M9.67 4H12v2.33"}]]];/**
+ */const $r=["svg",t,[["path",{d:"M13.67 8H18a2 2 0 0 1 2 2v4.33"}],["path",{d:"M2 14h2"}],["path",{d:"M20 14h2"}],["path",{d:"M22 22 2 2"}],["path",{d:"M8 8H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h12a2 2 0 0 0 1.414-.586"}],["path",{d:"M9 13v2"}],["path",{d:"M9.67 4H12v2.33"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const _2=["svg",t,[["path",{d:"M12 8V4H8"}],["rect",{width:"16",height:"12",x:"4",y:"8",rx:"2"}],["path",{d:"M2 14h2"}],["path",{d:"M20 14h2"}],["path",{d:"M15 13v2"}],["path",{d:"M9 13v2"}]]];/**
+ */const _r=["svg",t,[["path",{d:"M12 8V4H8"}],["rect",{width:"16",height:"12",x:"4",y:"8",rx:"2"}],["path",{d:"M2 14h2"}],["path",{d:"M20 14h2"}],["path",{d:"M15 13v2"}],["path",{d:"M9 13v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const V2=["svg",t,[["path",{d:"M5 3a2 2 0 0 0-2 2"}],["path",{d:"M19 3a2 2 0 0 1 2 2"}],["path",{d:"M21 19a2 2 0 0 1-2 2"}],["path",{d:"M5 21a2 2 0 0 1-2-2"}],["path",{d:"M9 3h1"}],["path",{d:"M9 21h1"}],["path",{d:"M14 3h1"}],["path",{d:"M14 21h1"}],["path",{d:"M3 9v1"}],["path",{d:"M21 9v1"}],["path",{d:"M3 14v1"}],["path",{d:"M21 14v1"}]]];/**
+ */const Vr=["svg",t,[["path",{d:"M5 3a2 2 0 0 0-2 2"}],["path",{d:"M19 3a2 2 0 0 1 2 2"}],["path",{d:"M21 19a2 2 0 0 1-2 2"}],["path",{d:"M5 21a2 2 0 0 1-2-2"}],["path",{d:"M9 3h1"}],["path",{d:"M9 21h1"}],["path",{d:"M14 3h1"}],["path",{d:"M14 21h1"}],["path",{d:"M3 9v1"}],["path",{d:"M21 9v1"}],["path",{d:"M3 14v1"}],["path",{d:"M21 14v1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const P2=["svg",t,[["path",{d:"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"}],["path",{d:"m3.3 7 8.7 5 8.7-5"}],["path",{d:"M12 22V12"}]]];/**
+ */const Pr=["svg",t,[["path",{d:"M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"}],["path",{d:"m3.3 7 8.7 5 8.7-5"}],["path",{d:"M12 22V12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const T2=["svg",t,[["path",{d:"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"}],["path",{d:"m7 16.5-4.74-2.85"}],["path",{d:"m7 16.5 5-3"}],["path",{d:"M7 16.5v5.17"}],["path",{d:"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"}],["path",{d:"m17 16.5-5-3"}],["path",{d:"m17 16.5 4.74-2.85"}],["path",{d:"M17 16.5v5.17"}],["path",{d:"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"}],["path",{d:"M12 8 7.26 5.15"}],["path",{d:"m12 8 4.74-2.85"}],["path",{d:"M12 13.5V8"}]]];/**
+ */const Tr=["svg",t,[["path",{d:"M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"}],["path",{d:"m7 16.5-4.74-2.85"}],["path",{d:"m7 16.5 5-3"}],["path",{d:"M7 16.5v5.17"}],["path",{d:"M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"}],["path",{d:"m17 16.5-5-3"}],["path",{d:"m17 16.5 4.74-2.85"}],["path",{d:"M17 16.5v5.17"}],["path",{d:"M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"}],["path",{d:"M12 8 7.26 5.15"}],["path",{d:"m12 8 4.74-2.85"}],["path",{d:"M12 13.5V8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1123,237 +1123,237 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const q2=["svg",t,[["path",{d:"M16 3h3v18h-3"}],["path",{d:"M8 21H5V3h3"}]]];/**
+ */const qr=["svg",t,[["path",{d:"M16 3h3v18h-3"}],["path",{d:"M8 21H5V3h3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const z2=["svg",t,[["path",{d:"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"}],["path",{d:"M9 13a4.5 4.5 0 0 0 3-4"}],["path",{d:"M6.003 5.125A3 3 0 0 0 6.401 6.5"}],["path",{d:"M3.477 10.896a4 4 0 0 1 .585-.396"}],["path",{d:"M6 18a4 4 0 0 1-1.967-.516"}],["path",{d:"M12 13h4"}],["path",{d:"M12 18h6a2 2 0 0 1 2 2v1"}],["path",{d:"M12 8h8"}],["path",{d:"M16 8V5a2 2 0 0 1 2-2"}],["circle",{cx:"16",cy:"13",r:".5"}],["circle",{cx:"18",cy:"3",r:".5"}],["circle",{cx:"20",cy:"21",r:".5"}],["circle",{cx:"20",cy:"8",r:".5"}]]];/**
+ */const zr=["svg",t,[["path",{d:"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"}],["path",{d:"M9 13a4.5 4.5 0 0 0 3-4"}],["path",{d:"M6.003 5.125A3 3 0 0 0 6.401 6.5"}],["path",{d:"M3.477 10.896a4 4 0 0 1 .585-.396"}],["path",{d:"M6 18a4 4 0 0 1-1.967-.516"}],["path",{d:"M12 13h4"}],["path",{d:"M12 18h6a2 2 0 0 1 2 2v1"}],["path",{d:"M12 8h8"}],["path",{d:"M16 8V5a2 2 0 0 1 2-2"}],["circle",{cx:"16",cy:"13",r:".5"}],["circle",{cx:"18",cy:"3",r:".5"}],["circle",{cx:"20",cy:"21",r:".5"}],["circle",{cx:"20",cy:"8",r:".5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const E2=["svg",t,[["path",{d:"M12 5a3 3 0 1 0-5.997.142 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588 4 4 0 0 0 7.636 2.106 3.2 3.2 0 0 0 .164-.546c.028-.13.306-.13.335 0a3.2 3.2 0 0 0 .163.546 4 4 0 0 0 7.636-2.106 4 4 0 0 0 .556-6.588 4 4 0 0 0-2.526-5.77A3 3 0 1 0 12 5"}],["path",{d:"M17.599 6.5a3 3 0 0 0 .399-1.375"}],["path",{d:"M6.003 5.125A3 3 0 0 0 6.401 6.5"}],["path",{d:"M3.477 10.896a4 4 0 0 1 .585-.396"}],["path",{d:"M19.938 10.5a4 4 0 0 1 .585.396"}],["path",{d:"M6 18a4 4 0 0 1-1.967-.516"}],["path",{d:"M19.967 17.484A4 4 0 0 1 18 18"}],["circle",{cx:"12",cy:"12",r:"3"}],["path",{d:"m15.7 10.4-.9.4"}],["path",{d:"m9.2 13.2-.9.4"}],["path",{d:"m13.6 15.7-.4-.9"}],["path",{d:"m10.8 9.2-.4-.9"}],["path",{d:"m15.7 13.5-.9-.4"}],["path",{d:"m9.2 10.9-.9-.4"}],["path",{d:"m10.5 15.7.4-.9"}],["path",{d:"m13.1 9.2.4-.9"}]]];/**
+ */const Er=["svg",t,[["path",{d:"M12 5a3 3 0 1 0-5.997.142 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588 4 4 0 0 0 7.636 2.106 3.2 3.2 0 0 0 .164-.546c.028-.13.306-.13.335 0a3.2 3.2 0 0 0 .163.546 4 4 0 0 0 7.636-2.106 4 4 0 0 0 .556-6.588 4 4 0 0 0-2.526-5.77A3 3 0 1 0 12 5"}],["path",{d:"M17.599 6.5a3 3 0 0 0 .399-1.375"}],["path",{d:"M6.003 5.125A3 3 0 0 0 6.401 6.5"}],["path",{d:"M3.477 10.896a4 4 0 0 1 .585-.396"}],["path",{d:"M19.938 10.5a4 4 0 0 1 .585.396"}],["path",{d:"M6 18a4 4 0 0 1-1.967-.516"}],["path",{d:"M19.967 17.484A4 4 0 0 1 18 18"}],["circle",{cx:"12",cy:"12",r:"3"}],["path",{d:"m15.7 10.4-.9.4"}],["path",{d:"m9.2 13.2-.9.4"}],["path",{d:"m13.6 15.7-.4-.9"}],["path",{d:"m10.8 9.2-.4-.9"}],["path",{d:"m15.7 13.5-.9-.4"}],["path",{d:"m9.2 10.9-.9-.4"}],["path",{d:"m10.5 15.7.4-.9"}],["path",{d:"m13.1 9.2.4-.9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const B2=["svg",t,[["path",{d:"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"}],["path",{d:"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"}],["path",{d:"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"}],["path",{d:"M17.599 6.5a3 3 0 0 0 .399-1.375"}],["path",{d:"M6.003 5.125A3 3 0 0 0 6.401 6.5"}],["path",{d:"M3.477 10.896a4 4 0 0 1 .585-.396"}],["path",{d:"M19.938 10.5a4 4 0 0 1 .585.396"}],["path",{d:"M6 18a4 4 0 0 1-1.967-.516"}],["path",{d:"M19.967 17.484A4 4 0 0 1 18 18"}]]];/**
+ */const Br=["svg",t,[["path",{d:"M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"}],["path",{d:"M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"}],["path",{d:"M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"}],["path",{d:"M17.599 6.5a3 3 0 0 0 .399-1.375"}],["path",{d:"M6.003 5.125A3 3 0 0 0 6.401 6.5"}],["path",{d:"M3.477 10.896a4 4 0 0 1 .585-.396"}],["path",{d:"M19.938 10.5a4 4 0 0 1 .585.396"}],["path",{d:"M6 18a4 4 0 0 1-1.967-.516"}],["path",{d:"M19.967 17.484A4 4 0 0 1 18 18"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const D2=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M12 9v6"}],["path",{d:"M16 15v6"}],["path",{d:"M16 3v6"}],["path",{d:"M3 15h18"}],["path",{d:"M3 9h18"}],["path",{d:"M8 15v6"}],["path",{d:"M8 3v6"}]]];/**
+ */const Dr=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["path",{d:"M12 9v6"}],["path",{d:"M16 15v6"}],["path",{d:"M16 3v6"}],["path",{d:"M3 15h18"}],["path",{d:"M3 9h18"}],["path",{d:"M8 15v6"}],["path",{d:"M8 3v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const I2=["svg",t,[["path",{d:"M12 12h.01"}],["path",{d:"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"}],["path",{d:"M22 13a18.15 18.15 0 0 1-20 0"}],["rect",{width:"20",height:"14",x:"2",y:"6",rx:"2"}]]];/**
+ */const Ir=["svg",t,[["path",{d:"M12 12h.01"}],["path",{d:"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"}],["path",{d:"M22 13a18.15 18.15 0 0 1-20 0"}],["rect",{width:"20",height:"14",x:"2",y:"6",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const R2=["svg",t,[["path",{d:"M12 11v4"}],["path",{d:"M14 13h-4"}],["path",{d:"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"}],["path",{d:"M18 6v14"}],["path",{d:"M6 6v14"}],["rect",{width:"20",height:"14",x:"2",y:"6",rx:"2"}]]];/**
+ */const Rr=["svg",t,[["path",{d:"M12 11v4"}],["path",{d:"M14 13h-4"}],["path",{d:"M16 6V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"}],["path",{d:"M18 6v14"}],["path",{d:"M6 6v14"}],["rect",{width:"20",height:"14",x:"2",y:"6",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F2=["svg",t,[["path",{d:"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"}],["rect",{width:"20",height:"14",x:"2",y:"6",rx:"2"}]]];/**
+ */const Or=["svg",t,[["path",{d:"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"}],["rect",{width:"20",height:"14",x:"2",y:"6",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O2=["svg",t,[["rect",{x:"8",y:"8",width:"8",height:"8",rx:"2"}],["path",{d:"M4 10a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2"}],["path",{d:"M14 20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2"}]]];/**
+ */const Fr=["svg",t,[["rect",{x:"8",y:"8",width:"8",height:"8",rx:"2"}],["path",{d:"M4 10a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2"}],["path",{d:"M14 20a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const N2=["svg",t,[["path",{d:"m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"}],["path",{d:"M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"}]]];/**
+ */const Nr=["svg",t,[["path",{d:"m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"}],["path",{d:"M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const U2=["svg",t,[["path",{d:"M15 7.13V6a3 3 0 0 0-5.14-2.1L8 2"}],["path",{d:"M14.12 3.88 16 2"}],["path",{d:"M22 13h-4v-2a4 4 0 0 0-4-4h-1.3"}],["path",{d:"M20.97 5c0 2.1-1.6 3.8-3.5 4"}],["path",{d:"m2 2 20 20"}],["path",{d:"M7.7 7.7A4 4 0 0 0 6 11v3a6 6 0 0 0 11.13 3.13"}],["path",{d:"M12 20v-8"}],["path",{d:"M6 13H2"}],["path",{d:"M3 21c0-2.1 1.7-3.9 3.8-4"}]]];/**
+ */const Ur=["svg",t,[["path",{d:"M15 7.13V6a3 3 0 0 0-5.14-2.1L8 2"}],["path",{d:"M14.12 3.88 16 2"}],["path",{d:"M22 13h-4v-2a4 4 0 0 0-4-4h-1.3"}],["path",{d:"M20.97 5c0 2.1-1.6 3.8-3.5 4"}],["path",{d:"m2 2 20 20"}],["path",{d:"M7.7 7.7A4 4 0 0 0 6 11v3a6 6 0 0 0 11.13 3.13"}],["path",{d:"M12 20v-8"}],["path",{d:"M6 13H2"}],["path",{d:"M3 21c0-2.1 1.7-3.9 3.8-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Z2=["svg",t,[["path",{d:"M12.765 21.522a.5.5 0 0 1-.765-.424v-8.196a.5.5 0 0 1 .765-.424l5.878 3.674a1 1 0 0 1 0 1.696z"}],["path",{d:"M14.12 3.88 16 2"}],["path",{d:"M18 11a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v3a6.1 6.1 0 0 0 2 4.5"}],["path",{d:"M20.97 5c0 2.1-1.6 3.8-3.5 4"}],["path",{d:"M3 21c0-2.1 1.7-3.9 3.8-4"}],["path",{d:"M6 13H2"}],["path",{d:"M6.53 9C4.6 8.8 3 7.1 3 5"}],["path",{d:"m8 2 1.88 1.88"}],["path",{d:"M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"}]]];/**
+ */const Zr=["svg",t,[["path",{d:"M12.765 21.522a.5.5 0 0 1-.765-.424v-8.196a.5.5 0 0 1 .765-.424l5.878 3.674a1 1 0 0 1 0 1.696z"}],["path",{d:"M14.12 3.88 16 2"}],["path",{d:"M18 11a4 4 0 0 0-4-4h-4a4 4 0 0 0-4 4v3a6.1 6.1 0 0 0 2 4.5"}],["path",{d:"M20.97 5c0 2.1-1.6 3.8-3.5 4"}],["path",{d:"M3 21c0-2.1 1.7-3.9 3.8-4"}],["path",{d:"M6 13H2"}],["path",{d:"M6.53 9C4.6 8.8 3 7.1 3 5"}],["path",{d:"m8 2 1.88 1.88"}],["path",{d:"M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const j2=["svg",t,[["path",{d:"m8 2 1.88 1.88"}],["path",{d:"M14.12 3.88 16 2"}],["path",{d:"M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"}],["path",{d:"M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"}],["path",{d:"M12 20v-9"}],["path",{d:"M6.53 9C4.6 8.8 3 7.1 3 5"}],["path",{d:"M6 13H2"}],["path",{d:"M3 21c0-2.1 1.7-3.9 3.8-4"}],["path",{d:"M20.97 5c0 2.1-1.6 3.8-3.5 4"}],["path",{d:"M22 13h-4"}],["path",{d:"M17.2 17c2.1.1 3.8 1.9 3.8 4"}]]];/**
+ */const jr=["svg",t,[["path",{d:"m8 2 1.88 1.88"}],["path",{d:"M14.12 3.88 16 2"}],["path",{d:"M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"}],["path",{d:"M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"}],["path",{d:"M12 20v-9"}],["path",{d:"M6.53 9C4.6 8.8 3 7.1 3 5"}],["path",{d:"M6 13H2"}],["path",{d:"M3 21c0-2.1 1.7-3.9 3.8-4"}],["path",{d:"M20.97 5c0 2.1-1.6 3.8-3.5 4"}],["path",{d:"M22 13h-4"}],["path",{d:"M17.2 17c2.1.1 3.8 1.9 3.8 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const G2=["svg",t,[["path",{d:"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"}],["path",{d:"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"}],["path",{d:"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"}],["path",{d:"M10 6h4"}],["path",{d:"M10 10h4"}],["path",{d:"M10 14h4"}],["path",{d:"M10 18h4"}]]];/**
+ */const Gr=["svg",t,[["path",{d:"M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"}],["path",{d:"M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"}],["path",{d:"M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"}],["path",{d:"M10 6h4"}],["path",{d:"M10 10h4"}],["path",{d:"M10 14h4"}],["path",{d:"M10 18h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const J2=["svg",t,[["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2",ry:"2"}],["path",{d:"M9 22v-4h6v4"}],["path",{d:"M8 6h.01"}],["path",{d:"M16 6h.01"}],["path",{d:"M12 6h.01"}],["path",{d:"M12 10h.01"}],["path",{d:"M12 14h.01"}],["path",{d:"M16 10h.01"}],["path",{d:"M16 14h.01"}],["path",{d:"M8 10h.01"}],["path",{d:"M8 14h.01"}]]];/**
+ */const Jr=["svg",t,[["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2",ry:"2"}],["path",{d:"M9 22v-4h6v4"}],["path",{d:"M8 6h.01"}],["path",{d:"M16 6h.01"}],["path",{d:"M12 6h.01"}],["path",{d:"M12 10h.01"}],["path",{d:"M12 14h.01"}],["path",{d:"M16 10h.01"}],["path",{d:"M16 14h.01"}],["path",{d:"M8 10h.01"}],["path",{d:"M8 14h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const W2=["svg",t,[["path",{d:"M4 6 2 7"}],["path",{d:"M10 6h4"}],["path",{d:"m22 7-2-1"}],["rect",{width:"16",height:"16",x:"4",y:"3",rx:"2"}],["path",{d:"M4 11h16"}],["path",{d:"M8 15h.01"}],["path",{d:"M16 15h.01"}],["path",{d:"M6 19v2"}],["path",{d:"M18 21v-2"}]]];/**
+ */const Wr=["svg",t,[["path",{d:"M4 6 2 7"}],["path",{d:"M10 6h4"}],["path",{d:"m22 7-2-1"}],["rect",{width:"16",height:"16",x:"4",y:"3",rx:"2"}],["path",{d:"M4 11h16"}],["path",{d:"M8 15h.01"}],["path",{d:"M16 15h.01"}],["path",{d:"M6 19v2"}],["path",{d:"M18 21v-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const K2=["svg",t,[["path",{d:"M8 6v6"}],["path",{d:"M15 6v6"}],["path",{d:"M2 12h19.6"}],["path",{d:"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"}],["circle",{cx:"7",cy:"18",r:"2"}],["path",{d:"M9 18h5"}],["circle",{cx:"16",cy:"18",r:"2"}]]];/**
+ */const Kr=["svg",t,[["path",{d:"M8 6v6"}],["path",{d:"M15 6v6"}],["path",{d:"M2 12h19.6"}],["path",{d:"M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"}],["circle",{cx:"7",cy:"18",r:"2"}],["path",{d:"M9 18h5"}],["circle",{cx:"16",cy:"18",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Y2=["svg",t,[["path",{d:"M10 3h.01"}],["path",{d:"M14 2h.01"}],["path",{d:"m2 9 20-5"}],["path",{d:"M12 12V6.5"}],["rect",{width:"16",height:"10",x:"4",y:"12",rx:"3"}],["path",{d:"M9 12v5"}],["path",{d:"M15 12v5"}],["path",{d:"M4 17h16"}]]];/**
+ */const Yr=["svg",t,[["path",{d:"M10 3h.01"}],["path",{d:"M14 2h.01"}],["path",{d:"m2 9 20-5"}],["path",{d:"M12 12V6.5"}],["rect",{width:"16",height:"10",x:"4",y:"12",rx:"3"}],["path",{d:"M9 12v5"}],["path",{d:"M15 12v5"}],["path",{d:"M4 17h16"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const X2=["svg",t,[["path",{d:"M17 21v-2a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1"}],["path",{d:"M19 15V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V9"}],["path",{d:"M21 21v-2h-4"}],["path",{d:"M3 5h4V3"}],["path",{d:"M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3"}]]];/**
+ */const Xr=["svg",t,[["path",{d:"M17 21v-2a1 1 0 0 1-1-1v-1a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v1a1 1 0 0 1-1 1"}],["path",{d:"M19 15V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V9"}],["path",{d:"M21 21v-2h-4"}],["path",{d:"M3 5h4V3"}],["path",{d:"M7 5a1 1 0 0 1 1 1v1a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1V3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Q2=["svg",t,[["circle",{cx:"9",cy:"7",r:"2"}],["path",{d:"M7.2 7.9 3 11v9c0 .6.4 1 1 1h16c.6 0 1-.4 1-1v-9c0-2-3-6-7-8l-3.6 2.6"}],["path",{d:"M16 13H3"}],["path",{d:"M16 17H3"}]]];/**
+ */const Qr=["svg",t,[["circle",{cx:"9",cy:"7",r:"2"}],["path",{d:"M7.2 7.9 3 11v9c0 .6.4 1 1 1h16c.6 0 1-.4 1-1v-9c0-2-3-6-7-8l-3.6 2.6"}],["path",{d:"M16 13H3"}],["path",{d:"M16 17H3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const tr=["svg",t,[["path",{d:"M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"}],["path",{d:"M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"}],["path",{d:"M2 21h20"}],["path",{d:"M7 8v3"}],["path",{d:"M12 8v3"}],["path",{d:"M17 8v3"}],["path",{d:"M7 4h.01"}],["path",{d:"M12 4h.01"}],["path",{d:"M17 4h.01"}]]];/**
+ */const t2=["svg",t,[["path",{d:"M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8"}],["path",{d:"M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1"}],["path",{d:"M2 21h20"}],["path",{d:"M7 8v3"}],["path",{d:"M12 8v3"}],["path",{d:"M17 8v3"}],["path",{d:"M7 4h.01"}],["path",{d:"M12 4h.01"}],["path",{d:"M17 4h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const er=["svg",t,[["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["line",{x1:"8",x2:"16",y1:"6",y2:"6"}],["line",{x1:"16",x2:"16",y1:"14",y2:"18"}],["path",{d:"M16 10h.01"}],["path",{d:"M12 10h.01"}],["path",{d:"M8 10h.01"}],["path",{d:"M12 14h.01"}],["path",{d:"M8 14h.01"}],["path",{d:"M12 18h.01"}],["path",{d:"M8 18h.01"}]]];/**
+ */const e2=["svg",t,[["rect",{width:"16",height:"20",x:"4",y:"2",rx:"2"}],["line",{x1:"8",x2:"16",y1:"6",y2:"6"}],["line",{x1:"16",x2:"16",y1:"14",y2:"18"}],["path",{d:"M16 10h.01"}],["path",{d:"M12 10h.01"}],["path",{d:"M8 10h.01"}],["path",{d:"M12 14h.01"}],["path",{d:"M8 14h.01"}],["path",{d:"M12 18h.01"}],["path",{d:"M8 18h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ar=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 14V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"m16 20 2 2 4-4"}]]];/**
+ */const a2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 14V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"m16 20 2 2 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const or=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"m9 16 2 2 4-4"}]]];/**
+ */const o2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"m9 16 2 2 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ir=["svg",t,[["path",{d:"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"}],["path",{d:"M16 2v4"}],["path",{d:"M8 2v4"}],["path",{d:"M3 10h5"}],["path",{d:"M17.5 17.5 16 16.3V14"}],["circle",{cx:"16",cy:"16",r:"6"}]]];/**
+ */const i2=["svg",t,[["path",{d:"M21 7.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3.5"}],["path",{d:"M16 2v4"}],["path",{d:"M8 2v4"}],["path",{d:"M3 10h5"}],["path",{d:"M17.5 17.5 16 16.3V14"}],["circle",{cx:"16",cy:"16",r:"6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const sr=["svg",t,[["path",{d:"m15.2 16.9-.9-.4"}],["path",{d:"m15.2 19.1-.9.4"}],["path",{d:"M16 2v4"}],["path",{d:"m16.9 15.2-.4-.9"}],["path",{d:"m16.9 20.8-.4.9"}],["path",{d:"m19.5 14.3-.4.9"}],["path",{d:"m19.5 21.7-.4-.9"}],["path",{d:"M21 10.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"}],["path",{d:"m21.7 16.5-.9.4"}],["path",{d:"m21.7 19.5-.9-.4"}],["path",{d:"M3 10h18"}],["path",{d:"M8 2v4"}],["circle",{cx:"18",cy:"18",r:"3"}]]];/**
+ */const s2=["svg",t,[["path",{d:"m15.2 16.9-.9-.4"}],["path",{d:"m15.2 19.1-.9.4"}],["path",{d:"M16 2v4"}],["path",{d:"m16.9 15.2-.4-.9"}],["path",{d:"m16.9 20.8-.4.9"}],["path",{d:"m19.5 14.3-.4.9"}],["path",{d:"m19.5 21.7-.4-.9"}],["path",{d:"M21 10.5V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h6"}],["path",{d:"m21.7 16.5-.9.4"}],["path",{d:"m21.7 19.5-.9-.4"}],["path",{d:"M3 10h18"}],["path",{d:"M8 2v4"}],["circle",{cx:"18",cy:"18",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const rr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"M8 14h.01"}],["path",{d:"M12 14h.01"}],["path",{d:"M16 14h.01"}],["path",{d:"M8 18h.01"}],["path",{d:"M12 18h.01"}],["path",{d:"M16 18h.01"}]]];/**
+ */const r2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"M8 14h.01"}],["path",{d:"M12 14h.01"}],["path",{d:"M16 14h.01"}],["path",{d:"M8 18h.01"}],["path",{d:"M12 18h.01"}],["path",{d:"M16 18h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const dr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 17V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11Z"}],["path",{d:"M3 10h18"}],["path",{d:"M15 22v-4a2 2 0 0 1 2-2h4"}]]];/**
+ */const d2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 17V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11Z"}],["path",{d:"M3 10h18"}],["path",{d:"M15 22v-4a2 2 0 0 1 2-2h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const nr=["svg",t,[["path",{d:"M3 10h18V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"}],["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21.29 14.7a2.43 2.43 0 0 0-2.65-.52c-.3.12-.57.3-.8.53l-.34.34-.35-.34a2.43 2.43 0 0 0-2.65-.53c-.3.12-.56.3-.79.53-.95.94-1 2.53.2 3.74L17.5 22l3.6-3.55c1.2-1.21 1.14-2.8.19-3.74Z"}]]];/**
+ */const n2=["svg",t,[["path",{d:"M3 10h18V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7"}],["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21.29 14.7a2.43 2.43 0 0 0-2.65-.52c-.3.12-.57.3-.8.53l-.34.34-.35-.34a2.43 2.43 0 0 0-2.65-.53c-.3.12-.56.3-.79.53-.95.94-1 2.53.2 3.74L17.5 22l3.6-3.55c1.2-1.21 1.14-2.8.19-3.74Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const lr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"M10 16h4"}]]];/**
+ */const l2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"M10 16h4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const cr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"M16 19h6"}]]];/**
+ */const c2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"M16 19h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const pr=["svg",t,[["path",{d:"M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18"}],["path",{d:"M21 15.5V6a2 2 0 0 0-2-2H9.5"}],["path",{d:"M16 2v4"}],["path",{d:"M3 10h7"}],["path",{d:"M21 10h-5.5"}],["path",{d:"m2 2 20 20"}]]];/**
+ */const p2=["svg",t,[["path",{d:"M4.2 4.2A2 2 0 0 0 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 1.82-1.18"}],["path",{d:"M21 15.5V6a2 2 0 0 0-2-2H9.5"}],["path",{d:"M16 2v4"}],["path",{d:"M3 10h7"}],["path",{d:"M21 10h-5.5"}],["path",{d:"m2 2 20 20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const hr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"M10 16h4"}],["path",{d:"M12 14v4"}]]];/**
+ */const h2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"M10 16h4"}],["path",{d:"M12 14v4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const vr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"M16 19h6"}],["path",{d:"M19 16v6"}]]];/**
+ */const v2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"M16 19h6"}],["path",{d:"M19 16v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const ur=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M16 2v4"}],["path",{d:"M3 10h18"}],["path",{d:"M8 2v4"}],["path",{d:"M17 14h-6"}],["path",{d:"M13 18H7"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 18h.01"}]]];/**
+ */const u2=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M16 2v4"}],["path",{d:"M3 10h18"}],["path",{d:"M8 2v4"}],["path",{d:"M17 14h-6"}],["path",{d:"M13 18H7"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 18h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const mr=["svg",t,[["path",{d:"M21 12V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.5"}],["path",{d:"M16 2v4"}],["path",{d:"M8 2v4"}],["path",{d:"M3 10h18"}],["circle",{cx:"18",cy:"18",r:"3"}],["path",{d:"m22 22-1.5-1.5"}]]];/**
+ */const m2=["svg",t,[["path",{d:"M21 12V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.5"}],["path",{d:"M16 2v4"}],["path",{d:"M8 2v4"}],["path",{d:"M3 10h18"}],["circle",{cx:"18",cy:"18",r:"3"}],["path",{d:"m22 22-1.5-1.5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const gr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"m17 22 5-5"}],["path",{d:"m17 17 5 5"}]]];/**
+ */const g2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["path",{d:"M21 13V6a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"}],["path",{d:"M3 10h18"}],["path",{d:"m17 22 5-5"}],["path",{d:"m17 17 5 5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const yr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"m14 14-4 4"}],["path",{d:"m10 14 4 4"}]]];/**
+ */const y2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}],["path",{d:"m14 14-4 4"}],["path",{d:"m10 14 4 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const fr=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}]]];/**
+ */const f2=["svg",t,[["path",{d:"M8 2v4"}],["path",{d:"M16 2v4"}],["rect",{width:"18",height:"18",x:"3",y:"4",rx:"2"}],["path",{d:"M3 10h18"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const br=["svg",t,[["line",{x1:"2",x2:"22",y1:"2",y2:"22"}],["path",{d:"M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16"}],["path",{d:"M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5"}],["path",{d:"M14.121 15.121A3 3 0 1 1 9.88 10.88"}]]];/**
+ */const b2=["svg",t,[["line",{x1:"2",x2:"22",y1:"2",y2:"22"}],["path",{d:"M7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16"}],["path",{d:"M9.5 4h5L17 7h3a2 2 0 0 1 2 2v7.5"}],["path",{d:"M14.121 15.121A3 3 0 1 1 9.88 10.88"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Mr=["svg",t,[["path",{d:"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"}],["circle",{cx:"12",cy:"13",r:"3"}]]];/**
+ */const M2=["svg",t,[["path",{d:"M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"}],["circle",{cx:"12",cy:"13",r:"3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const xr=["svg",t,[["path",{d:"M9 5v4"}],["rect",{width:"4",height:"6",x:"7",y:"9",rx:"1"}],["path",{d:"M9 15v2"}],["path",{d:"M17 3v2"}],["rect",{width:"4",height:"8",x:"15",y:"5",rx:"1"}],["path",{d:"M17 13v3"}],["path",{d:"M3 3v18h18"}]]];/**
+ */const x2=["svg",t,[["path",{d:"M9 5v4"}],["rect",{width:"4",height:"6",x:"7",y:"9",rx:"1"}],["path",{d:"M9 15v2"}],["path",{d:"M17 3v2"}],["rect",{width:"4",height:"8",x:"15",y:"5",rx:"1"}],["path",{d:"M17 13v3"}],["path",{d:"M3 3v18h18"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const wr=["svg",t,[["path",{d:"M5.7 21a2 2 0 0 1-3.5-2l8.6-14a6 6 0 0 1 10.4 6 2 2 0 1 1-3.464-2 2 2 0 1 0-3.464-2Z"}],["path",{d:"M17.75 7 15 2.1"}],["path",{d:"M10.9 4.8 13 9"}],["path",{d:"m7.9 9.7 2 4.4"}],["path",{d:"M4.9 14.7 7 18.9"}]]];/**
+ */const w2=["svg",t,[["path",{d:"M5.7 21a2 2 0 0 1-3.5-2l8.6-14a6 6 0 0 1 10.4 6 2 2 0 1 1-3.464-2 2 2 0 1 0-3.464-2Z"}],["path",{d:"M17.75 7 15 2.1"}],["path",{d:"M10.9 4.8 13 9"}],["path",{d:"m7.9 9.7 2 4.4"}],["path",{d:"M4.9 14.7 7 18.9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const kr=["svg",t,[["path",{d:"m8.5 8.5-1 1a4.95 4.95 0 0 0 7 7l1-1"}],["path",{d:"M11.843 6.187A4.947 4.947 0 0 1 16.5 7.5a4.947 4.947 0 0 1 1.313 4.657"}],["path",{d:"M14 16.5V14"}],["path",{d:"M14 6.5v1.843"}],["path",{d:"M10 10v7.5"}],["path",{d:"m16 7 1-5 1.367.683A3 3 0 0 0 19.708 3H21v1.292a3 3 0 0 0 .317 1.341L22 7l-5 1"}],["path",{d:"m8 17-1 5-1.367-.683A3 3 0 0 0 4.292 21H3v-1.292a3 3 0 0 0-.317-1.341L2 17l5-1"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const k2=["svg",t,[["path",{d:"m8.5 8.5-1 1a4.95 4.95 0 0 0 7 7l1-1"}],["path",{d:"M11.843 6.187A4.947 4.947 0 0 1 16.5 7.5a4.947 4.947 0 0 1 1.313 4.657"}],["path",{d:"M14 16.5V14"}],["path",{d:"M14 6.5v1.843"}],["path",{d:"M10 10v7.5"}],["path",{d:"m16 7 1-5 1.367.683A3 3 0 0 0 19.708 3H21v1.292a3 3 0 0 0 .317 1.341L22 7l-5 1"}],["path",{d:"m8 17-1 5-1.367-.683A3 3 0 0 0 4.292 21H3v-1.292a3 3 0 0 0-.317-1.341L2 17l5-1"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Sr=["svg",t,[["path",{d:"m9.5 7.5-2 2a4.95 4.95 0 1 0 7 7l2-2a4.95 4.95 0 1 0-7-7Z"}],["path",{d:"M14 6.5v10"}],["path",{d:"M10 7.5v10"}],["path",{d:"m16 7 1-5 1.37.68A3 3 0 0 0 19.7 3H21v1.3c0 .46.1.92.32 1.33L22 7l-5 1"}],["path",{d:"m8 17-1 5-1.37-.68A3 3 0 0 0 4.3 21H3v-1.3a3 3 0 0 0-.32-1.33L2 17l5-1"}]]];/**
+ */const S2=["svg",t,[["path",{d:"m9.5 7.5-2 2a4.95 4.95 0 1 0 7 7l2-2a4.95 4.95 0 1 0-7-7Z"}],["path",{d:"M14 6.5v10"}],["path",{d:"M10 7.5v10"}],["path",{d:"m16 7 1-5 1.37.68A3 3 0 0 0 19.7 3H21v1.3c0 .46.1.92.32 1.33L22 7l-5 1"}],["path",{d:"m8 17-1 5-1.37-.68A3 3 0 0 0 4.3 21H3v-1.3a3 3 0 0 0-.32-1.33L2 17l5-1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Cr=["svg",t,[["path",{d:"M12 22v-4"}],["path",{d:"M7 12c-1.5 0-4.5 1.5-5 3 3.5 1.5 6 1 6 1-1.5 1.5-2 3.5-2 5 2.5 0 4.5-1.5 6-3 1.5 1.5 3.5 3 6 3 0-1.5-.5-3.5-2-5 0 0 2.5.5 6-1-.5-1.5-3.5-3-5-3 1.5-1 4-4 4-6-2.5 0-5.5 1.5-7 3 0-2.5-.5-5-2-7-1.5 2-2 4.5-2 7-1.5-1.5-4.5-3-7-3 0 2 2.5 5 4 6"}]]];/**
+ */const C2=["svg",t,[["path",{d:"M12 22v-4"}],["path",{d:"M7 12c-1.5 0-4.5 1.5-5 3 3.5 1.5 6 1 6 1-1.5 1.5-2 3.5-2 5 2.5 0 4.5-1.5 6-3 1.5 1.5 3.5 3 6 3 0-1.5-.5-3.5-2-5 0 0 2.5.5 6-1-.5-1.5-3.5-3-5-3 1.5-1 4-4 4-6-2.5 0-5.5 1.5-7 3 0-2.5-.5-5-2-7-1.5 2-2 4.5-2 7-1.5-1.5-4.5-3-7-3 0 2 2.5 5 4 6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Hr=["svg",t,[["path",{d:"M10.5 5H19a2 2 0 0 1 2 2v8.5"}],["path",{d:"M17 11h-.5"}],["path",{d:"M19 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2"}],["path",{d:"m2 2 20 20"}],["path",{d:"M7 11h4"}],["path",{d:"M7 15h2.5"}]]];/**
+ */const H2=["svg",t,[["path",{d:"M10.5 5H19a2 2 0 0 1 2 2v8.5"}],["path",{d:"M17 11h-.5"}],["path",{d:"M19 19H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2"}],["path",{d:"m2 2 20 20"}],["path",{d:"M7 11h4"}],["path",{d:"M7 15h2.5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1363,137 +1363,137 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Lr=["svg",t,[["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
+ */const L2=["svg",t,[["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ar=["svg",t,[["path",{d:"M10 2h4"}],["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
+ */const A2=["svg",t,[["path",{d:"M10 2h4"}],["path",{d:"m21 8-2 2-1.5-3.7A2 2 0 0 0 15.646 5H8.4a2 2 0 0 0-1.903 1.257L5 10 3 8"}],["path",{d:"M7 14h.01"}],["path",{d:"M17 14h.01"}],["rect",{width:"18",height:"8",x:"3",y:"10",rx:"2"}],["path",{d:"M5 18v2"}],["path",{d:"M19 18v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const $r=["svg",t,[["path",{d:"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"}],["circle",{cx:"7",cy:"17",r:"2"}],["path",{d:"M9 17h6"}],["circle",{cx:"17",cy:"17",r:"2"}]]];/**
+ */const $2=["svg",t,[["path",{d:"M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"}],["circle",{cx:"7",cy:"17",r:"2"}],["path",{d:"M9 17h6"}],["circle",{cx:"17",cy:"17",r:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const _r=["svg",t,[["rect",{width:"4",height:"4",x:"2",y:"9"}],["rect",{width:"4",height:"10",x:"10",y:"9"}],["path",{d:"M18 19V9a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v8a2 2 0 0 0 2 2h2"}],["circle",{cx:"8",cy:"19",r:"2"}],["path",{d:"M10 19h12v-2"}]]];/**
+ */const _2=["svg",t,[["rect",{width:"4",height:"4",x:"2",y:"9"}],["rect",{width:"4",height:"10",x:"10",y:"9"}],["path",{d:"M18 19V9a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v8a2 2 0 0 0 2 2h2"}],["circle",{cx:"8",cy:"19",r:"2"}],["path",{d:"M10 19h12v-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Vr=["svg",t,[["path",{d:"M2.27 21.7s9.87-3.5 12.73-6.36a4.5 4.5 0 0 0-6.36-6.37C5.77 11.84 2.27 21.7 2.27 21.7zM8.64 14l-2.05-2.04M15.34 15l-2.46-2.46"}],["path",{d:"M22 9s-1.33-2-3.5-2C16.86 7 15 9 15 9s1.33 2 3.5 2S22 9 22 9z"}],["path",{d:"M15 2s-2 1.33-2 3.5S15 9 15 9s2-1.84 2-3.5C17 3.33 15 2 15 2z"}]]];/**
+ */const V2=["svg",t,[["path",{d:"M2.27 21.7s9.87-3.5 12.73-6.36a4.5 4.5 0 0 0-6.36-6.37C5.77 11.84 2.27 21.7 2.27 21.7zM8.64 14l-2.05-2.04M15.34 15l-2.46-2.46"}],["path",{d:"M22 9s-1.33-2-3.5-2C16.86 7 15 9 15 9s1.33 2 3.5 2S22 9 22 9z"}],["path",{d:"M15 2s-2 1.33-2 3.5S15 9 15 9s2-1.84 2-3.5C17 3.33 15 2 15 2z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Pr=["svg",t,[["circle",{cx:"7",cy:"12",r:"3"}],["path",{d:"M10 9v6"}],["circle",{cx:"17",cy:"12",r:"3"}],["path",{d:"M14 7v8"}]]];/**
+ */const P2=["svg",t,[["circle",{cx:"7",cy:"12",r:"3"}],["path",{d:"M10 9v6"}],["circle",{cx:"17",cy:"12",r:"3"}],["path",{d:"M14 7v8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Tr=["svg",t,[["path",{d:"m3 15 4-8 4 8"}],["path",{d:"M4 13h6"}],["circle",{cx:"18",cy:"12",r:"3"}],["path",{d:"M21 9v6"}]]];/**
+ */const T2=["svg",t,[["path",{d:"m3 15 4-8 4 8"}],["path",{d:"M4 13h6"}],["circle",{cx:"18",cy:"12",r:"3"}],["path",{d:"M21 9v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const qr=["svg",t,[["path",{d:"m3 15 4-8 4 8"}],["path",{d:"M4 13h6"}],["path",{d:"M15 11h4.5a2 2 0 0 1 0 4H15V7h4a2 2 0 0 1 0 4"}]]];/**
+ */const q2=["svg",t,[["path",{d:"m3 15 4-8 4 8"}],["path",{d:"M4 13h6"}],["path",{d:"M15 11h4.5a2 2 0 0 1 0 4H15V7h4a2 2 0 0 1 0 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const zr=["svg",t,[["rect",{width:"20",height:"16",x:"2",y:"4",rx:"2"}],["circle",{cx:"8",cy:"10",r:"2"}],["path",{d:"M8 12h8"}],["circle",{cx:"16",cy:"10",r:"2"}],["path",{d:"m6 20 .7-2.9A1.4 1.4 0 0 1 8.1 16h7.8a1.4 1.4 0 0 1 1.4 1l.7 3"}]]];/**
+ */const z2=["svg",t,[["rect",{width:"20",height:"16",x:"2",y:"4",rx:"2"}],["circle",{cx:"8",cy:"10",r:"2"}],["path",{d:"M8 12h8"}],["circle",{cx:"16",cy:"10",r:"2"}],["path",{d:"m6 20 .7-2.9A1.4 1.4 0 0 1 8.1 16h7.8a1.4 1.4 0 0 1 1.4 1l.7 3"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Er=["svg",t,[["path",{d:"M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"}],["path",{d:"M2 12a9 9 0 0 1 8 8"}],["path",{d:"M2 16a5 5 0 0 1 4 4"}],["line",{x1:"2",x2:"2.01",y1:"20",y2:"20"}]]];/**
+ */const E2=["svg",t,[["path",{d:"M2 8V6a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6"}],["path",{d:"M2 12a9 9 0 0 1 8 8"}],["path",{d:"M2 16a5 5 0 0 1 4 4"}],["line",{x1:"2",x2:"2.01",y1:"20",y2:"20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Br=["svg",t,[["path",{d:"M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"}],["path",{d:"M18 11V4H6v7"}],["path",{d:"M15 22v-4a3 3 0 0 0-3-3a3 3 0 0 0-3 3v4"}],["path",{d:"M22 11V9"}],["path",{d:"M2 11V9"}],["path",{d:"M6 4V2"}],["path",{d:"M18 4V2"}],["path",{d:"M10 4V2"}],["path",{d:"M14 4V2"}]]];/**
+ */const B2=["svg",t,[["path",{d:"M22 20v-9H2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2Z"}],["path",{d:"M18 11V4H6v7"}],["path",{d:"M15 22v-4a3 3 0 0 0-3-3a3 3 0 0 0-3 3v4"}],["path",{d:"M22 11V9"}],["path",{d:"M2 11V9"}],["path",{d:"M6 4V2"}],["path",{d:"M18 4V2"}],["path",{d:"M10 4V2"}],["path",{d:"M14 4V2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Dr=["svg",t,[["path",{d:"M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"}],["path",{d:"M8 14v.5"}],["path",{d:"M16 14v.5"}],["path",{d:"M11.25 16.25h1.5L12 17l-.75-.75Z"}]]];/**
+ */const D2=["svg",t,[["path",{d:"M12 5c.67 0 1.35.09 2 .26 1.78-2 5.03-2.84 6.42-2.26 1.4.58-.42 7-.42 7 .57 1.07 1 2.24 1 3.44C21 17.9 16.97 21 12 21s-9-3-9-7.56c0-1.25.5-2.4 1-3.44 0 0-1.89-6.42-.5-7 1.39-.58 4.72.23 6.5 2.23A9.04 9.04 0 0 1 12 5Z"}],["path",{d:"M8 14v.5"}],["path",{d:"M16 14v.5"}],["path",{d:"M11.25 16.25h1.5L12 17l-.75-.75Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ir=["svg",t,[["path",{d:"M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"}],["path",{d:"M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"}],["path",{d:"M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"}],["path",{d:"M2 21v-4"}],["path",{d:"M7 9h.01"}]]];/**
+ */const I2=["svg",t,[["path",{d:"M16.75 12h3.632a1 1 0 0 1 .894 1.447l-2.034 4.069a1 1 0 0 1-1.708.134l-2.124-2.97"}],["path",{d:"M17.106 9.053a1 1 0 0 1 .447 1.341l-3.106 6.211a1 1 0 0 1-1.342.447L3.61 12.3a2.92 2.92 0 0 1-1.3-3.91L3.69 5.6a2.92 2.92 0 0 1 3.92-1.3z"}],["path",{d:"M2 19h3.76a2 2 0 0 0 1.8-1.1L9 15"}],["path",{d:"M2 21v-4"}],["path",{d:"M7 9h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Rr=["svg",t,[["path",{d:"M18 6 7 17l-5-5"}],["path",{d:"m22 10-7.5 7.5L13 16"}]]];/**
+ */const R2=["svg",t,[["path",{d:"M18 6 7 17l-5-5"}],["path",{d:"m22 10-7.5 7.5L13 16"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fr=["svg",t,[["path",{d:"M20 6 9 17l-5-5"}]]];/**
+ */const O2=["svg",t,[["path",{d:"M20 6 9 17l-5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Or=["svg",t,[["path",{d:"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"}],["path",{d:"M6 17h12"}]]];/**
+ */const F2=["svg",t,[["path",{d:"M17 21a1 1 0 0 0 1-1v-5.35c0-.457.316-.844.727-1.041a4 4 0 0 0-2.134-7.589 5 5 0 0 0-9.186 0 4 4 0 0 0-2.134 7.588c.411.198.727.585.727 1.041V20a1 1 0 0 0 1 1Z"}],["path",{d:"M6 17h12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Nr=["svg",t,[["path",{d:"M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"}],["path",{d:"M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"}]]];/**
+ */const N2=["svg",t,[["path",{d:"M2 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M12 17a5 5 0 0 0 10 0c0-2.76-2.5-5-5-3-2.5-2-5 .24-5 3Z"}],["path",{d:"M7 14c3.22-2.91 4.29-8.75 5-12 1.66 2.38 4.94 9 5 12"}],["path",{d:"M22 9c-4.29 0-7.14-2.33-10-7 5.71 0 10 4.67 10 7Z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ur=["svg",t,[["path",{d:"m6 9 6 6 6-6"}]]];/**
+ */const U2=["svg",t,[["path",{d:"m6 9 6 6 6-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Zr=["svg",t,[["path",{d:"m17 18-6-6 6-6"}],["path",{d:"M7 6v12"}]]];/**
+ */const Z2=["svg",t,[["path",{d:"m17 18-6-6 6-6"}],["path",{d:"M7 6v12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const jr=["svg",t,[["path",{d:"m7 18 6-6-6-6"}],["path",{d:"M17 6v12"}]]];/**
+ */const j2=["svg",t,[["path",{d:"m7 18 6-6-6-6"}],["path",{d:"M17 6v12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Gr=["svg",t,[["path",{d:"m15 18-6-6 6-6"}]]];/**
+ */const G2=["svg",t,[["path",{d:"m15 18-6-6 6-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Jr=["svg",t,[["path",{d:"m9 18 6-6-6-6"}]]];/**
+ */const J2=["svg",t,[["path",{d:"m9 18 6-6-6-6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Wr=["svg",t,[["path",{d:"m18 15-6-6-6 6"}]]];/**
+ */const W2=["svg",t,[["path",{d:"m18 15-6-6-6 6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Kr=["svg",t,[["path",{d:"m7 20 5-5 5 5"}],["path",{d:"m7 4 5 5 5-5"}]]];/**
+ */const K2=["svg",t,[["path",{d:"m7 20 5-5 5 5"}],["path",{d:"m7 4 5 5 5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Yr=["svg",t,[["path",{d:"m7 6 5 5 5-5"}],["path",{d:"m7 13 5 5 5-5"}]]];/**
+ */const Y2=["svg",t,[["path",{d:"m7 6 5 5 5-5"}],["path",{d:"m7 13 5 5 5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Xr=["svg",t,[["path",{d:"m9 7-5 5 5 5"}],["path",{d:"m15 7 5 5-5 5"}]]];/**
+ */const X2=["svg",t,[["path",{d:"m9 7-5 5 5 5"}],["path",{d:"m15 7 5 5-5 5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Qr=["svg",t,[["path",{d:"m11 17-5-5 5-5"}],["path",{d:"m18 17-5-5 5-5"}]]];/**
+ */const Q2=["svg",t,[["path",{d:"m11 17-5-5 5-5"}],["path",{d:"m18 17-5-5 5-5"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1543,12 +1543,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ft=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["path",{d:"M12 8v8"}],["path",{d:"m8 12 4 4 4-4"}]]];/**
+ */const Ot=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["path",{d:"M12 8v8"}],["path",{d:"m8 12 4 4 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ot=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["path",{d:"M16 12H8"}],["path",{d:"m12 8-4 4 4 4"}]]];/**
+ */const Ft=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["path",{d:"M16 12H8"}],["path",{d:"m12 8-4 4 4 4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -1868,12 +1868,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fd=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["polyline",{points:"12 6 12 12 7.5 12"}]]];/**
+ */const Od=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["polyline",{points:"12 6 12 12 7.5 12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Od=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["polyline",{points:"12 6 12 12 16 14"}]]];/**
+ */const Fd=["svg",t,[["circle",{cx:"12",cy:"12",r:"10"}],["polyline",{points:"12 6 12 12 16 14"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2163,12 +2163,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fn=["svg",t,[["polyline",{points:"9 14 4 9 9 4"}],["path",{d:"M20 20v-7a4 4 0 0 0-4-4H4"}]]];/**
+ */const On=["svg",t,[["polyline",{points:"9 14 4 9 9 4"}],["path",{d:"M20 20v-7a4 4 0 0 0-4-4H4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const On=["svg",t,[["polyline",{points:"15 14 20 9 15 4"}],["path",{d:"M4 20v-7a4 4 0 0 1 4-4h12"}]]];/**
+ */const Fn=["svg",t,[["polyline",{points:"15 14 20 9 15 4"}],["path",{d:"M4 20v-7a4 4 0 0 1 4-4h12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2438,12 +2438,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fl=["svg",t,[["path",{d:"M14.4 14.4 9.6 9.6"}],["path",{d:"M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"}],["path",{d:"m21.5 21.5-1.4-1.4"}],["path",{d:"M3.9 3.9 2.5 2.5"}],["path",{d:"M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"}]]];/**
+ */const Ol=["svg",t,[["path",{d:"M14.4 14.4 9.6 9.6"}],["path",{d:"M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"}],["path",{d:"m21.5 21.5-1.4-1.4"}],["path",{d:"M3.9 3.9 2.5 2.5"}],["path",{d:"M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ol=["svg",t,[["path",{d:"M6 18.5a3.5 3.5 0 1 0 7 0c0-1.57.92-2.52 2.04-3.46"}],["path",{d:"M6 8.5c0-.75.13-1.47.36-2.14"}],["path",{d:"M8.8 3.15A6.5 6.5 0 0 1 19 8.5c0 1.63-.44 2.81-1.09 3.76"}],["path",{d:"M12.5 6A2.5 2.5 0 0 1 15 8.5M10 13a2 2 0 0 0 1.82-1.18"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
+ */const Fl=["svg",t,[["path",{d:"M6 18.5a3.5 3.5 0 1 0 7 0c0-1.57.92-2.52 2.04-3.46"}],["path",{d:"M6 8.5c0-.75.13-1.47.36-2.14"}],["path",{d:"M8.8 3.15A6.5 6.5 0 0 1 19 8.5c0 1.63-.44 2.81-1.09 3.76"}],["path",{d:"M12.5 6A2.5 2.5 0 0 1 15 8.5M10 13a2 2 0 0 0 1.82-1.18"}],["line",{x1:"2",x2:"22",y1:"2",y2:"22"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -2743,12 +2743,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F0=["svg",t,[["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M16 22h2a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3.5"}],["path",{d:"M4.017 11.512a6 6 0 1 0 8.466 8.475"}],["path",{d:"M8 16v-6a6 6 0 0 1 6 6z"}]]];/**
+ */const O0=["svg",t,[["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M16 22h2a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v3.5"}],["path",{d:"M4.017 11.512a6 6 0 1 0 8.466 8.475"}],["path",{d:"M8 16v-6a6 6 0 0 1 6 6z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M3 15h6"}],["path",{d:"M6 12v6"}]]];/**
+ */const F0=["svg",t,[["path",{d:"M4 22h14a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v4"}],["path",{d:"M14 2v4a2 2 0 0 0 2 2h4"}],["path",{d:"M3 15h6"}],["path",{d:"M6 12v6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3013,12 +3013,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fc=["svg",t,[["path",{d:"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}],["path",{d:"m9 13 2 2 4-4"}]]];/**
+ */const Oc=["svg",t,[["path",{d:"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"}],["path",{d:"m9 13 2 2 4-4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oc=["svg",t,[["circle",{cx:"16",cy:"16",r:"6"}],["path",{d:"M7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2"}],["path",{d:"M16 14v2l1 1"}]]];/**
+ */const Fc=["svg",t,[["circle",{cx:"16",cy:"16",r:"6"}],["path",{d:"M7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2"}],["path",{d:"M16 14v2l1 1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3298,12 +3298,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fp=["svg",t,[["circle",{cx:"5",cy:"6",r:"3"}],["path",{d:"M5 9v6"}],["circle",{cx:"5",cy:"18",r:"3"}],["path",{d:"M12 3v18"}],["circle",{cx:"19",cy:"6",r:"3"}],["path",{d:"M16 15.7A9 9 0 0 0 19 9"}]]];/**
+ */const Op=["svg",t,[["circle",{cx:"5",cy:"6",r:"3"}],["path",{d:"M5 9v6"}],["circle",{cx:"5",cy:"18",r:"3"}],["path",{d:"M12 3v18"}],["circle",{cx:"19",cy:"6",r:"3"}],["path",{d:"M16 15.7A9 9 0 0 0 19 9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Op=["svg",t,[["circle",{cx:"18",cy:"18",r:"3"}],["circle",{cx:"6",cy:"6",r:"3"}],["path",{d:"M6 21V9a9 9 0 0 0 9 9"}]]];/**
+ */const Fp=["svg",t,[["circle",{cx:"18",cy:"18",r:"3"}],["circle",{cx:"6",cy:"6",r:"3"}],["path",{d:"M6 21V9a9 9 0 0 0 9 9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3583,12 +3583,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fh=["svg",t,[["path",{d:"M11 8c2-3-2-3 0-6"}],["path",{d:"M15.5 8c2-3-2-3 0-6"}],["path",{d:"M6 10h.01"}],["path",{d:"M6 14h.01"}],["path",{d:"M10 16v-4"}],["path",{d:"M14 16v-4"}],["path",{d:"M18 16v-4"}],["path",{d:"M20 6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"}],["path",{d:"M5 20v2"}],["path",{d:"M19 20v2"}]]];/**
+ */const Oh=["svg",t,[["path",{d:"M11 8c2-3-2-3 0-6"}],["path",{d:"M15.5 8c2-3-2-3 0-6"}],["path",{d:"M6 10h.01"}],["path",{d:"M6 14h.01"}],["path",{d:"M10 16v-4"}],["path",{d:"M14 16v-4"}],["path",{d:"M18 16v-4"}],["path",{d:"M20 6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h3"}],["path",{d:"M5 20v2"}],["path",{d:"M19 20v2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oh=["svg",t,[["path",{d:"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"}]]];/**
+ */const Fh=["svg",t,[["path",{d:"M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3698,7 +3698,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fe=["svg",t,[["polyline",{points:"3 8 7 12 3 16"}],["line",{x1:"21",x2:"11",y1:"12",y2:"12"}],["line",{x1:"21",x2:"11",y1:"6",y2:"6"}],["line",{x1:"21",x2:"11",y1:"18",y2:"18"}]]];/**
+ */const Oe=["svg",t,[["polyline",{points:"3 8 7 12 3 16"}],["line",{x1:"21",x2:"11",y1:"12",y2:"12"}],["line",{x1:"21",x2:"11",y1:"6",y2:"6"}],["line",{x1:"21",x2:"11",y1:"18",y2:"18"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3833,7 +3833,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oe=["svg",t,[["rect",{width:"18",height:"12",x:"3",y:"4",rx:"2",ry:"2"}],["line",{x1:"2",x2:"22",y1:"20",y2:"20"}]]];/**
+ */const Fe=["svg",t,[["rect",{width:"18",height:"12",x:"3",y:"4",rx:"2",ry:"2"}],["line",{x1:"2",x2:"22",y1:"20",y2:"20"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -3878,12 +3878,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fv=["svg",t,[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1"}]]];/**
+ */const Ov=["svg",t,[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"14",y:"14",rx:"1"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ov=["svg",t,[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1"}],["path",{d:"M14 4h7"}],["path",{d:"M14 9h7"}],["path",{d:"M14 15h7"}],["path",{d:"M14 20h7"}]]];/**
+ */const Fv=["svg",t,[["rect",{width:"7",height:"7",x:"3",y:"3",rx:"1"}],["rect",{width:"7",height:"7",x:"3",y:"14",rx:"1"}],["path",{d:"M14 4h7"}],["path",{d:"M14 9h7"}],["path",{d:"M14 15h7"}],["path",{d:"M14 20h7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4163,12 +4163,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fu=["svg",t,[["rect",{width:"20",height:"16",x:"2",y:"4",rx:"2"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}]]];/**
+ */const Ou=["svg",t,[["rect",{width:"20",height:"16",x:"2",y:"4",rx:"2"}],["path",{d:"m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ou=["svg",t,[["path",{d:"M22 17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.5C2 7 4 5 6.5 5H18c2.2 0 4 1.8 4 4v8Z"}],["polyline",{points:"15,9 18,9 18,11"}],["path",{d:"M6.5 5C9 5 11 7 11 9.5V17a2 2 0 0 1-2 2"}],["line",{x1:"6",x2:"7",y1:"10",y2:"10"}]]];/**
+ */const Fu=["svg",t,[["path",{d:"M22 17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9.5C2 7 4 5 6.5 5H18c2.2 0 4 1.8 4 4v8Z"}],["polyline",{points:"15,9 18,9 18,11"}],["path",{d:"M6.5 5C9 5 11 7 11 9.5V17a2 2 0 0 1-2 2"}],["line",{x1:"6",x2:"7",y1:"10",y2:"10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4438,12 +4438,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fm=["svg",t,[["path",{d:"m9 10 2 2 4-4"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Om=["svg",t,[["path",{d:"m9 10 2 2 4-4"}],["rect",{width:"20",height:"14",x:"2",y:"3",rx:"2"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Om=["svg",t,[["circle",{cx:"19",cy:"6",r:"3"}],["path",{d:"M22 12v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
+ */const Fm=["svg",t,[["circle",{cx:"19",cy:"6",r:"3"}],["path",{d:"M22 12v3a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"}],["path",{d:"M12 17v4"}],["path",{d:"M8 21h8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -4728,12 +4728,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F4=["svg",t,[["polygon",{points:"7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"}]]];/**
+ */const O4=["svg",t,[["polygon",{points:"7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O4=["svg",t,[["path",{d:"M3 3h6l6 18h6"}],["path",{d:"M14 3h7"}]]];/**
+ */const F4=["svg",t,[["path",{d:"M3 3h6l6 18h6"}],["path",{d:"M14 3h7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5053,12 +5053,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fg=["svg",t,[["path",{d:"M8 4.5v5H3m-1-6 6 6m13 0v-3c0-1.16-.84-2-2-2h-7m-9 9v2c0 1.05.95 2 2 2h3"}],["rect",{width:"10",height:"7",x:"12",y:"13.5",ry:"2"}]]];/**
+ */const Og=["svg",t,[["path",{d:"M8 4.5v5H3m-1-6 6 6m13 0v-3c0-1.16-.84-2-2-2h-7m-9 9v2c0 1.05.95 2 2 2h3"}],["rect",{width:"10",height:"7",x:"12",y:"13.5",ry:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Og=["svg",t,[["path",{d:"M21.21 15.89A10 10 0 1 1 8 2.83"}],["path",{d:"M22 12A10 10 0 0 0 12 2v10z"}]]];/**
+ */const Fg=["svg",t,[["path",{d:"M21.21 15.89A10 10 0 1 1 8 2.83"}],["path",{d:"M22 12A10 10 0 0 0 12 2v10z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5323,12 +5323,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"m12 10 3-3"}],["path",{d:"m9 7 3 3v7.5"}],["path",{d:"M9 11h6"}],["path",{d:"M9 15h6"}]]];/**
+ */const O5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"m12 10 3-3"}],["path",{d:"m9 7 3 3v7.5"}],["path",{d:"M9 11h6"}],["path",{d:"M9 15h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"M8 13h5"}],["path",{d:"M10 17V9.5a2.5 2.5 0 0 1 5 0"}],["path",{d:"M8 17h7"}]]];/**
+ */const F5=["svg",t,[["path",{d:"M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"}],["path",{d:"M8 13h5"}],["path",{d:"M10 17V9.5a2.5 2.5 0 0 1 5 0"}],["path",{d:"M8 17h7"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5618,12 +5618,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{d:"M7 12h10"}]]];/**
+ */const Oy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["path",{d:"M7 12h10"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["circle",{cx:"12",cy:"12",r:"3"}],["path",{d:"m16 16-1.9-1.9"}]]];/**
+ */const Fy=["svg",t,[["path",{d:"M3 7V5a2 2 0 0 1 2-2h2"}],["path",{d:"M17 3h2a2 2 0 0 1 2 2v2"}],["path",{d:"M21 17v2a2 2 0 0 1-2 2h-2"}],["path",{d:"M7 21H5a2 2 0 0 1-2-2v-2"}],["circle",{cx:"12",cy:"12",r:"3"}],["path",{d:"m16 16-1.9-1.9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -5898,12 +5898,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F3=["svg",t,[["path",{d:"M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"}]]];/**
+ */const O3=["svg",t,[["path",{d:"M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O3=["svg",t,[["path",{d:"M2 20h.01"}],["path",{d:"M7 20v-4"}],["path",{d:"M12 20v-8"}],["path",{d:"M17 20V8"}]]];/**
+ */const F3=["svg",t,[["path",{d:"M2 20h.01"}],["path",{d:"M7 20v-4"}],["path",{d:"M12 20v-8"}],["path",{d:"M17 20V8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6218,12 +6218,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Fa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2",ry:"2"}],["line",{x1:"8",x2:"16",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"16",y2:"16"}],["line",{x1:"12",x2:"12",y1:"8",y2:"8"}]]];/**
+ */const Oa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2",ry:"2"}],["line",{x1:"8",x2:"16",y1:"12",y2:"12"}],["line",{x1:"12",x2:"12",y1:"16",y2:"16"}],["line",{x1:"12",x2:"12",y1:"8",y2:"8"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Oa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["circle",{cx:"12",cy:"12",r:"1"}]]];/**
+ */const Fa=["svg",t,[["rect",{width:"18",height:"18",x:"3",y:"3",rx:"2"}],["circle",{cx:"12",cy:"12",r:"1"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6443,12 +6443,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F6=["svg",t,[["rect",{width:"6",height:"20",x:"4",y:"2",rx:"2"}],["rect",{width:"6",height:"20",x:"14",y:"2",rx:"2"}]]];/**
+ */const O6=["svg",t,[["rect",{width:"6",height:"20",x:"4",y:"2",rx:"2"}],["rect",{width:"6",height:"20",x:"14",y:"2",rx:"2"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O6=["svg",t,[["path",{d:"M16 4H9a3 3 0 0 0-2.83 4"}],["path",{d:"M14 12a4 4 0 0 1 0 8H6"}],["line",{x1:"4",x2:"20",y1:"12",y2:"12"}]]];/**
+ */const F6=["svg",t,[["path",{d:"M16 4H9a3 3 0 0 0-2.83 4"}],["path",{d:"M14 12a4 4 0 0 1 0 8H6"}],["line",{x1:"4",x2:"20",y1:"12",y2:"12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -6723,12 +6723,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F8=["svg",t,[["path",{d:"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 12h6"}]]];/**
+ */const O8=["svg",t,[["path",{d:"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 12h6"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O8=["svg",t,[["path",{d:"M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 9h.01"}],["path",{d:"m15 9-6 6"}],["path",{d:"M15 15h.01"}]]];/**
+ */const F8=["svg",t,[["path",{d:"M2 9a3 3 0 1 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 1 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"}],["path",{d:"M9 9h.01"}],["path",{d:"m15 9-6 6"}],["path",{d:"M15 15h.01"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7018,12 +7018,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const F7=["svg",t,[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["circle",{cx:"9",cy:"7",r:"4"}],["polyline",{points:"16 11 18 13 22 9"}]]];/**
+ */const O7=["svg",t,[["path",{d:"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"}],["circle",{cx:"9",cy:"7",r:"4"}],["polyline",{points:"16 11 18 13 22 9"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const O7=["svg",t,[["circle",{cx:"18",cy:"15",r:"3"}],["circle",{cx:"9",cy:"7",r:"4"}],["path",{d:"M10 15H6a4 4 0 0 0-4 4v2"}],["path",{d:"m21.7 16.4-.9-.3"}],["path",{d:"m15.2 13.9-.9-.3"}],["path",{d:"m16.6 18.7.3-.9"}],["path",{d:"m19.1 12.2.3-.9"}],["path",{d:"m19.6 18.7-.4-1"}],["path",{d:"m16.8 12.3-.4-1"}],["path",{d:"m14.3 16.6 1-.4"}],["path",{d:"m20.7 13.8 1-.4"}]]];/**
+ */const F7=["svg",t,[["circle",{cx:"18",cy:"15",r:"3"}],["circle",{cx:"9",cy:"7",r:"4"}],["path",{d:"M10 15H6a4 4 0 0 0-4 4v2"}],["path",{d:"m21.7 16.4-.9-.3"}],["path",{d:"m15.2 13.9-.9-.3"}],["path",{d:"m16.6 18.7.3-.9"}],["path",{d:"m19.1 12.2.3-.9"}],["path",{d:"m19.6 18.7-.4-1"}],["path",{d:"m16.8 12.3-.4-1"}],["path",{d:"m14.3 16.6 1-.4"}],["path",{d:"m20.7 13.8 1-.4"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7328,12 +7328,12 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Ff=["svg",t,[["path",{d:"M18 6 6 18"}],["path",{d:"m6 6 12 12"}]]];/**
+ */const Of=["svg",t,[["path",{d:"M18 6 6 18"}],["path",{d:"m6 6 12 12"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const Of=["svg",t,[["path",{d:"M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"}],["path",{d:"m10 15 5-3-5-3z"}]]];/**
+ */const Ff=["svg",t,[["path",{d:"M2.5 17a24.12 24.12 0 0 1 0-10 2 2 0 0 1 1.4-1.4 49.56 49.56 0 0 1 16.2 0A2 2 0 0 1 21.5 7a24.12 24.12 0 0 1 0 10 2 2 0 0 1-1.4 1.4 49.55 49.55 0 0 1-16.2 0A2 2 0 0 1 2.5 17"}],["path",{d:"m10 15 5-3-5-3z"}]]];/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -7358,7 +7358,7 @@
  *
  * This source code is licensed under the ISC license.
  * See the LICENSE file in the root directory of this source tree.
- */const V1=Object.freeze(Object.defineProperty({__proto__:null,AArrowDown:N1,AArrowUp:U1,ALargeSmall:Z1,Accessibility:j1,Activity:G1,ActivitySquare:ya,AirVent:J1,Airplay:W1,AlarmCheck:St,AlarmClock:Y1,AlarmClockCheck:St,AlarmClockMinus:Ct,AlarmClockOff:K1,AlarmClockPlus:Ht,AlarmMinus:Ct,AlarmPlus:Ht,AlarmSmoke:X1,Album:Q1,AlertCircle:Rt,AlertOctagon:Je,AlertTriangle:b1,AlignCenter:ao,AlignCenterHorizontal:to,AlignCenterVertical:eo,AlignEndHorizontal:oo,AlignEndVertical:io,AlignHorizontalDistributeCenter:so,AlignHorizontalDistributeEnd:ro,AlignHorizontalDistributeStart:no,AlignHorizontalJustifyCenter:lo,AlignHorizontalJustifyEnd:co,AlignHorizontalJustifyStart:po,AlignHorizontalSpaceAround:ho,AlignHorizontalSpaceBetween:vo,AlignJustify:uo,AlignLeft:mo,AlignRight:go,AlignStartHorizontal:yo,AlignStartVertical:fo,AlignVerticalDistributeCenter:bo,AlignVerticalDistributeEnd:Mo,AlignVerticalDistributeStart:xo,AlignVerticalJustifyCenter:wo,AlignVerticalJustifyEnd:ko,AlignVerticalJustifyStart:So,AlignVerticalSpaceAround:Co,AlignVerticalSpaceBetween:Ho,Ambulance:Lo,Ampersand:Ao,Ampersands:$o,Anchor:_o,Angry:Vo,Annoyed:Po,Antenna:To,Anvil:qo,Aperture:zo,AppWindow:Bo,AppWindowMac:Eo,Apple:Do,Archive:Fo,ArchiveRestore:Io,ArchiveX:Ro,AreaChart:Oo,Armchair:No,ArrowBigDown:Zo,ArrowBigDownDash:Uo,ArrowBigLeft:Go,ArrowBigLeftDash:jo,ArrowBigRight:Wo,ArrowBigRightDash:Jo,ArrowBigUp:Yo,ArrowBigUpDash:Ko,ArrowDown:di,ArrowDown01:Xo,ArrowDown10:Qo,ArrowDownAZ:Lt,ArrowDownAz:Lt,ArrowDownCircle:Ft,ArrowDownFromLine:ti,ArrowDownLeft:ei,ArrowDownLeftFromCircle:Nt,ArrowDownLeftFromSquare:wa,ArrowDownLeftSquare:fa,ArrowDownNarrowWide:ai,ArrowDownRight:oi,ArrowDownRightFromCircle:Ut,ArrowDownRightFromSquare:ka,ArrowDownRightSquare:ba,ArrowDownSquare:Ma,ArrowDownToDot:ii,ArrowDownToLine:si,ArrowDownUp:ri,ArrowDownWideNarrow:At,ArrowDownZA:$t,ArrowDownZa:$t,ArrowLeft:pi,ArrowLeftCircle:Ot,ArrowLeftFromLine:ni,ArrowLeftRight:li,ArrowLeftSquare:xa,ArrowLeftToLine:ci,ArrowRight:mi,ArrowRightCircle:Gt,ArrowRightFromLine:hi,ArrowRightLeft:vi,ArrowRightSquare:Ha,ArrowRightToLine:ui,ArrowUp:Ci,ArrowUp01:gi,ArrowUp10:yi,ArrowUpAZ:_t,ArrowUpAz:_t,ArrowUpCircle:Jt,ArrowUpDown:fi,ArrowUpFromDot:bi,ArrowUpFromLine:Mi,ArrowUpLeft:xi,ArrowUpLeftFromCircle:Zt,ArrowUpLeftFromSquare:Sa,ArrowUpLeftSquare:La,ArrowUpNarrowWide:Vt,ArrowUpRight:wi,ArrowUpRightFromCircle:jt,ArrowUpRightFromSquare:Ca,ArrowUpRightSquare:Aa,ArrowUpSquare:$a,ArrowUpToLine:ki,ArrowUpWideNarrow:Si,ArrowUpZA:Pt,ArrowUpZa:Pt,ArrowsUpFromLine:Hi,Asterisk:Li,AsteriskSquare:_a,AtSign:Ai,Atom:$i,AudioLines:_i,AudioWaveform:Vi,Award:Pi,Axe:Ti,Axis3D:Tt,Axis3d:Tt,Baby:qi,Backpack:zi,Badge:Yi,BadgeAlert:Ei,BadgeCent:Bi,BadgeCheck:qt,BadgeDollarSign:Di,BadgeEuro:Ii,BadgeHelp:Ri,BadgeIndianRupee:Fi,BadgeInfo:Oi,BadgeJapaneseYen:Ni,BadgeMinus:Ui,BadgePercent:Zi,BadgePlus:ji,BadgePoundSterling:Gi,BadgeRussianRuble:Ji,BadgeSwissFranc:Wi,BadgeX:Ki,BaggageClaim:Xi,Ban:Qi,Banana:ts,Banknote:es,BarChart:ns,BarChart2:as,BarChart3:os,BarChart4:is,BarChartBig:ss,BarChartHorizontal:ds,BarChartHorizontalBig:rs,Barcode:ls,Baseline:cs,Bath:ps,Battery:ys,BatteryCharging:hs,BatteryFull:vs,BatteryLow:us,BatteryMedium:ms,BatteryWarning:gs,Beaker:fs,Bean:Ms,BeanOff:bs,Bed:ks,BedDouble:xs,BedSingle:ws,Beef:Ss,Beer:Hs,BeerOff:Cs,Bell:Ts,BellDot:Ls,BellElectric:As,BellMinus:$s,BellOff:_s,BellPlus:Vs,BellRing:Ps,BetweenHorizonalEnd:zt,BetweenHorizonalStart:Et,BetweenHorizontalEnd:zt,BetweenHorizontalStart:Et,BetweenVerticalEnd:qs,BetweenVerticalStart:zs,BicepsFlexed:Es,Bike:Bs,Binary:Ds,Biohazard:Is,Bird:Rs,Bitcoin:Fs,Blend:Os,Blinds:Ns,Blocks:Us,Bluetooth:Js,BluetoothConnected:Zs,BluetoothOff:js,BluetoothSearching:Gs,Bold:Ws,Bolt:Ks,Bomb:Ys,Bone:Xs,Book:x2,BookA:Qs,BookAudio:t2,BookCheck:e2,BookCopy:a2,BookDashed:Bt,BookDown:o2,BookHeadphones:i2,BookHeart:s2,BookImage:r2,BookKey:d2,BookLock:n2,BookMarked:l2,BookMinus:c2,BookOpen:v2,BookOpenCheck:p2,BookOpenText:h2,BookPlus:u2,BookTemplate:Bt,BookText:m2,BookType:g2,BookUp:f2,BookUp2:y2,BookUser:b2,BookX:M2,Bookmark:H2,BookmarkCheck:w2,BookmarkMinus:k2,BookmarkPlus:S2,BookmarkX:C2,BoomBox:L2,Bot:_2,BotMessageSquare:A2,BotOff:$2,Box:P2,BoxSelect:V2,Boxes:T2,Braces:Dt,Brackets:q2,Brain:B2,BrainCircuit:z2,BrainCog:E2,BrickWall:D2,Briefcase:F2,BriefcaseBusiness:I2,BriefcaseMedical:R2,BringToFront:O2,Brush:N2,Bug:j2,BugOff:U2,BugPlay:Z2,Building:J2,Building2:G2,Bus:K2,BusFront:W2,Cable:X2,CableCar:Y2,Cake:tr,CakeSlice:Q2,Calculator:er,Calendar:fr,CalendarCheck:or,CalendarCheck2:ar,CalendarClock:ir,CalendarCog:sr,CalendarDays:rr,CalendarFold:dr,CalendarHeart:nr,CalendarMinus:cr,CalendarMinus2:lr,CalendarOff:pr,CalendarPlus:vr,CalendarPlus2:hr,CalendarRange:ur,CalendarSearch:mr,CalendarX:yr,CalendarX2:gr,Camera:Mr,CameraOff:br,CandlestickChart:xr,Candy:Sr,CandyCane:wr,CandyOff:kr,Cannabis:Cr,Captions:It,CaptionsOff:Hr,Car:$r,CarFront:Lr,CarTaxiFront:Ar,Caravan:_r,Carrot:Vr,CaseLower:Pr,CaseSensitive:Tr,CaseUpper:qr,CassetteTape:zr,Cast:Er,Castle:Br,Cat:Dr,Cctv:Ir,Check:Fr,CheckCheck:Rr,CheckCircle:Wt,CheckCircle2:Kt,CheckSquare:Pa,CheckSquare2:Ta,ChefHat:Or,Cherry:Nr,ChevronDown:Ur,ChevronDownCircle:Yt,ChevronDownSquare:qa,ChevronFirst:Zr,ChevronLast:jr,ChevronLeft:Gr,ChevronLeftCircle:Xt,ChevronLeftSquare:za,ChevronRight:Jr,ChevronRightCircle:Qt,ChevronRightSquare:Ea,ChevronUp:Wr,ChevronUpCircle:te,ChevronUpSquare:Ba,ChevronsDown:Yr,ChevronsDownUp:Kr,ChevronsLeft:Qr,ChevronsLeftRight:Xr,ChevronsRight:ed,ChevronsRightLeft:td,ChevronsUp:od,ChevronsUpDown:ad,Chrome:id,Church:sd,Cigarette:dd,CigaretteOff:rd,Circle:yd,CircleAlert:Rt,CircleArrowDown:Ft,CircleArrowLeft:Ot,CircleArrowOutDownLeft:Nt,CircleArrowOutDownRight:Ut,CircleArrowOutUpLeft:Zt,CircleArrowOutUpRight:jt,CircleArrowRight:Gt,CircleArrowUp:Jt,CircleCheck:Kt,CircleCheckBig:Wt,CircleChevronDown:Yt,CircleChevronLeft:Xt,CircleChevronRight:Qt,CircleChevronUp:te,CircleDashed:nd,CircleDivide:ee,CircleDollarSign:ld,CircleDot:pd,CircleDotDashed:cd,CircleEllipsis:hd,CircleEqual:vd,CircleFadingPlus:ud,CircleGauge:ae,CircleHelp:oe,CircleMinus:ie,CircleOff:md,CircleParking:re,CircleParkingOff:se,CirclePause:de,CirclePercent:ne,CirclePlay:le,CirclePlus:ce,CirclePower:pe,CircleSlash:gd,CircleSlash2:he,CircleSlashed:he,CircleStop:ve,CircleUser:me,CircleUserRound:ue,CircleX:ge,CircuitBoard:fd,Citrus:bd,Clapperboard:Md,Clipboard:$d,ClipboardCheck:xd,ClipboardCopy:wd,ClipboardEdit:fe,ClipboardList:kd,ClipboardMinus:Sd,ClipboardPaste:Cd,ClipboardPen:fe,ClipboardPenLine:ye,ClipboardPlus:Hd,ClipboardSignature:ye,ClipboardType:Ld,ClipboardX:Ad,Clock:Od,Clock1:_d,Clock10:Vd,Clock11:Pd,Clock12:Td,Clock2:qd,Clock3:zd,Clock4:Ed,Clock5:Bd,Clock6:Dd,Clock7:Id,Clock8:Rd,Clock9:Fd,Cloud:an,CloudCog:Nd,CloudDownload:be,CloudDrizzle:Ud,CloudFog:Zd,CloudHail:jd,CloudLightning:Gd,CloudMoon:Wd,CloudMoonRain:Jd,CloudOff:Kd,CloudRain:Xd,CloudRainWind:Yd,CloudSnow:Qd,CloudSun:en,CloudSunRain:tn,CloudUpload:Me,Cloudy:on,Clover:sn,Club:rn,Code:dn,Code2:xe,CodeSquare:Da,CodeXml:xe,Codepen:nn,Codesandbox:ln,Coffee:cn,Cog:pn,Coins:hn,Columns:we,Columns2:we,Columns3:ke,Columns4:vn,Combine:un,Command:mn,Compass:gn,Component:yn,Computer:fn,ConciergeBell:bn,Cone:Mn,Construction:xn,Contact:wn,Contact2:Se,ContactRound:Se,Container:kn,Contrast:Sn,Cookie:Cn,CookingPot:Hn,Copy:Pn,CopyCheck:Ln,CopyMinus:An,CopyPlus:$n,CopySlash:_n,CopyX:Vn,Copyleft:Tn,Copyright:qn,CornerDownLeft:zn,CornerDownRight:En,CornerLeftDown:Bn,CornerLeftUp:Dn,CornerRightDown:In,CornerRightUp:Rn,CornerUpLeft:Fn,CornerUpRight:On,Cpu:Nn,CreativeCommons:Un,CreditCard:Zn,Croissant:jn,Crop:Gn,Cross:Jn,Crosshair:Wn,Crown:Kn,Cuboid:Yn,CupSoda:Xn,CurlyBraces:Dt,Currency:Qn,Cylinder:tl,Database:ol,DatabaseBackup:el,DatabaseZap:al,Delete:il,Dessert:sl,Diameter:rl,Diamond:ll,DiamondMinus:dl,DiamondPercent:Ce,DiamondPlus:nl,Dice1:cl,Dice2:pl,Dice3:hl,Dice4:vl,Dice5:ul,Dice6:ml,Dices:gl,Diff:yl,Disc:xl,Disc2:fl,Disc3:bl,DiscAlbum:Ml,Divide:wl,DivideCircle:ee,DivideSquare:Fa,Dna:Sl,DnaOff:kl,Dock:Cl,Dog:Hl,DollarSign:Ll,Donut:Al,DoorClosed:$l,DoorOpen:_l,Dot:Vl,DotSquare:Oa,Download:Pl,DownloadCloud:be,DraftingCompass:Tl,Drama:ql,Dribbble:zl,Drill:El,Droplet:Bl,Droplets:Dl,Drum:Il,Drumstick:Rl,Dumbbell:Fl,Ear:Nl,EarOff:Ol,Earth:He,EarthLock:Ul,Eclipse:Zl,Edit:mt,Edit2:da,Edit3:ra,Egg:Jl,EggFried:jl,EggOff:Gl,Ellipsis:Ae,EllipsisVertical:Le,Equal:Kl,EqualNot:Wl,EqualSquare:Na,Eraser:Yl,Euro:Xl,Expand:Ql,ExternalLink:t0,Eye:a0,EyeOff:e0,Facebook:o0,Factory:i0,Fan:s0,FastForward:r0,Feather:d0,Fence:n0,FerrisWheel:l0,Figma:c0,File:cc,FileArchive:p0,FileAudio:v0,FileAudio2:h0,FileAxis3D:$e,FileAxis3d:$e,FileBadge:m0,FileBadge2:u0,FileBarChart:y0,FileBarChart2:g0,FileBox:f0,FileCheck:M0,FileCheck2:b0,FileClock:x0,FileCode:k0,FileCode2:w0,FileCog:_e,FileCog2:_e,FileDiff:S0,FileDigit:C0,FileDown:H0,FileEdit:Pe,FileHeart:L0,FileImage:A0,FileInput:$0,FileJson:V0,FileJson2:_0,FileKey:T0,FileKey2:P0,FileLineChart:q0,FileLock:E0,FileLock2:z0,FileMinus:D0,FileMinus2:B0,FileMusic:I0,FileOutput:R0,FilePen:Pe,FilePenLine:Ve,FilePieChart:F0,FilePlus:N0,FilePlus2:O0,FileQuestion:U0,FileScan:Z0,FileSearch:G0,FileSearch2:j0,FileSignature:Ve,FileSliders:J0,FileSpreadsheet:W0,FileStack:K0,FileSymlink:Y0,FileTerminal:X0,FileText:Q0,FileType:ec,FileType2:tc,FileUp:ac,FileVideo:ic,FileVideo2:oc,FileVolume:rc,FileVolume2:sc,FileWarning:dc,FileX:lc,FileX2:nc,Files:pc,Film:hc,Filter:uc,FilterX:vc,Fingerprint:mc,FireExtinguisher:gc,Fish:bc,FishOff:yc,FishSymbol:fc,Flag:kc,FlagOff:Mc,FlagTriangleLeft:xc,FlagTriangleRight:wc,Flame:Cc,FlameKindling:Sc,Flashlight:Lc,FlashlightOff:Hc,FlaskConical:$c,FlaskConicalOff:Ac,FlaskRound:_c,FlipHorizontal:Pc,FlipHorizontal2:Vc,FlipVertical:qc,FlipVertical2:Tc,Flower:Ec,Flower2:zc,Focus:Bc,FoldHorizontal:Dc,FoldVertical:Ic,Folder:hp,FolderArchive:Rc,FolderCheck:Fc,FolderClock:Oc,FolderClosed:Nc,FolderCog:Te,FolderCog2:Te,FolderDot:Uc,FolderDown:Zc,FolderEdit:qe,FolderGit:Gc,FolderGit2:jc,FolderHeart:Jc,FolderInput:Wc,FolderKanban:Kc,FolderKey:Yc,FolderLock:Xc,FolderMinus:Qc,FolderOpen:ep,FolderOpenDot:tp,FolderOutput:ap,FolderPen:qe,FolderPlus:op,FolderRoot:ip,FolderSearch:rp,FolderSearch2:sp,FolderSymlink:dp,FolderSync:np,FolderTree:lp,FolderUp:cp,FolderX:pp,Folders:vp,Footprints:up,Forklift:mp,FormInput:na,Forward:gp,Frame:yp,Framer:fp,Frown:bp,Fuel:Mp,Fullscreen:xp,FunctionSquare:Ua,GalleryHorizontal:kp,GalleryHorizontalEnd:wp,GalleryThumbnails:Sp,GalleryVertical:Hp,GalleryVerticalEnd:Cp,Gamepad:Ap,Gamepad2:Lp,GanttChart:$p,GanttChartSquare:Za,Gauge:_p,GaugeCircle:ae,Gavel:Vp,Gem:Pp,Ghost:Tp,Gift:qp,GitBranch:Ep,GitBranchPlus:zp,GitCommit:ze,GitCommitHorizontal:ze,GitCommitVertical:Bp,GitCompare:Ip,GitCompareArrows:Dp,GitFork:Rp,GitGraph:Fp,GitMerge:Op,GitPullRequest:Jp,GitPullRequestArrow:Np,GitPullRequestClosed:Up,GitPullRequestCreate:jp,GitPullRequestCreateArrow:Zp,GitPullRequestDraft:Gp,Github:Wp,Gitlab:Kp,GlassWater:Yp,Glasses:Xp,Globe:th,Globe2:He,GlobeLock:Qp,Goal:eh,Grab:ah,GraduationCap:oh,Grape:ih,Grid:bt,Grid2X2:Ee,Grid2x2:Ee,Grid2x2Check:sh,Grid2x2X:rh,Grid3X3:bt,Grid3x3:bt,Grip:lh,GripHorizontal:dh,GripVertical:nh,Group:ch,Guitar:ph,Ham:hh,Hammer:vh,Hand:fh,HandCoins:uh,HandHeart:mh,HandHelping:Be,HandMetal:gh,HandPlatter:yh,Handshake:bh,HardDrive:wh,HardDriveDownload:Mh,HardDriveUpload:xh,HardHat:kh,Hash:Sh,Haze:Ch,HdmiPort:Hh,Heading:Th,Heading1:Lh,Heading2:Ah,Heading3:$h,Heading4:_h,Heading5:Vh,Heading6:Ph,Headphones:qh,Headset:zh,Heart:Rh,HeartCrack:Eh,HeartHandshake:Bh,HeartOff:Dh,HeartPulse:Ih,Heater:Fh,HelpCircle:oe,HelpingHand:Be,Hexagon:Oh,Highlighter:Nh,History:Uh,Home:Zh,Hop:Gh,HopOff:jh,Hospital:Jh,Hotel:Wh,Hourglass:Kh,IceCream:Ie,IceCream2:De,IceCreamBowl:De,IceCreamCone:Ie,Image:ov,ImageDown:Yh,ImageMinus:Xh,ImageOff:Qh,ImagePlay:tv,ImagePlus:ev,ImageUp:av,Images:iv,Import:sv,Inbox:rv,Indent:Fe,IndentDecrease:Re,IndentIncrease:Fe,IndianRupee:dv,Infinity:nv,Info:lv,Inspect:Ya,InspectionPanel:cv,Instagram:pv,Italic:hv,IterationCcw:vv,IterationCw:uv,JapaneseYen:mv,Joystick:gv,Kanban:yv,KanbanSquare:ja,KanbanSquareDashed:Ia,Key:Mv,KeyRound:fv,KeySquare:bv,Keyboard:kv,KeyboardMusic:xv,KeyboardOff:wv,Lamp:$v,LampCeiling:Sv,LampDesk:Cv,LampFloor:Hv,LampWallDown:Lv,LampWallUp:Av,LandPlot:_v,Landmark:Vv,Languages:Pv,Laptop:Tv,Laptop2:Oe,LaptopMinimal:Oe,Lasso:zv,LassoSelect:qv,Laugh:Ev,Layers:Iv,Layers2:Bv,Layers3:Dv,Layout:sa,LayoutDashboard:Rv,LayoutGrid:Fv,LayoutList:Ov,LayoutPanelLeft:Nv,LayoutPanelTop:Uv,LayoutTemplate:Zv,Leaf:jv,LeafyGreen:Gv,Lectern:Jv,Library:Kv,LibraryBig:Wv,LibrarySquare:Ga,LifeBuoy:Yv,Ligature:Xv,Lightbulb:tu,LightbulbOff:Qv,LineChart:eu,Link:iu,Link2:ou,Link2Off:au,Linkedin:su,List:Mu,ListChecks:ru,ListCollapse:du,ListEnd:nu,ListFilter:lu,ListMinus:cu,ListMusic:pu,ListOrdered:hu,ListPlus:vu,ListRestart:uu,ListStart:mu,ListTodo:gu,ListTree:yu,ListVideo:fu,ListX:bu,Loader:wu,Loader2:Ne,LoaderCircle:Ne,LoaderPinwheel:xu,Locate:Cu,LocateFixed:ku,LocateOff:Su,Lock:Lu,LockKeyhole:Hu,LockKeyholeOpen:Ue,LockOpen:Ze,LogIn:Au,LogOut:$u,Lollipop:_u,Luggage:Vu,MSquare:Ja,Magnet:Pu,Mail:Fu,MailCheck:Tu,MailMinus:qu,MailOpen:zu,MailPlus:Eu,MailQuestion:Bu,MailSearch:Du,MailWarning:Iu,MailX:Ru,Mailbox:Ou,Mails:Nu,Map:Gu,MapPin:Zu,MapPinOff:Uu,MapPinned:ju,Martini:Ju,Maximize:Ku,Maximize2:Wu,Medal:Yu,Megaphone:Qu,MegaphoneOff:Xu,Meh:tm,MemoryStick:em,Menu:am,MenuSquare:Wa,Merge:om,MessageCircle:um,MessageCircleCode:im,MessageCircleDashed:sm,MessageCircleHeart:rm,MessageCircleMore:dm,MessageCircleOff:nm,MessageCirclePlus:lm,MessageCircleQuestion:cm,MessageCircleReply:pm,MessageCircleWarning:hm,MessageCircleX:vm,MessageSquare:$m,MessageSquareCode:mm,MessageSquareDashed:gm,MessageSquareDiff:ym,MessageSquareDot:fm,MessageSquareHeart:bm,MessageSquareMore:Mm,MessageSquareOff:xm,MessageSquarePlus:wm,MessageSquareQuote:km,MessageSquareReply:Sm,MessageSquareShare:Cm,MessageSquareText:Hm,MessageSquareWarning:Lm,MessageSquareX:Am,MessagesSquare:_m,Mic:Pm,Mic2:je,MicOff:Vm,MicVocal:je,Microscope:Tm,Microwave:qm,Milestone:zm,Milk:Bm,MilkOff:Em,Minimize:Im,Minimize2:Dm,Minus:Rm,MinusCircle:ie,MinusSquare:Ka,Monitor:Xm,MonitorCheck:Fm,MonitorDot:Om,MonitorDown:Nm,MonitorOff:Um,MonitorPause:Zm,MonitorPlay:jm,MonitorSmartphone:Gm,MonitorSpeaker:Jm,MonitorStop:Wm,MonitorUp:Km,MonitorX:Ym,Moon:t4,MoonStar:Qm,MoreHorizontal:Ae,MoreVertical:Le,Mountain:a4,MountainSnow:e4,Mouse:n4,MouseOff:o4,MousePointer:d4,MousePointer2:i4,MousePointerBan:s4,MousePointerClick:r4,MousePointerSquareDashed:Ra,Move:x4,Move3D:Ge,Move3d:Ge,MoveDiagonal:c4,MoveDiagonal2:l4,MoveDown:v4,MoveDownLeft:p4,MoveDownRight:h4,MoveHorizontal:u4,MoveLeft:m4,MoveRight:g4,MoveUp:b4,MoveUpLeft:y4,MoveUpRight:f4,MoveVertical:M4,Music:C4,Music2:w4,Music3:k4,Music4:S4,Navigation:$4,Navigation2:L4,Navigation2Off:H4,NavigationOff:A4,Network:_4,Newspaper:V4,Nfc:P4,Notebook:E4,NotebookPen:T4,NotebookTabs:q4,NotebookText:z4,NotepadText:D4,NotepadTextDashed:B4,Nut:R4,NutOff:I4,Octagon:F4,OctagonAlert:Je,OctagonPause:We,OctagonX:Ke,Option:O4,Orbit:N4,Origami:U4,Outdent:Re,Package:X4,Package2:Z4,PackageCheck:j4,PackageMinus:G4,PackageOpen:J4,PackagePlus:W4,PackageSearch:K4,PackageX:Y4,PaintBucket:Q4,PaintRoller:tg,Paintbrush:eg,Paintbrush2:Ye,PaintbrushVertical:Ye,Palette:ag,Palmtree:f1,PanelBottom:sg,PanelBottomClose:og,PanelBottomDashed:Xe,PanelBottomInactive:Xe,PanelBottomOpen:ig,PanelLeft:aa,PanelLeftClose:Qe,PanelLeftDashed:ta,PanelLeftInactive:ta,PanelLeftOpen:ea,PanelRight:ng,PanelRightClose:rg,PanelRightDashed:oa,PanelRightInactive:oa,PanelRightOpen:dg,PanelTop:pg,PanelTopClose:lg,PanelTopDashed:ia,PanelTopInactive:ia,PanelTopOpen:cg,PanelsLeftBottom:hg,PanelsLeftRight:ke,PanelsRightBottom:vg,PanelsTopBottom:pa,PanelsTopLeft:sa,Paperclip:ug,Parentheses:mg,ParkingCircle:re,ParkingCircleOff:se,ParkingMeter:gg,ParkingSquare:Qa,ParkingSquareOff:Xa,PartyPopper:yg,Pause:fg,PauseCircle:de,PauseOctagon:We,PawPrint:bg,PcCase:Mg,Pen:da,PenBox:mt,PenLine:ra,PenOff:xg,PenSquare:mt,PenTool:wg,Pencil:Hg,PencilLine:kg,PencilOff:Sg,PencilRuler:Cg,Pentagon:Lg,Percent:Ag,PercentCircle:ne,PercentDiamond:Ce,PercentSquare:t1,PersonStanding:$g,Phone:Eg,PhoneCall:_g,PhoneForwarded:Vg,PhoneIncoming:Pg,PhoneMissed:Tg,PhoneOff:qg,PhoneOutgoing:zg,Pi:Bg,PiSquare:e1,Piano:Dg,Pickaxe:Ig,PictureInPicture:Fg,PictureInPicture2:Rg,PieChart:Og,PiggyBank:Ng,Pilcrow:jg,PilcrowLeft:Ug,PilcrowRight:Zg,PilcrowSquare:a1,Pill:Jg,PillBottle:Gg,Pin:Kg,PinOff:Wg,Pipette:Yg,Pizza:Xg,Plane:e5,PlaneLanding:Qg,PlaneTakeoff:t5,Play:a5,PlayCircle:le,PlaySquare:o1,Plug:r5,Plug2:o5,PlugZap:s5,PlugZap2:i5,Plus:d5,PlusCircle:ce,PlusSquare:i1,Pocket:l5,PocketKnife:n5,Podcast:c5,Pointer:h5,PointerOff:p5,Popcorn:v5,Popsicle:u5,PoundSterling:m5,Power:y5,PowerCircle:pe,PowerOff:g5,PowerSquare:s1,Presentation:f5,Printer:b5,Projector:M5,Proportions:x5,Puzzle:w5,Pyramid:k5,QrCode:S5,Quote:C5,Rabbit:H5,Radar:L5,Radiation:A5,Radical:$5,Radio:P5,RadioReceiver:_5,RadioTower:V5,Radius:T5,RailSymbol:q5,Rainbow:z5,Rat:E5,Ratio:B5,Receipt:j5,ReceiptCent:D5,ReceiptEuro:I5,ReceiptIndianRupee:R5,ReceiptJapaneseYen:F5,ReceiptPoundSterling:O5,ReceiptRussianRuble:N5,ReceiptSwissFranc:U5,ReceiptText:Z5,RectangleEllipsis:na,RectangleHorizontal:G5,RectangleVertical:J5,Recycle:W5,Redo:X5,Redo2:K5,RedoDot:Y5,RefreshCcw:ty,RefreshCcwDot:Q5,RefreshCw:ay,RefreshCwOff:ey,Refrigerator:oy,Regex:iy,RemoveFormatting:sy,Repeat:ny,Repeat1:ry,Repeat2:dy,Replace:cy,ReplaceAll:ly,Reply:hy,ReplyAll:py,Rewind:vy,Ribbon:uy,Rocket:my,RockingChair:gy,RollerCoaster:yy,Rotate3D:la,Rotate3d:la,RotateCcw:by,RotateCcwSquare:fy,RotateCw:xy,RotateCwSquare:My,Route:ky,RouteOff:wy,Router:Sy,Rows:ca,Rows2:ca,Rows3:pa,Rows4:Cy,Rss:Hy,Ruler:Ly,RussianRuble:Ay,Sailboat:$y,Salad:_y,Sandwich:Vy,Satellite:Ty,SatelliteDish:Py,Save:zy,SaveAll:qy,Scale:Ey,Scale3D:ha,Scale3d:ha,Scaling:By,Scan:Uy,ScanBarcode:Dy,ScanEye:Iy,ScanFace:Ry,ScanLine:Fy,ScanSearch:Oy,ScanText:Ny,ScatterChart:Zy,School:jy,School2:x1,Scissors:Jy,ScissorsLineDashed:Gy,ScissorsSquare:r1,ScissorsSquareDashedBottom:Va,ScreenShare:Ky,ScreenShareOff:Wy,Scroll:Xy,ScrollText:Yy,Search:o3,SearchCheck:Qy,SearchCode:t3,SearchSlash:e3,SearchX:a3,Section:i3,Send:r3,SendHorizonal:va,SendHorizontal:va,SendToBack:s3,SeparatorHorizontal:d3,SeparatorVertical:n3,Server:h3,ServerCog:l3,ServerCrash:c3,ServerOff:p3,Settings:u3,Settings2:v3,Shapes:m3,Share:y3,Share2:g3,Sheet:f3,Shell:b3,Shield:$3,ShieldAlert:M3,ShieldBan:x3,ShieldCheck:w3,ShieldClose:ua,ShieldEllipsis:k3,ShieldHalf:S3,ShieldMinus:C3,ShieldOff:H3,ShieldPlus:L3,ShieldQuestion:A3,ShieldX:ua,Ship:V3,ShipWheel:_3,Shirt:P3,ShoppingBag:T3,ShoppingBasket:q3,ShoppingCart:z3,Shovel:E3,ShowerHead:B3,Shrink:D3,Shrub:I3,Shuffle:R3,Sidebar:aa,SidebarClose:Qe,SidebarOpen:ea,Sigma:F3,SigmaSquare:d1,Signal:j3,SignalHigh:O3,SignalLow:N3,SignalMedium:U3,SignalZero:Z3,Signpost:J3,SignpostBig:G3,Siren:W3,SkipBack:K3,SkipForward:Y3,Skull:X3,Slack:Q3,Slash:t6,SlashSquare:n1,Slice:e6,Sliders:ma,SlidersHorizontal:a6,SlidersVertical:ma,Smartphone:s6,SmartphoneCharging:o6,SmartphoneNfc:i6,Smile:d6,SmilePlus:r6,Snail:n6,Snowflake:l6,Sofa:c6,SortAsc:Vt,SortDesc:At,Soup:p6,Space:h6,Spade:v6,Sparkle:u6,Sparkles:ga,Speaker:m6,Speech:g6,SpellCheck:f6,SpellCheck2:y6,Spline:b6,Split:M6,SplitSquareHorizontal:l1,SplitSquareVertical:c1,SprayCan:x6,Sprout:w6,Square:L6,SquareActivity:ya,SquareArrowDown:Ma,SquareArrowDownLeft:fa,SquareArrowDownRight:ba,SquareArrowLeft:xa,SquareArrowOutDownLeft:wa,SquareArrowOutDownRight:ka,SquareArrowOutUpLeft:Sa,SquareArrowOutUpRight:Ca,SquareArrowRight:Ha,SquareArrowUp:$a,SquareArrowUpLeft:La,SquareArrowUpRight:Aa,SquareAsterisk:_a,SquareBottomDashedScissors:Va,SquareCheck:Ta,SquareCheckBig:Pa,SquareChevronDown:qa,SquareChevronLeft:za,SquareChevronRight:Ea,SquareChevronUp:Ba,SquareCode:Da,SquareDashedBottom:S6,SquareDashedBottomCode:k6,SquareDashedKanban:Ia,SquareDashedMousePointer:Ra,SquareDivide:Fa,SquareDot:Oa,SquareEqual:Na,SquareFunction:Ua,SquareGanttChart:Za,SquareKanban:ja,SquareLibrary:Ga,SquareM:Ja,SquareMenu:Wa,SquareMinus:Ka,SquareMousePointer:Ya,SquareParking:Qa,SquareParkingOff:Xa,SquarePen:mt,SquarePercent:t1,SquarePi:e1,SquarePilcrow:a1,SquarePlay:o1,SquarePlus:i1,SquarePower:s1,SquareRadical:C6,SquareScissors:r1,SquareSigma:d1,SquareSlash:n1,SquareSplitHorizontal:l1,SquareSplitVertical:c1,SquareStack:H6,SquareTerminal:p1,SquareUser:v1,SquareUserRound:h1,SquareX:u1,Squircle:A6,Squirrel:$6,Stamp:_6,Star:T6,StarHalf:V6,StarOff:P6,Stars:ga,StepBack:q6,StepForward:z6,Stethoscope:E6,Sticker:B6,StickyNote:D6,StopCircle:ve,Store:I6,StretchHorizontal:R6,StretchVertical:F6,Strikethrough:O6,Subscript:N6,Subtitles:It,Sun:J6,SunDim:U6,SunMedium:Z6,SunMoon:j6,SunSnow:G6,Sunrise:W6,Sunset:K6,Superscript:Y6,SwatchBook:X6,SwissFranc:Q6,SwitchCamera:t8,Sword:e8,Swords:a8,Syringe:o8,Table:c8,Table2:i8,TableCellsMerge:s8,TableCellsSplit:r8,TableColumnsSplit:d8,TableProperties:n8,TableRowsSplit:l8,Tablet:h8,TabletSmartphone:p8,Tablets:v8,Tag:u8,Tags:m8,Tally1:g8,Tally2:y8,Tally3:f8,Tally4:b8,Tally5:M8,Tangent:x8,Target:w8,Telescope:k8,Tent:C8,TentTree:S8,Terminal:H8,TerminalSquare:p1,TestTube:L8,TestTube2:m1,TestTubeDiagonal:m1,TestTubes:A8,Text:T8,TextCursor:_8,TextCursorInput:$8,TextQuote:V8,TextSearch:P8,TextSelect:g1,TextSelection:g1,Theater:q8,Thermometer:B8,ThermometerSnowflake:z8,ThermometerSun:E8,ThumbsDown:D8,ThumbsUp:I8,Ticket:j8,TicketCheck:R8,TicketMinus:F8,TicketPercent:O8,TicketPlus:N8,TicketSlash:U8,TicketX:Z8,Timer:W8,TimerOff:G8,TimerReset:J8,ToggleLeft:K8,ToggleRight:Y8,Tornado:X8,Torus:Q8,Touchpad:e7,TouchpadOff:t7,TowerControl:a7,ToyBrick:o7,Tractor:i7,TrafficCone:s7,Train:y1,TrainFront:d7,TrainFrontTunnel:r7,TrainTrack:n7,TramFront:y1,Trash:c7,Trash2:l7,TreeDeciduous:p7,TreePalm:f1,TreePine:h7,Trees:v7,Trello:u7,TrendingDown:m7,TrendingUp:g7,Triangle:f7,TriangleAlert:b1,TriangleRight:y7,Trophy:b7,Truck:M7,Turtle:x7,Tv:k7,Tv2:M1,TvMinimal:M1,TvMinimalPlay:w7,Twitch:S7,Twitter:C7,Type:H7,Umbrella:A7,UmbrellaOff:L7,Underline:$7,Undo:P7,Undo2:_7,UndoDot:V7,UnfoldHorizontal:T7,UnfoldVertical:q7,Ungroup:z7,University:x1,Unlink:B7,Unlink2:E7,Unlock:Ze,UnlockKeyhole:Ue,Unplug:D7,Upload:I7,UploadCloud:Me,Usb:R7,User:J7,User2:L1,UserCheck:F7,UserCheck2:w1,UserCircle:me,UserCircle2:ue,UserCog:O7,UserCog2:k1,UserMinus:N7,UserMinus2:S1,UserPlus:U7,UserPlus2:C1,UserRound:L1,UserRoundCheck:w1,UserRoundCog:k1,UserRoundMinus:S1,UserRoundPlus:C1,UserRoundSearch:Z7,UserRoundX:H1,UserSearch:j7,UserSquare:v1,UserSquare2:h1,UserX:G7,UserX2:H1,Users:W7,Users2:A1,UsersRound:A1,Utensils:Y7,UtensilsCrossed:K7,UtilityPole:X7,Variable:Q7,Vault:tf,Vegan:ef,VenetianMask:af,Verified:qt,Vibrate:sf,VibrateOff:of,Video:df,VideoOff:rf,Videotape:nf,View:lf,Voicemail:cf,Volume:uf,Volume1:pf,Volume2:hf,VolumeX:vf,Vote:mf,Wallet:yf,Wallet2:$1,WalletCards:gf,WalletMinimal:$1,Wallpaper:ff,Wand:bf,Wand2:_1,WandSparkles:_1,Warehouse:Mf,WashingMachine:xf,Watch:wf,Waves:kf,Waypoints:Sf,Webcam:Cf,Webhook:Lf,WebhookOff:Hf,Weight:Af,Wheat:_f,WheatOff:$f,WholeWord:Vf,Wifi:Tf,WifiOff:Pf,Wind:qf,Wine:Ef,WineOff:zf,Workflow:Bf,Worm:Df,WrapText:If,Wrench:Rf,X:Ff,XCircle:ge,XOctagon:Ke,XSquare:u1,Youtube:Of,Zap:Uf,ZapOff:Nf,ZoomIn:Zf,ZoomOut:jf},Symbol.toStringTag,{value:"Module"}));/**
+ */const V1=Object.freeze(Object.defineProperty({__proto__:null,AArrowDown:N1,AArrowUp:U1,ALargeSmall:Z1,Accessibility:j1,Activity:G1,ActivitySquare:ya,AirVent:J1,Airplay:W1,AlarmCheck:St,AlarmClock:Y1,AlarmClockCheck:St,AlarmClockMinus:Ct,AlarmClockOff:K1,AlarmClockPlus:Ht,AlarmMinus:Ct,AlarmPlus:Ht,AlarmSmoke:X1,Album:Q1,AlertCircle:Rt,AlertOctagon:Je,AlertTriangle:b1,AlignCenter:ao,AlignCenterHorizontal:to,AlignCenterVertical:eo,AlignEndHorizontal:oo,AlignEndVertical:io,AlignHorizontalDistributeCenter:so,AlignHorizontalDistributeEnd:ro,AlignHorizontalDistributeStart:no,AlignHorizontalJustifyCenter:lo,AlignHorizontalJustifyEnd:co,AlignHorizontalJustifyStart:po,AlignHorizontalSpaceAround:ho,AlignHorizontalSpaceBetween:vo,AlignJustify:uo,AlignLeft:mo,AlignRight:go,AlignStartHorizontal:yo,AlignStartVertical:fo,AlignVerticalDistributeCenter:bo,AlignVerticalDistributeEnd:Mo,AlignVerticalDistributeStart:xo,AlignVerticalJustifyCenter:wo,AlignVerticalJustifyEnd:ko,AlignVerticalJustifyStart:So,AlignVerticalSpaceAround:Co,AlignVerticalSpaceBetween:Ho,Ambulance:Lo,Ampersand:Ao,Ampersands:$o,Anchor:_o,Angry:Vo,Annoyed:Po,Antenna:To,Anvil:qo,Aperture:zo,AppWindow:Bo,AppWindowMac:Eo,Apple:Do,Archive:Oo,ArchiveRestore:Io,ArchiveX:Ro,AreaChart:Fo,Armchair:No,ArrowBigDown:Zo,ArrowBigDownDash:Uo,ArrowBigLeft:Go,ArrowBigLeftDash:jo,ArrowBigRight:Wo,ArrowBigRightDash:Jo,ArrowBigUp:Yo,ArrowBigUpDash:Ko,ArrowDown:di,ArrowDown01:Xo,ArrowDown10:Qo,ArrowDownAZ:Lt,ArrowDownAz:Lt,ArrowDownCircle:Ot,ArrowDownFromLine:ti,ArrowDownLeft:ei,ArrowDownLeftFromCircle:Nt,ArrowDownLeftFromSquare:wa,ArrowDownLeftSquare:fa,ArrowDownNarrowWide:ai,ArrowDownRight:oi,ArrowDownRightFromCircle:Ut,ArrowDownRightFromSquare:ka,ArrowDownRightSquare:ba,ArrowDownSquare:Ma,ArrowDownToDot:ii,ArrowDownToLine:si,ArrowDownUp:ri,ArrowDownWideNarrow:At,ArrowDownZA:$t,ArrowDownZa:$t,ArrowLeft:pi,ArrowLeftCircle:Ft,ArrowLeftFromLine:ni,ArrowLeftRight:li,ArrowLeftSquare:xa,ArrowLeftToLine:ci,ArrowRight:mi,ArrowRightCircle:Gt,ArrowRightFromLine:hi,ArrowRightLeft:vi,ArrowRightSquare:Ha,ArrowRightToLine:ui,ArrowUp:Ci,ArrowUp01:gi,ArrowUp10:yi,ArrowUpAZ:_t,ArrowUpAz:_t,ArrowUpCircle:Jt,ArrowUpDown:fi,ArrowUpFromDot:bi,ArrowUpFromLine:Mi,ArrowUpLeft:xi,ArrowUpLeftFromCircle:Zt,ArrowUpLeftFromSquare:Sa,ArrowUpLeftSquare:La,ArrowUpNarrowWide:Vt,ArrowUpRight:wi,ArrowUpRightFromCircle:jt,ArrowUpRightFromSquare:Ca,ArrowUpRightSquare:Aa,ArrowUpSquare:$a,ArrowUpToLine:ki,ArrowUpWideNarrow:Si,ArrowUpZA:Pt,ArrowUpZa:Pt,ArrowsUpFromLine:Hi,Asterisk:Li,AsteriskSquare:_a,AtSign:Ai,Atom:$i,AudioLines:_i,AudioWaveform:Vi,Award:Pi,Axe:Ti,Axis3D:Tt,Axis3d:Tt,Baby:qi,Backpack:zi,Badge:Yi,BadgeAlert:Ei,BadgeCent:Bi,BadgeCheck:qt,BadgeDollarSign:Di,BadgeEuro:Ii,BadgeHelp:Ri,BadgeIndianRupee:Oi,BadgeInfo:Fi,BadgeJapaneseYen:Ni,BadgeMinus:Ui,BadgePercent:Zi,BadgePlus:ji,BadgePoundSterling:Gi,BadgeRussianRuble:Ji,BadgeSwissFranc:Wi,BadgeX:Ki,BaggageClaim:Xi,Ban:Qi,Banana:ts,Banknote:es,BarChart:ns,BarChart2:as,BarChart3:os,BarChart4:is,BarChartBig:ss,BarChartHorizontal:ds,BarChartHorizontalBig:rs,Barcode:ls,Baseline:cs,Bath:ps,Battery:ys,BatteryCharging:hs,BatteryFull:vs,BatteryLow:us,BatteryMedium:ms,BatteryWarning:gs,Beaker:fs,Bean:Ms,BeanOff:bs,Bed:ks,BedDouble:xs,BedSingle:ws,Beef:Ss,Beer:Hs,BeerOff:Cs,Bell:Ts,BellDot:Ls,BellElectric:As,BellMinus:$s,BellOff:_s,BellPlus:Vs,BellRing:Ps,BetweenHorizonalEnd:zt,BetweenHorizonalStart:Et,BetweenHorizontalEnd:zt,BetweenHorizontalStart:Et,BetweenVerticalEnd:qs,BetweenVerticalStart:zs,BicepsFlexed:Es,Bike:Bs,Binary:Ds,Biohazard:Is,Bird:Rs,Bitcoin:Os,Blend:Fs,Blinds:Ns,Blocks:Us,Bluetooth:Js,BluetoothConnected:Zs,BluetoothOff:js,BluetoothSearching:Gs,Bold:Ws,Bolt:Ks,Bomb:Ys,Bone:Xs,Book:xr,BookA:Qs,BookAudio:tr,BookCheck:er,BookCopy:ar,BookDashed:Bt,BookDown:or,BookHeadphones:ir,BookHeart:sr,BookImage:rr,BookKey:dr,BookLock:nr,BookMarked:lr,BookMinus:cr,BookOpen:vr,BookOpenCheck:pr,BookOpenText:hr,BookPlus:ur,BookTemplate:Bt,BookText:mr,BookType:gr,BookUp:fr,BookUp2:yr,BookUser:br,BookX:Mr,Bookmark:Hr,BookmarkCheck:wr,BookmarkMinus:kr,BookmarkPlus:Sr,BookmarkX:Cr,BoomBox:Lr,Bot:_r,BotMessageSquare:Ar,BotOff:$r,Box:Pr,BoxSelect:Vr,Boxes:Tr,Braces:Dt,Brackets:qr,Brain:Br,BrainCircuit:zr,BrainCog:Er,BrickWall:Dr,Briefcase:Or,BriefcaseBusiness:Ir,BriefcaseMedical:Rr,BringToFront:Fr,Brush:Nr,Bug:jr,BugOff:Ur,BugPlay:Zr,Building:Jr,Building2:Gr,Bus:Kr,BusFront:Wr,Cable:Xr,CableCar:Yr,Cake:t2,CakeSlice:Qr,Calculator:e2,Calendar:f2,CalendarCheck:o2,CalendarCheck2:a2,CalendarClock:i2,CalendarCog:s2,CalendarDays:r2,CalendarFold:d2,CalendarHeart:n2,CalendarMinus:c2,CalendarMinus2:l2,CalendarOff:p2,CalendarPlus:v2,CalendarPlus2:h2,CalendarRange:u2,CalendarSearch:m2,CalendarX:y2,CalendarX2:g2,Camera:M2,CameraOff:b2,CandlestickChart:x2,Candy:S2,CandyCane:w2,CandyOff:k2,Cannabis:C2,Captions:It,CaptionsOff:H2,Car:$2,CarFront:L2,CarTaxiFront:A2,Caravan:_2,Carrot:V2,CaseLower:P2,CaseSensitive:T2,CaseUpper:q2,CassetteTape:z2,Cast:E2,Castle:B2,Cat:D2,Cctv:I2,Check:O2,CheckCheck:R2,CheckCircle:Wt,CheckCircle2:Kt,CheckSquare:Pa,CheckSquare2:Ta,ChefHat:F2,Cherry:N2,ChevronDown:U2,ChevronDownCircle:Yt,ChevronDownSquare:qa,ChevronFirst:Z2,ChevronLast:j2,ChevronLeft:G2,ChevronLeftCircle:Xt,ChevronLeftSquare:za,ChevronRight:J2,ChevronRightCircle:Qt,ChevronRightSquare:Ea,ChevronUp:W2,ChevronUpCircle:te,ChevronUpSquare:Ba,ChevronsDown:Y2,ChevronsDownUp:K2,ChevronsLeft:Q2,ChevronsLeftRight:X2,ChevronsRight:ed,ChevronsRightLeft:td,ChevronsUp:od,ChevronsUpDown:ad,Chrome:id,Church:sd,Cigarette:dd,CigaretteOff:rd,Circle:yd,CircleAlert:Rt,CircleArrowDown:Ot,CircleArrowLeft:Ft,CircleArrowOutDownLeft:Nt,CircleArrowOutDownRight:Ut,CircleArrowOutUpLeft:Zt,CircleArrowOutUpRight:jt,CircleArrowRight:Gt,CircleArrowUp:Jt,CircleCheck:Kt,CircleCheckBig:Wt,CircleChevronDown:Yt,CircleChevronLeft:Xt,CircleChevronRight:Qt,CircleChevronUp:te,CircleDashed:nd,CircleDivide:ee,CircleDollarSign:ld,CircleDot:pd,CircleDotDashed:cd,CircleEllipsis:hd,CircleEqual:vd,CircleFadingPlus:ud,CircleGauge:ae,CircleHelp:oe,CircleMinus:ie,CircleOff:md,CircleParking:re,CircleParkingOff:se,CirclePause:de,CirclePercent:ne,CirclePlay:le,CirclePlus:ce,CirclePower:pe,CircleSlash:gd,CircleSlash2:he,CircleSlashed:he,CircleStop:ve,CircleUser:me,CircleUserRound:ue,CircleX:ge,CircuitBoard:fd,Citrus:bd,Clapperboard:Md,Clipboard:$d,ClipboardCheck:xd,ClipboardCopy:wd,ClipboardEdit:fe,ClipboardList:kd,ClipboardMinus:Sd,ClipboardPaste:Cd,ClipboardPen:fe,ClipboardPenLine:ye,ClipboardPlus:Hd,ClipboardSignature:ye,ClipboardType:Ld,ClipboardX:Ad,Clock:Fd,Clock1:_d,Clock10:Vd,Clock11:Pd,Clock12:Td,Clock2:qd,Clock3:zd,Clock4:Ed,Clock5:Bd,Clock6:Dd,Clock7:Id,Clock8:Rd,Clock9:Od,Cloud:an,CloudCog:Nd,CloudDownload:be,CloudDrizzle:Ud,CloudFog:Zd,CloudHail:jd,CloudLightning:Gd,CloudMoon:Wd,CloudMoonRain:Jd,CloudOff:Kd,CloudRain:Xd,CloudRainWind:Yd,CloudSnow:Qd,CloudSun:en,CloudSunRain:tn,CloudUpload:Me,Cloudy:on,Clover:sn,Club:rn,Code:dn,Code2:xe,CodeSquare:Da,CodeXml:xe,Codepen:nn,Codesandbox:ln,Coffee:cn,Cog:pn,Coins:hn,Columns:we,Columns2:we,Columns3:ke,Columns4:vn,Combine:un,Command:mn,Compass:gn,Component:yn,Computer:fn,ConciergeBell:bn,Cone:Mn,Construction:xn,Contact:wn,Contact2:Se,ContactRound:Se,Container:kn,Contrast:Sn,Cookie:Cn,CookingPot:Hn,Copy:Pn,CopyCheck:Ln,CopyMinus:An,CopyPlus:$n,CopySlash:_n,CopyX:Vn,Copyleft:Tn,Copyright:qn,CornerDownLeft:zn,CornerDownRight:En,CornerLeftDown:Bn,CornerLeftUp:Dn,CornerRightDown:In,CornerRightUp:Rn,CornerUpLeft:On,CornerUpRight:Fn,Cpu:Nn,CreativeCommons:Un,CreditCard:Zn,Croissant:jn,Crop:Gn,Cross:Jn,Crosshair:Wn,Crown:Kn,Cuboid:Yn,CupSoda:Xn,CurlyBraces:Dt,Currency:Qn,Cylinder:tl,Database:ol,DatabaseBackup:el,DatabaseZap:al,Delete:il,Dessert:sl,Diameter:rl,Diamond:ll,DiamondMinus:dl,DiamondPercent:Ce,DiamondPlus:nl,Dice1:cl,Dice2:pl,Dice3:hl,Dice4:vl,Dice5:ul,Dice6:ml,Dices:gl,Diff:yl,Disc:xl,Disc2:fl,Disc3:bl,DiscAlbum:Ml,Divide:wl,DivideCircle:ee,DivideSquare:Oa,Dna:Sl,DnaOff:kl,Dock:Cl,Dog:Hl,DollarSign:Ll,Donut:Al,DoorClosed:$l,DoorOpen:_l,Dot:Vl,DotSquare:Fa,Download:Pl,DownloadCloud:be,DraftingCompass:Tl,Drama:ql,Dribbble:zl,Drill:El,Droplet:Bl,Droplets:Dl,Drum:Il,Drumstick:Rl,Dumbbell:Ol,Ear:Nl,EarOff:Fl,Earth:He,EarthLock:Ul,Eclipse:Zl,Edit:mt,Edit2:da,Edit3:ra,Egg:Jl,EggFried:jl,EggOff:Gl,Ellipsis:Ae,EllipsisVertical:Le,Equal:Kl,EqualNot:Wl,EqualSquare:Na,Eraser:Yl,Euro:Xl,Expand:Ql,ExternalLink:t0,Eye:a0,EyeOff:e0,Facebook:o0,Factory:i0,Fan:s0,FastForward:r0,Feather:d0,Fence:n0,FerrisWheel:l0,Figma:c0,File:cc,FileArchive:p0,FileAudio:v0,FileAudio2:h0,FileAxis3D:$e,FileAxis3d:$e,FileBadge:m0,FileBadge2:u0,FileBarChart:y0,FileBarChart2:g0,FileBox:f0,FileCheck:M0,FileCheck2:b0,FileClock:x0,FileCode:k0,FileCode2:w0,FileCog:_e,FileCog2:_e,FileDiff:S0,FileDigit:C0,FileDown:H0,FileEdit:Pe,FileHeart:L0,FileImage:A0,FileInput:$0,FileJson:V0,FileJson2:_0,FileKey:T0,FileKey2:P0,FileLineChart:q0,FileLock:E0,FileLock2:z0,FileMinus:D0,FileMinus2:B0,FileMusic:I0,FileOutput:R0,FilePen:Pe,FilePenLine:Ve,FilePieChart:O0,FilePlus:N0,FilePlus2:F0,FileQuestion:U0,FileScan:Z0,FileSearch:G0,FileSearch2:j0,FileSignature:Ve,FileSliders:J0,FileSpreadsheet:W0,FileStack:K0,FileSymlink:Y0,FileTerminal:X0,FileText:Q0,FileType:ec,FileType2:tc,FileUp:ac,FileVideo:ic,FileVideo2:oc,FileVolume:rc,FileVolume2:sc,FileWarning:dc,FileX:lc,FileX2:nc,Files:pc,Film:hc,Filter:uc,FilterX:vc,Fingerprint:mc,FireExtinguisher:gc,Fish:bc,FishOff:yc,FishSymbol:fc,Flag:kc,FlagOff:Mc,FlagTriangleLeft:xc,FlagTriangleRight:wc,Flame:Cc,FlameKindling:Sc,Flashlight:Lc,FlashlightOff:Hc,FlaskConical:$c,FlaskConicalOff:Ac,FlaskRound:_c,FlipHorizontal:Pc,FlipHorizontal2:Vc,FlipVertical:qc,FlipVertical2:Tc,Flower:Ec,Flower2:zc,Focus:Bc,FoldHorizontal:Dc,FoldVertical:Ic,Folder:hp,FolderArchive:Rc,FolderCheck:Oc,FolderClock:Fc,FolderClosed:Nc,FolderCog:Te,FolderCog2:Te,FolderDot:Uc,FolderDown:Zc,FolderEdit:qe,FolderGit:Gc,FolderGit2:jc,FolderHeart:Jc,FolderInput:Wc,FolderKanban:Kc,FolderKey:Yc,FolderLock:Xc,FolderMinus:Qc,FolderOpen:ep,FolderOpenDot:tp,FolderOutput:ap,FolderPen:qe,FolderPlus:op,FolderRoot:ip,FolderSearch:rp,FolderSearch2:sp,FolderSymlink:dp,FolderSync:np,FolderTree:lp,FolderUp:cp,FolderX:pp,Folders:vp,Footprints:up,Forklift:mp,FormInput:na,Forward:gp,Frame:yp,Framer:fp,Frown:bp,Fuel:Mp,Fullscreen:xp,FunctionSquare:Ua,GalleryHorizontal:kp,GalleryHorizontalEnd:wp,GalleryThumbnails:Sp,GalleryVertical:Hp,GalleryVerticalEnd:Cp,Gamepad:Ap,Gamepad2:Lp,GanttChart:$p,GanttChartSquare:Za,Gauge:_p,GaugeCircle:ae,Gavel:Vp,Gem:Pp,Ghost:Tp,Gift:qp,GitBranch:Ep,GitBranchPlus:zp,GitCommit:ze,GitCommitHorizontal:ze,GitCommitVertical:Bp,GitCompare:Ip,GitCompareArrows:Dp,GitFork:Rp,GitGraph:Op,GitMerge:Fp,GitPullRequest:Jp,GitPullRequestArrow:Np,GitPullRequestClosed:Up,GitPullRequestCreate:jp,GitPullRequestCreateArrow:Zp,GitPullRequestDraft:Gp,Github:Wp,Gitlab:Kp,GlassWater:Yp,Glasses:Xp,Globe:th,Globe2:He,GlobeLock:Qp,Goal:eh,Grab:ah,GraduationCap:oh,Grape:ih,Grid:bt,Grid2X2:Ee,Grid2x2:Ee,Grid2x2Check:sh,Grid2x2X:rh,Grid3X3:bt,Grid3x3:bt,Grip:lh,GripHorizontal:dh,GripVertical:nh,Group:ch,Guitar:ph,Ham:hh,Hammer:vh,Hand:fh,HandCoins:uh,HandHeart:mh,HandHelping:Be,HandMetal:gh,HandPlatter:yh,Handshake:bh,HardDrive:wh,HardDriveDownload:Mh,HardDriveUpload:xh,HardHat:kh,Hash:Sh,Haze:Ch,HdmiPort:Hh,Heading:Th,Heading1:Lh,Heading2:Ah,Heading3:$h,Heading4:_h,Heading5:Vh,Heading6:Ph,Headphones:qh,Headset:zh,Heart:Rh,HeartCrack:Eh,HeartHandshake:Bh,HeartOff:Dh,HeartPulse:Ih,Heater:Oh,HelpCircle:oe,HelpingHand:Be,Hexagon:Fh,Highlighter:Nh,History:Uh,Home:Zh,Hop:Gh,HopOff:jh,Hospital:Jh,Hotel:Wh,Hourglass:Kh,IceCream:Ie,IceCream2:De,IceCreamBowl:De,IceCreamCone:Ie,Image:ov,ImageDown:Yh,ImageMinus:Xh,ImageOff:Qh,ImagePlay:tv,ImagePlus:ev,ImageUp:av,Images:iv,Import:sv,Inbox:rv,Indent:Oe,IndentDecrease:Re,IndentIncrease:Oe,IndianRupee:dv,Infinity:nv,Info:lv,Inspect:Ya,InspectionPanel:cv,Instagram:pv,Italic:hv,IterationCcw:vv,IterationCw:uv,JapaneseYen:mv,Joystick:gv,Kanban:yv,KanbanSquare:ja,KanbanSquareDashed:Ia,Key:Mv,KeyRound:fv,KeySquare:bv,Keyboard:kv,KeyboardMusic:xv,KeyboardOff:wv,Lamp:$v,LampCeiling:Sv,LampDesk:Cv,LampFloor:Hv,LampWallDown:Lv,LampWallUp:Av,LandPlot:_v,Landmark:Vv,Languages:Pv,Laptop:Tv,Laptop2:Fe,LaptopMinimal:Fe,Lasso:zv,LassoSelect:qv,Laugh:Ev,Layers:Iv,Layers2:Bv,Layers3:Dv,Layout:sa,LayoutDashboard:Rv,LayoutGrid:Ov,LayoutList:Fv,LayoutPanelLeft:Nv,LayoutPanelTop:Uv,LayoutTemplate:Zv,Leaf:jv,LeafyGreen:Gv,Lectern:Jv,Library:Kv,LibraryBig:Wv,LibrarySquare:Ga,LifeBuoy:Yv,Ligature:Xv,Lightbulb:tu,LightbulbOff:Qv,LineChart:eu,Link:iu,Link2:ou,Link2Off:au,Linkedin:su,List:Mu,ListChecks:ru,ListCollapse:du,ListEnd:nu,ListFilter:lu,ListMinus:cu,ListMusic:pu,ListOrdered:hu,ListPlus:vu,ListRestart:uu,ListStart:mu,ListTodo:gu,ListTree:yu,ListVideo:fu,ListX:bu,Loader:wu,Loader2:Ne,LoaderCircle:Ne,LoaderPinwheel:xu,Locate:Cu,LocateFixed:ku,LocateOff:Su,Lock:Lu,LockKeyhole:Hu,LockKeyholeOpen:Ue,LockOpen:Ze,LogIn:Au,LogOut:$u,Lollipop:_u,Luggage:Vu,MSquare:Ja,Magnet:Pu,Mail:Ou,MailCheck:Tu,MailMinus:qu,MailOpen:zu,MailPlus:Eu,MailQuestion:Bu,MailSearch:Du,MailWarning:Iu,MailX:Ru,Mailbox:Fu,Mails:Nu,Map:Gu,MapPin:Zu,MapPinOff:Uu,MapPinned:ju,Martini:Ju,Maximize:Ku,Maximize2:Wu,Medal:Yu,Megaphone:Qu,MegaphoneOff:Xu,Meh:tm,MemoryStick:em,Menu:am,MenuSquare:Wa,Merge:om,MessageCircle:um,MessageCircleCode:im,MessageCircleDashed:sm,MessageCircleHeart:rm,MessageCircleMore:dm,MessageCircleOff:nm,MessageCirclePlus:lm,MessageCircleQuestion:cm,MessageCircleReply:pm,MessageCircleWarning:hm,MessageCircleX:vm,MessageSquare:$m,MessageSquareCode:mm,MessageSquareDashed:gm,MessageSquareDiff:ym,MessageSquareDot:fm,MessageSquareHeart:bm,MessageSquareMore:Mm,MessageSquareOff:xm,MessageSquarePlus:wm,MessageSquareQuote:km,MessageSquareReply:Sm,MessageSquareShare:Cm,MessageSquareText:Hm,MessageSquareWarning:Lm,MessageSquareX:Am,MessagesSquare:_m,Mic:Pm,Mic2:je,MicOff:Vm,MicVocal:je,Microscope:Tm,Microwave:qm,Milestone:zm,Milk:Bm,MilkOff:Em,Minimize:Im,Minimize2:Dm,Minus:Rm,MinusCircle:ie,MinusSquare:Ka,Monitor:Xm,MonitorCheck:Om,MonitorDot:Fm,MonitorDown:Nm,MonitorOff:Um,MonitorPause:Zm,MonitorPlay:jm,MonitorSmartphone:Gm,MonitorSpeaker:Jm,MonitorStop:Wm,MonitorUp:Km,MonitorX:Ym,Moon:t4,MoonStar:Qm,MoreHorizontal:Ae,MoreVertical:Le,Mountain:a4,MountainSnow:e4,Mouse:n4,MouseOff:o4,MousePointer:d4,MousePointer2:i4,MousePointerBan:s4,MousePointerClick:r4,MousePointerSquareDashed:Ra,Move:x4,Move3D:Ge,Move3d:Ge,MoveDiagonal:c4,MoveDiagonal2:l4,MoveDown:v4,MoveDownLeft:p4,MoveDownRight:h4,MoveHorizontal:u4,MoveLeft:m4,MoveRight:g4,MoveUp:b4,MoveUpLeft:y4,MoveUpRight:f4,MoveVertical:M4,Music:C4,Music2:w4,Music3:k4,Music4:S4,Navigation:$4,Navigation2:L4,Navigation2Off:H4,NavigationOff:A4,Network:_4,Newspaper:V4,Nfc:P4,Notebook:E4,NotebookPen:T4,NotebookTabs:q4,NotebookText:z4,NotepadText:D4,NotepadTextDashed:B4,Nut:R4,NutOff:I4,Octagon:O4,OctagonAlert:Je,OctagonPause:We,OctagonX:Ke,Option:F4,Orbit:N4,Origami:U4,Outdent:Re,Package:X4,Package2:Z4,PackageCheck:j4,PackageMinus:G4,PackageOpen:J4,PackagePlus:W4,PackageSearch:K4,PackageX:Y4,PaintBucket:Q4,PaintRoller:tg,Paintbrush:eg,Paintbrush2:Ye,PaintbrushVertical:Ye,Palette:ag,Palmtree:f1,PanelBottom:sg,PanelBottomClose:og,PanelBottomDashed:Xe,PanelBottomInactive:Xe,PanelBottomOpen:ig,PanelLeft:aa,PanelLeftClose:Qe,PanelLeftDashed:ta,PanelLeftInactive:ta,PanelLeftOpen:ea,PanelRight:ng,PanelRightClose:rg,PanelRightDashed:oa,PanelRightInactive:oa,PanelRightOpen:dg,PanelTop:pg,PanelTopClose:lg,PanelTopDashed:ia,PanelTopInactive:ia,PanelTopOpen:cg,PanelsLeftBottom:hg,PanelsLeftRight:ke,PanelsRightBottom:vg,PanelsTopBottom:pa,PanelsTopLeft:sa,Paperclip:ug,Parentheses:mg,ParkingCircle:re,ParkingCircleOff:se,ParkingMeter:gg,ParkingSquare:Qa,ParkingSquareOff:Xa,PartyPopper:yg,Pause:fg,PauseCircle:de,PauseOctagon:We,PawPrint:bg,PcCase:Mg,Pen:da,PenBox:mt,PenLine:ra,PenOff:xg,PenSquare:mt,PenTool:wg,Pencil:Hg,PencilLine:kg,PencilOff:Sg,PencilRuler:Cg,Pentagon:Lg,Percent:Ag,PercentCircle:ne,PercentDiamond:Ce,PercentSquare:t1,PersonStanding:$g,Phone:Eg,PhoneCall:_g,PhoneForwarded:Vg,PhoneIncoming:Pg,PhoneMissed:Tg,PhoneOff:qg,PhoneOutgoing:zg,Pi:Bg,PiSquare:e1,Piano:Dg,Pickaxe:Ig,PictureInPicture:Og,PictureInPicture2:Rg,PieChart:Fg,PiggyBank:Ng,Pilcrow:jg,PilcrowLeft:Ug,PilcrowRight:Zg,PilcrowSquare:a1,Pill:Jg,PillBottle:Gg,Pin:Kg,PinOff:Wg,Pipette:Yg,Pizza:Xg,Plane:e5,PlaneLanding:Qg,PlaneTakeoff:t5,Play:a5,PlayCircle:le,PlaySquare:o1,Plug:r5,Plug2:o5,PlugZap:s5,PlugZap2:i5,Plus:d5,PlusCircle:ce,PlusSquare:i1,Pocket:l5,PocketKnife:n5,Podcast:c5,Pointer:h5,PointerOff:p5,Popcorn:v5,Popsicle:u5,PoundSterling:m5,Power:y5,PowerCircle:pe,PowerOff:g5,PowerSquare:s1,Presentation:f5,Printer:b5,Projector:M5,Proportions:x5,Puzzle:w5,Pyramid:k5,QrCode:S5,Quote:C5,Rabbit:H5,Radar:L5,Radiation:A5,Radical:$5,Radio:P5,RadioReceiver:_5,RadioTower:V5,Radius:T5,RailSymbol:q5,Rainbow:z5,Rat:E5,Ratio:B5,Receipt:j5,ReceiptCent:D5,ReceiptEuro:I5,ReceiptIndianRupee:R5,ReceiptJapaneseYen:O5,ReceiptPoundSterling:F5,ReceiptRussianRuble:N5,ReceiptSwissFranc:U5,ReceiptText:Z5,RectangleEllipsis:na,RectangleHorizontal:G5,RectangleVertical:J5,Recycle:W5,Redo:X5,Redo2:K5,RedoDot:Y5,RefreshCcw:ty,RefreshCcwDot:Q5,RefreshCw:ay,RefreshCwOff:ey,Refrigerator:oy,Regex:iy,RemoveFormatting:sy,Repeat:ny,Repeat1:ry,Repeat2:dy,Replace:cy,ReplaceAll:ly,Reply:hy,ReplyAll:py,Rewind:vy,Ribbon:uy,Rocket:my,RockingChair:gy,RollerCoaster:yy,Rotate3D:la,Rotate3d:la,RotateCcw:by,RotateCcwSquare:fy,RotateCw:xy,RotateCwSquare:My,Route:ky,RouteOff:wy,Router:Sy,Rows:ca,Rows2:ca,Rows3:pa,Rows4:Cy,Rss:Hy,Ruler:Ly,RussianRuble:Ay,Sailboat:$y,Salad:_y,Sandwich:Vy,Satellite:Ty,SatelliteDish:Py,Save:zy,SaveAll:qy,Scale:Ey,Scale3D:ha,Scale3d:ha,Scaling:By,Scan:Uy,ScanBarcode:Dy,ScanEye:Iy,ScanFace:Ry,ScanLine:Oy,ScanSearch:Fy,ScanText:Ny,ScatterChart:Zy,School:jy,School2:x1,Scissors:Jy,ScissorsLineDashed:Gy,ScissorsSquare:r1,ScissorsSquareDashedBottom:Va,ScreenShare:Ky,ScreenShareOff:Wy,Scroll:Xy,ScrollText:Yy,Search:o3,SearchCheck:Qy,SearchCode:t3,SearchSlash:e3,SearchX:a3,Section:i3,Send:r3,SendHorizonal:va,SendHorizontal:va,SendToBack:s3,SeparatorHorizontal:d3,SeparatorVertical:n3,Server:h3,ServerCog:l3,ServerCrash:c3,ServerOff:p3,Settings:u3,Settings2:v3,Shapes:m3,Share:y3,Share2:g3,Sheet:f3,Shell:b3,Shield:$3,ShieldAlert:M3,ShieldBan:x3,ShieldCheck:w3,ShieldClose:ua,ShieldEllipsis:k3,ShieldHalf:S3,ShieldMinus:C3,ShieldOff:H3,ShieldPlus:L3,ShieldQuestion:A3,ShieldX:ua,Ship:V3,ShipWheel:_3,Shirt:P3,ShoppingBag:T3,ShoppingBasket:q3,ShoppingCart:z3,Shovel:E3,ShowerHead:B3,Shrink:D3,Shrub:I3,Shuffle:R3,Sidebar:aa,SidebarClose:Qe,SidebarOpen:ea,Sigma:O3,SigmaSquare:d1,Signal:j3,SignalHigh:F3,SignalLow:N3,SignalMedium:U3,SignalZero:Z3,Signpost:J3,SignpostBig:G3,Siren:W3,SkipBack:K3,SkipForward:Y3,Skull:X3,Slack:Q3,Slash:t6,SlashSquare:n1,Slice:e6,Sliders:ma,SlidersHorizontal:a6,SlidersVertical:ma,Smartphone:s6,SmartphoneCharging:o6,SmartphoneNfc:i6,Smile:d6,SmilePlus:r6,Snail:n6,Snowflake:l6,Sofa:c6,SortAsc:Vt,SortDesc:At,Soup:p6,Space:h6,Spade:v6,Sparkle:u6,Sparkles:ga,Speaker:m6,Speech:g6,SpellCheck:f6,SpellCheck2:y6,Spline:b6,Split:M6,SplitSquareHorizontal:l1,SplitSquareVertical:c1,SprayCan:x6,Sprout:w6,Square:L6,SquareActivity:ya,SquareArrowDown:Ma,SquareArrowDownLeft:fa,SquareArrowDownRight:ba,SquareArrowLeft:xa,SquareArrowOutDownLeft:wa,SquareArrowOutDownRight:ka,SquareArrowOutUpLeft:Sa,SquareArrowOutUpRight:Ca,SquareArrowRight:Ha,SquareArrowUp:$a,SquareArrowUpLeft:La,SquareArrowUpRight:Aa,SquareAsterisk:_a,SquareBottomDashedScissors:Va,SquareCheck:Ta,SquareCheckBig:Pa,SquareChevronDown:qa,SquareChevronLeft:za,SquareChevronRight:Ea,SquareChevronUp:Ba,SquareCode:Da,SquareDashedBottom:S6,SquareDashedBottomCode:k6,SquareDashedKanban:Ia,SquareDashedMousePointer:Ra,SquareDivide:Oa,SquareDot:Fa,SquareEqual:Na,SquareFunction:Ua,SquareGanttChart:Za,SquareKanban:ja,SquareLibrary:Ga,SquareM:Ja,SquareMenu:Wa,SquareMinus:Ka,SquareMousePointer:Ya,SquareParking:Qa,SquareParkingOff:Xa,SquarePen:mt,SquarePercent:t1,SquarePi:e1,SquarePilcrow:a1,SquarePlay:o1,SquarePlus:i1,SquarePower:s1,SquareRadical:C6,SquareScissors:r1,SquareSigma:d1,SquareSlash:n1,SquareSplitHorizontal:l1,SquareSplitVertical:c1,SquareStack:H6,SquareTerminal:p1,SquareUser:v1,SquareUserRound:h1,SquareX:u1,Squircle:A6,Squirrel:$6,Stamp:_6,Star:T6,StarHalf:V6,StarOff:P6,Stars:ga,StepBack:q6,StepForward:z6,Stethoscope:E6,Sticker:B6,StickyNote:D6,StopCircle:ve,Store:I6,StretchHorizontal:R6,StretchVertical:O6,Strikethrough:F6,Subscript:N6,Subtitles:It,Sun:J6,SunDim:U6,SunMedium:Z6,SunMoon:j6,SunSnow:G6,Sunrise:W6,Sunset:K6,Superscript:Y6,SwatchBook:X6,SwissFranc:Q6,SwitchCamera:t8,Sword:e8,Swords:a8,Syringe:o8,Table:c8,Table2:i8,TableCellsMerge:s8,TableCellsSplit:r8,TableColumnsSplit:d8,TableProperties:n8,TableRowsSplit:l8,Tablet:h8,TabletSmartphone:p8,Tablets:v8,Tag:u8,Tags:m8,Tally1:g8,Tally2:y8,Tally3:f8,Tally4:b8,Tally5:M8,Tangent:x8,Target:w8,Telescope:k8,Tent:C8,TentTree:S8,Terminal:H8,TerminalSquare:p1,TestTube:L8,TestTube2:m1,TestTubeDiagonal:m1,TestTubes:A8,Text:T8,TextCursor:_8,TextCursorInput:$8,TextQuote:V8,TextSearch:P8,TextSelect:g1,TextSelection:g1,Theater:q8,Thermometer:B8,ThermometerSnowflake:z8,ThermometerSun:E8,ThumbsDown:D8,ThumbsUp:I8,Ticket:j8,TicketCheck:R8,TicketMinus:O8,TicketPercent:F8,TicketPlus:N8,TicketSlash:U8,TicketX:Z8,Timer:W8,TimerOff:G8,TimerReset:J8,ToggleLeft:K8,ToggleRight:Y8,Tornado:X8,Torus:Q8,Touchpad:e7,TouchpadOff:t7,TowerControl:a7,ToyBrick:o7,Tractor:i7,TrafficCone:s7,Train:y1,TrainFront:d7,TrainFrontTunnel:r7,TrainTrack:n7,TramFront:y1,Trash:c7,Trash2:l7,TreeDeciduous:p7,TreePalm:f1,TreePine:h7,Trees:v7,Trello:u7,TrendingDown:m7,TrendingUp:g7,Triangle:f7,TriangleAlert:b1,TriangleRight:y7,Trophy:b7,Truck:M7,Turtle:x7,Tv:k7,Tv2:M1,TvMinimal:M1,TvMinimalPlay:w7,Twitch:S7,Twitter:C7,Type:H7,Umbrella:A7,UmbrellaOff:L7,Underline:$7,Undo:P7,Undo2:_7,UndoDot:V7,UnfoldHorizontal:T7,UnfoldVertical:q7,Ungroup:z7,University:x1,Unlink:B7,Unlink2:E7,Unlock:Ze,UnlockKeyhole:Ue,Unplug:D7,Upload:I7,UploadCloud:Me,Usb:R7,User:J7,User2:L1,UserCheck:O7,UserCheck2:w1,UserCircle:me,UserCircle2:ue,UserCog:F7,UserCog2:k1,UserMinus:N7,UserMinus2:S1,UserPlus:U7,UserPlus2:C1,UserRound:L1,UserRoundCheck:w1,UserRoundCog:k1,UserRoundMinus:S1,UserRoundPlus:C1,UserRoundSearch:Z7,UserRoundX:H1,UserSearch:j7,UserSquare:v1,UserSquare2:h1,UserX:G7,UserX2:H1,Users:W7,Users2:A1,UsersRound:A1,Utensils:Y7,UtensilsCrossed:K7,UtilityPole:X7,Variable:Q7,Vault:tf,Vegan:ef,VenetianMask:af,Verified:qt,Vibrate:sf,VibrateOff:of,Video:df,VideoOff:rf,Videotape:nf,View:lf,Voicemail:cf,Volume:uf,Volume1:pf,Volume2:hf,VolumeX:vf,Vote:mf,Wallet:yf,Wallet2:$1,WalletCards:gf,WalletMinimal:$1,Wallpaper:ff,Wand:bf,Wand2:_1,WandSparkles:_1,Warehouse:Mf,WashingMachine:xf,Watch:wf,Waves:kf,Waypoints:Sf,Webcam:Cf,Webhook:Lf,WebhookOff:Hf,Weight:Af,Wheat:_f,WheatOff:$f,WholeWord:Vf,Wifi:Tf,WifiOff:Pf,Wind:qf,Wine:Ef,WineOff:zf,Workflow:Bf,Worm:Df,WrapText:If,Wrench:Rf,X:Of,XCircle:ge,XOctagon:Ke,XSquare:u1,Youtube:Ff,Zap:Uf,ZapOff:Nf,ZoomIn:Zf,ZoomOut:jf},Symbol.toStringTag,{value:"Module"}));/**
  * @license lucide v0.395.0 - ISC
  *
  * This source code is licensed under the ISC license.
@@ -9099,7 +9099,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
                 <div style="position: relative; height: 120px; background: #f1f5f9;">
                   <img src="${T.image}" alt="${T.title||"Global Food Banner"}" style="width: 100%; height: 100%; object-fit: cover;" />
+                  <!-- Offer badge card preview commented out (preserved for future restore)
                   ${T.offerText?`<span style="position: absolute; top: 8px; left: 8px; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;">${T.offerText}</span>`:""}
+                  -->
                   <span style="position: absolute; top: 8px; right: 8px; background: ${T.isActive!==!1?"#dcfce7":"#fef3c7"}; color: ${T.isActive!==!1?"#166534":"#92400e"}; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;">
                     ${T.isActive!==!1?"Active":"Disabled"}
                   </span>
@@ -9180,13 +9182,13 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,dt(),p){if(it(),st(),u){const{msg:T,type:B}=u;u=null;const R=a.querySelector("#hero-status-box");R&&(R.style.display="flex",R.style.background=B==="error"?"rgba(239, 68, 68, 0.1)":"rgba(34, 197, 94, 0.1)",R.style.color=B==="error"?"#dc2626":"#16a34a",R.style.border=B==="error"?"1px solid rgba(239, 68, 68, 0.25)":"1px solid rgba(34, 197, 94, 0.25)",R.innerHTML=`<i data-lucide="${B==="error"?"alert-triangle":"check-circle-2"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${T}</span>`)}if(H){const{msg:T,type:B}=H;H=null;const R=a.querySelector("#dark-hero-status-box");R&&(R.style.display="flex",R.style.background=B==="error"?"rgba(239, 68, 68, 0.1)":"rgba(34, 197, 94, 0.1)",R.style.color=B==="error"?"#dc2626":"#16a34a",R.style.border=B==="error"?"1px solid rgba(239, 68, 68, 0.25)":"1px solid rgba(34, 197, 94, 0.25)",R.innerHTML=`<i data-lucide="${B==="error"?"alert-triangle":"check-circle-2"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${T}</span>`)}}window.lucide&&window.lucide.createIcons()}function it(){const p=a.querySelector("#hero-file-input"),y=a.querySelector("#hero-dropzone");a.querySelector("#hero-progress-box"),a.querySelector("#hero-progress-fill"),a.querySelector("#hero-progress-percent"),a.querySelector("#hero-progress-label");const L=a.querySelector("#hero-status-box"),C=a.querySelector("#btn-remove-hero"),k=a.querySelector("#btn-submit-hero");function S(V,z="info"){L&&(L.style.display="flex",z==="error"?(L.style.background="rgba(239, 68, 68, 0.1)",L.style.color="#dc2626",L.style.border="1px solid rgba(239, 68, 68, 0.25)"):z==="success"?(L.style.background="rgba(34, 197, 94, 0.1)",L.style.color="#16a34a",L.style.border="1px solid rgba(34, 197, 94, 0.25)"):(L.style.background="var(--bg-surface-secondary)",L.style.color="var(--text-main)",L.style.border="1px solid var(--border-light)"),L.innerHTML=`
-        <i data-lucide="${z==="error"?"alert-triangle":z==="success"?"check-circle-2":"info"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+    `,dt(),p){if(it(),st(),u){const{msg:T,type:B}=u;u=null;const R=a.querySelector("#hero-status-box");R&&(R.style.display="flex",R.style.background=B==="error"?"rgba(239, 68, 68, 0.1)":"rgba(34, 197, 94, 0.1)",R.style.color=B==="error"?"#dc2626":"#16a34a",R.style.border=B==="error"?"1px solid rgba(239, 68, 68, 0.25)":"1px solid rgba(34, 197, 94, 0.25)",R.innerHTML=`<i data-lucide="${B==="error"?"alert-triangle":"check-circle-2"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${T}</span>`)}if(H){const{msg:T,type:B}=H;H=null;const R=a.querySelector("#dark-hero-status-box");R&&(R.style.display="flex",R.style.background=B==="error"?"rgba(239, 68, 68, 0.1)":"rgba(34, 197, 94, 0.1)",R.style.color=B==="error"?"#dc2626":"#16a34a",R.style.border=B==="error"?"1px solid rgba(239, 68, 68, 0.25)":"1px solid rgba(34, 197, 94, 0.25)",R.innerHTML=`<i data-lucide="${B==="error"?"alert-triangle":"check-circle-2"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${T}</span>`)}}window.lucide&&window.lucide.createIcons()}function it(){const p=a.querySelector("#hero-file-input"),y=a.querySelector("#hero-dropzone");a.querySelector("#hero-progress-box"),a.querySelector("#hero-progress-fill"),a.querySelector("#hero-progress-percent"),a.querySelector("#hero-progress-label");const L=a.querySelector("#hero-status-box"),C=a.querySelector("#btn-remove-hero"),k=a.querySelector("#btn-submit-hero");function S(V,E="info"){L&&(L.style.display="flex",E==="error"?(L.style.background="rgba(239, 68, 68, 0.1)",L.style.color="#dc2626",L.style.border="1px solid rgba(239, 68, 68, 0.25)"):E==="success"?(L.style.background="rgba(34, 197, 94, 0.1)",L.style.color="#16a34a",L.style.border="1px solid rgba(34, 197, 94, 0.25)"):(L.style.background="var(--bg-surface-secondary)",L.style.color="var(--text-main)",L.style.border="1px solid var(--border-light)"),L.innerHTML=`
+        <i data-lucide="${E==="error"?"alert-triangle":E==="success"?"check-circle-2":"info"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
         <span>${V}</span>
-      `,window.lucide&&window.lucide.createIcons())}function T(){L&&(L.style.display="none",L.innerHTML="")}const B=y==null?void 0:y.querySelector("#btn-upload-hero-trigger");B&&(B.onclick=V=>{V.stopPropagation(),p==null||p.click()});const R=y==null?void 0:y.querySelector("#btn-change-hero");R&&(R.onclick=V=>{V.stopPropagation(),p==null||p.click()});const rt=a.querySelector("#hero-enabled-toggle"),ot=a.querySelector("#hero-bg-size"),X=a.querySelector("#hero-pos-x"),Q=a.querySelector("#hero-pos-y"),nt=a.querySelector("#hero-overlay-opacity");function E(){const V=a.querySelector("#hero-preview-img"),z=a.querySelector("#hero-preview-readability"),N=a.querySelector("#hero-pos-x-val"),J=a.querySelector("#hero-pos-y-val"),K=a.querySelector("#hero-overlay-opacity-val");N&&(N.textContent=`${n}%`),J&&(J.textContent=`${i}%`),K&&(K.textContent=`${Math.round(c*100)}%`),V&&(V.style.display=d?"block":"none",V.style.objectFit=v,V.style.objectPosition=`${n}% ${i}%`),z&&(z.style.background=`rgba(255, 248, 240, ${d?c:1})`)}rt==null||rt.addEventListener("change",V=>{d=!!V.target.checked,E()}),ot==null||ot.addEventListener("change",V=>{v=V.target.value==="contain"?"contain":"cover",E()}),X==null||X.addEventListener("input",V=>{n=Number(V.target.value)||0,E()}),Q==null||Q.addEventListener("input",V=>{i=Number(V.target.value)||0,E()}),nt==null||nt.addEventListener("input",V=>{c=Number(V.target.value)||0,E()});async function I(V){var z,N;if(V&&V.stopPropagation(),!!confirm("Reset the customer app home hero background to the default sunset beach?")){C&&(C.disabled=!0,C.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Resetting...'),k&&(k.disabled=!0),window.lucide&&window.lucide.createIcons();try{await x.removeHomeHero(),o=null,r=null,s=null,l=null,d=!0,n=50,i=50,v="cover",c=.35,(z=window.showToast)==null||z.call(window,"Hero background reset to default.","success"),j(),S("Home hero background reset to default successfully.","success")}catch(J){console.error("Failed to reset hero image:",J),S(J.message||"Failed to reset hero image. Please try again.","error"),(N=window.showToast)==null||N.call(window,J.message||"Failed to reset hero image.","error"),C&&(C.disabled=!1,C.innerHTML='<i data-lucide="rotate-ccw"></i> Reset to Default'),k&&(k.disabled=!1),window.lucide&&window.lucide.createIcons()}}}async function P(V){var J,K;V&&V.stopPropagation();const z=s||o||null,N=l||r||null;k&&(k.disabled=!0,k.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...'),C&&(C.disabled=!0),window.lucide&&window.lucide.createIcons();try{const U=await x.updateHomeHero({image_url:z,public_id:N,enabled:d,position_x:n,position_y:i,background_size:v,overlay_opacity:c});o=U.image_url??z,r=U.public_id??N,s=o,l=r,S("Customer app home hero background settings saved and active!","success"),(J=window.showToast)==null||J.call(window,"Hero background updated successfully.","success"),k&&(k.disabled=!1,k.innerHTML='<i data-lucide="check"></i> Saved'),C&&(C.disabled=!1),window.lucide&&window.lucide.createIcons(),setTimeout(()=>{k&&(k.innerHTML='<i data-lucide="save"></i> Save Changes',window.lucide&&window.lucide.createIcons())},2200)}catch(U){console.error("Failed to submit hero settings:",U),S(U.message||"Failed to save home hero background settings.","error"),(K=window.showToast)==null||K.call(window,U.message||"Failed to save hero background.","error"),k&&(k.disabled=!1,k.innerHTML='<i data-lucide="save"></i> Save Changes'),C&&(C.disabled=!1),window.lucide&&window.lucide.createIcons()}}C&&(C.onclick=I),k&&(k.onclick=P),y&&(y.onclick=()=>{!y.classList.contains("has-preview")&&p&&p.click()},y.ondragover=V=>{V.preventDefault(),V.stopPropagation(),y.classList.add("drag-over")},y.ondragleave=V=>{V.preventDefault(),V.stopPropagation(),y.classList.remove("drag-over")},y.ondrop=V=>{var z,N;V.preventDefault(),V.stopPropagation(),y.classList.remove("drag-over"),(N=(z=V.dataTransfer)==null?void 0:z.files)!=null&&N.length&&O(V.dataTransfer.files[0])}),p==null||p.addEventListener("change",V=>{var z;(z=V.target.files)!=null&&z.length&&O(V.target.files[0])});async function O(V){var lt;if(!V)return;const z=["image/jpeg","image/jpg","image/png","image/webp"],N=V.name?V.name.split(".").pop().toLowerCase():"",J=["jpg","jpeg","png","webp"],K=z.includes((V.type||"").toLowerCase()),U=J.includes(N);if(!K&&!U){S("Invalid file format. Please upload a JPG, JPEG, PNG, or WebP image.","error");return}const W=5*1024*1024;if(V.size>W){S(`File size exceeds 5 MB limit (${(V.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}T();const Z=s;let Y=null;try{Y=URL.createObjectURL(V),s=Y,j()}catch{}const tt=a.querySelector("#hero-progress-box"),G=a.querySelector("#hero-progress-fill"),F=a.querySelector("#hero-progress-percent"),et=a.querySelector("#hero-progress-label");tt&&(tt.style.display="block"),G&&(G.style.width="5%"),F&&(F.textContent="5%"),et&&(et.textContent=`Uploading ${V.name} to Cloudinary...`);try{const at=await x.uploadHeroImage(V,vt=>{const ut=a.querySelector("#hero-progress-fill"),wt=a.querySelector("#hero-progress-percent");ut&&(ut.style.width=`${vt}%`),wt&&(wt.textContent=`${vt}%`)}),ct=at.secure_url||at.url;if(!ct)throw new Error("Cloudinary upload succeeded but no image URL was returned.");s=ct,l=at.public_id||null,o=ct,r=l,(lt=window.showToast)==null||lt.call(window,"Image uploaded to Cloudinary. Click Save Changes to confirm.","info"),u={msg:'Image uploaded to Cloudinary successfully! Preview updated — click "Save Changes" to confirm.',type:"success"},j()}catch(at){console.error("Hero background upload failed:",at),s=Z,u={msg:at.message||"Hero background upload failed. Please verify Cloudinary configuration.",type:"error"},j()}finally{if(Y)try{URL.revokeObjectURL(Y)}catch{}const at=a.querySelector("#hero-progress-box");at&&(at.style.display="none");const ct=a.querySelector("#hero-file-input");ct&&(ct.value="")}}}function st(){const p=a.querySelector("#dark-hero-file-input"),y=a.querySelector("#dark-hero-dropzone"),L=a.querySelector("#dark-hero-status-box"),C=a.querySelector("#btn-remove-dark-hero"),k=a.querySelector("#btn-submit-dark-hero");function S(P,O="info"){L&&(L.style.display="flex",O==="error"?(L.style.background="rgba(239, 68, 68, 0.1)",L.style.color="#dc2626",L.style.border="1px solid rgba(239, 68, 68, 0.25)"):O==="success"?(L.style.background="rgba(34, 197, 94, 0.1)",L.style.color="#16a34a",L.style.border="1px solid rgba(34, 197, 94, 0.25)"):(L.style.background="var(--bg-surface-secondary)",L.style.color="var(--text-main)",L.style.border="1px solid var(--border-light)"),L.innerHTML=`
-        <i data-lucide="${O==="error"?"alert-triangle":O==="success"?"check-circle-2":"info"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+      `,window.lucide&&window.lucide.createIcons())}function T(){L&&(L.style.display="none",L.innerHTML="")}const B=y==null?void 0:y.querySelector("#btn-upload-hero-trigger");B&&(B.onclick=V=>{V.stopPropagation(),p==null||p.click()});const R=y==null?void 0:y.querySelector("#btn-change-hero");R&&(R.onclick=V=>{V.stopPropagation(),p==null||p.click()});const rt=a.querySelector("#hero-enabled-toggle"),ot=a.querySelector("#hero-bg-size"),X=a.querySelector("#hero-pos-x"),Q=a.querySelector("#hero-pos-y"),nt=a.querySelector("#hero-overlay-opacity");function z(){const V=a.querySelector("#hero-preview-img"),E=a.querySelector("#hero-preview-readability"),N=a.querySelector("#hero-pos-x-val"),J=a.querySelector("#hero-pos-y-val"),K=a.querySelector("#hero-overlay-opacity-val");N&&(N.textContent=`${n}%`),J&&(J.textContent=`${i}%`),K&&(K.textContent=`${Math.round(c*100)}%`),V&&(V.style.display=d?"block":"none",V.style.objectFit=v,V.style.objectPosition=`${n}% ${i}%`),E&&(E.style.background=`rgba(255, 248, 240, ${d?c:1})`)}rt==null||rt.addEventListener("change",V=>{d=!!V.target.checked,z()}),ot==null||ot.addEventListener("change",V=>{v=V.target.value==="contain"?"contain":"cover",z()}),X==null||X.addEventListener("input",V=>{n=Number(V.target.value)||0,z()}),Q==null||Q.addEventListener("input",V=>{i=Number(V.target.value)||0,z()}),nt==null||nt.addEventListener("input",V=>{c=Number(V.target.value)||0,z()});async function I(V){var E,N;if(V&&V.stopPropagation(),!!confirm("Reset the customer app home hero background to the default sunset beach?")){C&&(C.disabled=!0,C.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Resetting...'),k&&(k.disabled=!0),window.lucide&&window.lucide.createIcons();try{await x.removeHomeHero(),o=null,r=null,s=null,l=null,d=!0,n=50,i=50,v="cover",c=.35,(E=window.showToast)==null||E.call(window,"Hero background reset to default.","success"),j(),S("Home hero background reset to default successfully.","success")}catch(J){console.error("Failed to reset hero image:",J),S(J.message||"Failed to reset hero image. Please try again.","error"),(N=window.showToast)==null||N.call(window,J.message||"Failed to reset hero image.","error"),C&&(C.disabled=!1,C.innerHTML='<i data-lucide="rotate-ccw"></i> Reset to Default'),k&&(k.disabled=!1),window.lucide&&window.lucide.createIcons()}}}async function P(V){var J,K;V&&V.stopPropagation();const E=s||o||null,N=l||r||null;k&&(k.disabled=!0,k.innerHTML='<i data-lucide="loader-2" style="width: 14px; height: 14px; animation: spin 1s linear infinite;"></i> Saving...'),C&&(C.disabled=!0),window.lucide&&window.lucide.createIcons();try{const U=await x.updateHomeHero({image_url:E,public_id:N,enabled:d,position_x:n,position_y:i,background_size:v,overlay_opacity:c});o=U.image_url??E,r=U.public_id??N,s=o,l=r,S("Customer app home hero background settings saved and active!","success"),(J=window.showToast)==null||J.call(window,"Hero background updated successfully.","success"),k&&(k.disabled=!1,k.innerHTML='<i data-lucide="check"></i> Saved'),C&&(C.disabled=!1),window.lucide&&window.lucide.createIcons(),setTimeout(()=>{k&&(k.innerHTML='<i data-lucide="save"></i> Save Changes',window.lucide&&window.lucide.createIcons())},2200)}catch(U){console.error("Failed to submit hero settings:",U),S(U.message||"Failed to save home hero background settings.","error"),(K=window.showToast)==null||K.call(window,U.message||"Failed to save hero background.","error"),k&&(k.disabled=!1,k.innerHTML='<i data-lucide="save"></i> Save Changes'),C&&(C.disabled=!1),window.lucide&&window.lucide.createIcons()}}C&&(C.onclick=I),k&&(k.onclick=P),y&&(y.onclick=()=>{!y.classList.contains("has-preview")&&p&&p.click()},y.ondragover=V=>{V.preventDefault(),V.stopPropagation(),y.classList.add("drag-over")},y.ondragleave=V=>{V.preventDefault(),V.stopPropagation(),y.classList.remove("drag-over")},y.ondrop=V=>{var E,N;V.preventDefault(),V.stopPropagation(),y.classList.remove("drag-over"),(N=(E=V.dataTransfer)==null?void 0:E.files)!=null&&N.length&&F(V.dataTransfer.files[0])}),p==null||p.addEventListener("change",V=>{var E;(E=V.target.files)!=null&&E.length&&F(V.target.files[0])});async function F(V){var lt;if(!V)return;const E=["image/jpeg","image/jpg","image/png","image/webp"],N=V.name?V.name.split(".").pop().toLowerCase():"",J=["jpg","jpeg","png","webp"],K=E.includes((V.type||"").toLowerCase()),U=J.includes(N);if(!K&&!U){S("Invalid file format. Please upload a JPG, JPEG, PNG, or WebP image.","error");return}const W=5*1024*1024;if(V.size>W){S(`File size exceeds 5 MB limit (${(V.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}T();const Z=s;let Y=null;try{Y=URL.createObjectURL(V),s=Y,j()}catch{}const tt=a.querySelector("#hero-progress-box"),G=a.querySelector("#hero-progress-fill"),O=a.querySelector("#hero-progress-percent"),at=a.querySelector("#hero-progress-label");tt&&(tt.style.display="block"),G&&(G.style.width="5%"),O&&(O.textContent="5%"),at&&(at.textContent=`Uploading ${V.name} to Cloudinary...`);try{const et=await x.uploadHeroImage(V,vt=>{const ut=a.querySelector("#hero-progress-fill"),wt=a.querySelector("#hero-progress-percent");ut&&(ut.style.width=`${vt}%`),wt&&(wt.textContent=`${vt}%`)}),ct=et.secure_url||et.url;if(!ct)throw new Error("Cloudinary upload succeeded but no image URL was returned.");s=ct,l=et.public_id||null,o=ct,r=l,(lt=window.showToast)==null||lt.call(window,"Image uploaded to Cloudinary. Click Save Changes to confirm.","info"),u={msg:'Image uploaded to Cloudinary successfully! Preview updated — click "Save Changes" to confirm.',type:"success"},j()}catch(et){console.error("Hero background upload failed:",et),s=Z,u={msg:et.message||"Hero background upload failed. Please verify Cloudinary configuration.",type:"error"},j()}finally{if(Y)try{URL.revokeObjectURL(Y)}catch{}const et=a.querySelector("#hero-progress-box");et&&(et.style.display="none");const ct=a.querySelector("#hero-file-input");ct&&(ct.value="")}}}function st(){const p=a.querySelector("#dark-hero-file-input"),y=a.querySelector("#dark-hero-dropzone"),L=a.querySelector("#dark-hero-status-box"),C=a.querySelector("#btn-remove-dark-hero"),k=a.querySelector("#btn-submit-dark-hero");function S(P,F="info"){L&&(L.style.display="flex",F==="error"?(L.style.background="rgba(239, 68, 68, 0.1)",L.style.color="#dc2626",L.style.border="1px solid rgba(239, 68, 68, 0.25)"):F==="success"?(L.style.background="rgba(34, 197, 94, 0.1)",L.style.color="#16a34a",L.style.border="1px solid rgba(34, 197, 94, 0.25)"):(L.style.background="var(--bg-surface-secondary)",L.style.color="var(--text-main)",L.style.border="1px solid var(--border-light)"),L.innerHTML=`
+        <i data-lucide="${F==="error"?"alert-triangle":F==="success"?"check-circle-2":"info"}" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
         <span>${P}</span>
-      `,window.lucide&&window.lucide.createIcons())}const T=y==null?void 0:y.querySelector("#btn-change-dark-hero");T&&(T.onclick=P=>{P.stopPropagation(),p==null||p.click()});const B=a.querySelector("#dark-hero-enabled-toggle"),R=a.querySelector("#dark-hero-bg-size"),rt=a.querySelector("#dark-hero-pos-x"),ot=a.querySelector("#dark-hero-pos-y"),X=a.querySelector("#dark-hero-overlay-opacity");function Q(){const P=a.querySelector("#dark-hero-preview-img"),O=a.querySelector("#dark-hero-preview-readability"),V=a.querySelector("#dark-hero-pos-x-val"),z=a.querySelector("#dark-hero-pos-y-val"),N=a.querySelector("#dark-hero-overlay-opacity-val");V&&(V.textContent=`${_}%`),z&&(z.textContent=`${$}%`),N&&(N.textContent=`${M}`),P&&(P.style.objectFit=A,P.style.objectPosition=`${_}% ${$}%`,P.style.opacity=f?"1":"0.35"),O&&(O.style.background=`linear-gradient(180deg, rgba(15,17,21,${M}) 0%, rgba(15,17,21,${Math.min(.95,Number(M)+.12)}) 100%)`)}B==null||B.addEventListener("change",P=>{f=P.target.checked,Q()}),R==null||R.addEventListener("change",P=>{A=P.target.value==="contain"?"contain":"cover",Q()}),rt==null||rt.addEventListener("input",P=>{_=Number(P.target.value),Q()}),ot==null||ot.addEventListener("input",P=>{$=Number(P.target.value),Q()}),X==null||X.addEventListener("input",P=>{M=Number(P.target.value),Q()});async function nt(){var V;const P=h||b,O=m||g;k&&(k.disabled=!0,k.innerHTML="Saving Dark Mode Settings...");try{await x.updateDarkHomeHero({image_url:P||null,public_id:O||null,enabled:f,position_x:_,position_y:$,background_size:A,overlay_opacity:M}),b=P||null,g=O||null,h=null,m=null,(V=window.showToast)==null||V.call(window,"Dark Mode home background saved!","success"),H={msg:"Dark Mode home background saved! Customer App Dark Mode will reflect this update.",type:"success"},j()}catch(z){S(z.message||"Failed to save Dark Mode background.","error"),k&&(k.disabled=!1,k.innerHTML='<i data-lucide="check" style="width: 14px; height: 14px;"></i> Save Dark Mode Changes',window.lucide&&window.lucide.createIcons())}}async function E(){var P;if(confirm("Reset the Dark Mode Home Background back to the default moonlit Bengal beach image?")){C&&(C.disabled=!0,C.innerHTML="Resetting...");try{await x.removeDarkHomeHero(),b=null,g=null,h=null,m=null,f=!0,_=50,$=50,A="cover",M=.45,(P=window.showToast)==null||P.call(window,"Dark Mode home background reset to default moon image.","success"),H={msg:"Dark Mode home background reset to default moonlit beach.",type:"success"},j()}catch(O){S(O.message||"Failed to reset Dark Mode background.","error"),C&&(C.disabled=!1,C.innerHTML='<i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i> Reset to Default Moon Image',window.lucide&&window.lucide.createIcons())}}}C&&(C.onclick=E),k&&(k.onclick=nt),y&&(y.onclick=()=>{p&&p.click()},y.ondragover=P=>{P.preventDefault(),P.stopPropagation(),y.classList.add("drag-over")},y.ondragleave=P=>{P.preventDefault(),P.stopPropagation(),y.classList.remove("drag-over")},y.ondrop=P=>{var O,V;P.preventDefault(),P.stopPropagation(),y.classList.remove("drag-over"),(V=(O=P.dataTransfer)==null?void 0:O.files)!=null&&V.length&&I(P.dataTransfer.files[0])}),p==null||p.addEventListener("change",P=>{var O;(O=P.target.files)!=null&&O.length&&I(P.target.files[0])});async function I(P){var W;if(!["image/jpeg","image/png","image/webp"].includes(P.type)){S("Unsupported file type. Please choose a JPG, PNG, or WebP image.","error");return}if(P.size>5*1024*1024){S("Image size exceeds the 5 MB limit.","error");return}const V=h;let z=null;try{z=URL.createObjectURL(P);const Z=a.querySelector("#dark-hero-preview-img");Z&&(Z.src=z)}catch{}const N=a.querySelector("#dark-hero-progress-box"),J=a.querySelector("#dark-hero-progress-fill"),K=a.querySelector("#dark-hero-progress-percent"),U=a.querySelector("#dark-hero-progress-label");N&&(N.style.display="block"),J&&(J.style.width="5%"),K&&(K.textContent="5%"),U&&(U.textContent=`Uploading ${P.name} to Cloudinary...`);try{const Z=await x.uploadHeroImage(P,tt=>{const G=a.querySelector("#dark-hero-progress-fill"),F=a.querySelector("#dark-hero-progress-percent");G&&(G.style.width=`${tt}%`),F&&(F.textContent=`${tt}%`)}),Y=Z.secure_url||Z.url;if(!Y)throw new Error("Cloudinary upload succeeded but no image URL was returned.");h=Y,m=Z.public_id||null,b=Y,g=m,(W=window.showToast)==null||W.call(window,"Dark Mode image uploaded to Cloudinary. Click Save Dark Mode Changes to confirm.","info"),H={msg:'Dark Mode image uploaded to Cloudinary! Preview updated — click "Save Dark Mode Changes" to confirm.',type:"success"},j()}catch(Z){console.error("Dark Mode hero upload failed:",Z),h=V,H={msg:Z.message||"Dark Mode hero upload failed.",type:"error"},j()}finally{if(z)try{URL.revokeObjectURL(z)}catch{}const Z=a.querySelector("#dark-hero-progress-box");Z&&(Z.style.display="none");const Y=a.querySelector("#dark-hero-file-input");Y&&(Y.value="")}}}function dt(){var L,C,k;const p=a.querySelector("#gfb-modal-root");function y(S=null){if(!p)return;const T=!!S;let B=(S==null?void 0:S.image)||"",R=(S==null?void 0:S.imagePublicId)||null,rt=!1;p.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons())}const T=y==null?void 0:y.querySelector("#btn-change-dark-hero");T&&(T.onclick=P=>{P.stopPropagation(),p==null||p.click()});const B=a.querySelector("#dark-hero-enabled-toggle"),R=a.querySelector("#dark-hero-bg-size"),rt=a.querySelector("#dark-hero-pos-x"),ot=a.querySelector("#dark-hero-pos-y"),X=a.querySelector("#dark-hero-overlay-opacity");function Q(){const P=a.querySelector("#dark-hero-preview-img"),F=a.querySelector("#dark-hero-preview-readability"),V=a.querySelector("#dark-hero-pos-x-val"),E=a.querySelector("#dark-hero-pos-y-val"),N=a.querySelector("#dark-hero-overlay-opacity-val");V&&(V.textContent=`${_}%`),E&&(E.textContent=`${$}%`),N&&(N.textContent=`${M}`),P&&(P.style.objectFit=A,P.style.objectPosition=`${_}% ${$}%`,P.style.opacity=f?"1":"0.35"),F&&(F.style.background=`linear-gradient(180deg, rgba(15,17,21,${M}) 0%, rgba(15,17,21,${Math.min(.95,Number(M)+.12)}) 100%)`)}B==null||B.addEventListener("change",P=>{f=P.target.checked,Q()}),R==null||R.addEventListener("change",P=>{A=P.target.value==="contain"?"contain":"cover",Q()}),rt==null||rt.addEventListener("input",P=>{_=Number(P.target.value),Q()}),ot==null||ot.addEventListener("input",P=>{$=Number(P.target.value),Q()}),X==null||X.addEventListener("input",P=>{M=Number(P.target.value),Q()});async function nt(){var V;const P=h||b,F=m||g;k&&(k.disabled=!0,k.innerHTML="Saving Dark Mode Settings...");try{await x.updateDarkHomeHero({image_url:P||null,public_id:F||null,enabled:f,position_x:_,position_y:$,background_size:A,overlay_opacity:M}),b=P||null,g=F||null,h=null,m=null,(V=window.showToast)==null||V.call(window,"Dark Mode home background saved!","success"),H={msg:"Dark Mode home background saved! Customer App Dark Mode will reflect this update.",type:"success"},j()}catch(E){S(E.message||"Failed to save Dark Mode background.","error"),k&&(k.disabled=!1,k.innerHTML='<i data-lucide="check" style="width: 14px; height: 14px;"></i> Save Dark Mode Changes',window.lucide&&window.lucide.createIcons())}}async function z(){var P;if(confirm("Reset the Dark Mode Home Background back to the default moonlit Bengal beach image?")){C&&(C.disabled=!0,C.innerHTML="Resetting...");try{await x.removeDarkHomeHero(),b=null,g=null,h=null,m=null,f=!0,_=50,$=50,A="cover",M=.45,(P=window.showToast)==null||P.call(window,"Dark Mode home background reset to default moon image.","success"),H={msg:"Dark Mode home background reset to default moonlit beach.",type:"success"},j()}catch(F){S(F.message||"Failed to reset Dark Mode background.","error"),C&&(C.disabled=!1,C.innerHTML='<i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i> Reset to Default Moon Image',window.lucide&&window.lucide.createIcons())}}}C&&(C.onclick=z),k&&(k.onclick=nt),y&&(y.onclick=()=>{p&&p.click()},y.ondragover=P=>{P.preventDefault(),P.stopPropagation(),y.classList.add("drag-over")},y.ondragleave=P=>{P.preventDefault(),P.stopPropagation(),y.classList.remove("drag-over")},y.ondrop=P=>{var F,V;P.preventDefault(),P.stopPropagation(),y.classList.remove("drag-over"),(V=(F=P.dataTransfer)==null?void 0:F.files)!=null&&V.length&&I(P.dataTransfer.files[0])}),p==null||p.addEventListener("change",P=>{var F;(F=P.target.files)!=null&&F.length&&I(P.target.files[0])});async function I(P){var W;if(!["image/jpeg","image/png","image/webp"].includes(P.type)){S("Unsupported file type. Please choose a JPG, PNG, or WebP image.","error");return}if(P.size>5*1024*1024){S("Image size exceeds the 5 MB limit.","error");return}const V=h;let E=null;try{E=URL.createObjectURL(P);const Z=a.querySelector("#dark-hero-preview-img");Z&&(Z.src=E)}catch{}const N=a.querySelector("#dark-hero-progress-box"),J=a.querySelector("#dark-hero-progress-fill"),K=a.querySelector("#dark-hero-progress-percent"),U=a.querySelector("#dark-hero-progress-label");N&&(N.style.display="block"),J&&(J.style.width="5%"),K&&(K.textContent="5%"),U&&(U.textContent=`Uploading ${P.name} to Cloudinary...`);try{const Z=await x.uploadHeroImage(P,tt=>{const G=a.querySelector("#dark-hero-progress-fill"),O=a.querySelector("#dark-hero-progress-percent");G&&(G.style.width=`${tt}%`),O&&(O.textContent=`${tt}%`)}),Y=Z.secure_url||Z.url;if(!Y)throw new Error("Cloudinary upload succeeded but no image URL was returned.");h=Y,m=Z.public_id||null,b=Y,g=m,(W=window.showToast)==null||W.call(window,"Dark Mode image uploaded to Cloudinary. Click Save Dark Mode Changes to confirm.","info"),H={msg:'Dark Mode image uploaded to Cloudinary! Preview updated — click "Save Dark Mode Changes" to confirm.',type:"success"},j()}catch(Z){console.error("Dark Mode hero upload failed:",Z),h=V,H={msg:Z.message||"Dark Mode hero upload failed.",type:"error"},j()}finally{if(E)try{URL.revokeObjectURL(E)}catch{}const Z=a.querySelector("#dark-hero-progress-box");Z&&(Z.style.display="none");const Y=a.querySelector("#dark-hero-file-input");Y&&(Y.value="")}}}function dt(){var L,C,k;const p=a.querySelector("#gfb-modal-root");function y(S=null){if(!p)return;const T=!!S;let B=(S==null?void 0:S.image)||"",R=(S==null?void 0:S.imagePublicId)||null,rt=!1;p.innerHTML=`
         <div style="position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: flex; align-items: center; justify-content: center; z-index: 9999; padding: 16px;">
           <div class="panel-card" style="width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;">
             <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
@@ -9219,8 +9221,10 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 <div id="gfb-preview-card" style="position: relative; height: 128px; border-radius: 12px; overflow: hidden; background: #0f172a; border: 1px solid #e2e8f0;">
                   <img id="gfb-preview-img" src="${B}" alt="Banner Preview" style="width: 100%; height: 100%; object-fit: cover; display: ${B?"block":"none"};" />
                   <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,23,42,0.75) 0%, rgba(15,23,42,0.2) 100%); padding: 12px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <!-- Live Offer Badge preview commented out (preserved for future restore)
                     <span id="gfb-preview-offer" style="align-self: flex-start; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: ${S!=null&&S.offerText?"inline-block":"none"};">${(S==null?void 0:S.offerText)||""}</span>
-                    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;">
+                    -->
+                    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto;">
                       <div>
                         <div id="gfb-preview-title" style="color: #fff; font-weight: 800; font-size: 15px;">${(S==null?void 0:S.title)||"Banner Title"}</div>
                         <div id="gfb-preview-sub" style="color: #e2e8f0; font-size: 12px;">${(S==null?void 0:S.subtitle)||""}</div>
@@ -9230,15 +9234,17 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                   </div>
                 </div>
               </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
                 <div>
                   <label class="form-label">Title</label>
                   <input type="text" name="title" id="gfb-title-input" class="form-input" value="${(S==null?void 0:S.title)||""}" placeholder="Weekend Feast" />
                 </div>
+                <!-- Offer Badge input commented out (preserved for future restore)
                 <div>
                   <label class="form-label">Offer Badge</label>
                   <input type="text" name="offerText" id="gfb-offer-input" class="form-input" value="${(S==null?void 0:S.offerText)||""}" placeholder="20% OFF" />
                 </div>
+                -->
               </div>
               <div>
                 <label class="form-label">Subtitle</label>
@@ -9265,7 +9271,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             </form>
           </div>
         </div>
-      `,window.lucide&&window.lucide.createIcons();const ot=()=>{p.innerHTML=""};p.querySelector("#close-gfb-modal").addEventListener("click",ot),p.querySelector("#cancel-gfb-modal").addEventListener("click",ot);const X=p.querySelector("#gfb-img-input"),Q=p.querySelector("#gfb-preview-img"),nt=p.querySelector("#gfb-title-input"),E=p.querySelector("#gfb-sub-input"),I=p.querySelector("#gfb-offer-input"),P=p.querySelector("#gfb-cta-input"),O=p.querySelector("#gfb-progress-box"),V=p.querySelector("#gfb-progress-fill"),z=p.querySelector("#gfb-progress-percent"),N=p.querySelector("#gfb-upload-status"),J=p.querySelector("#gfb-submit-btn"),K=()=>{const U=X.value.trim();Q.src=U,Q.style.display=U?"block":"none",p.querySelector("#gfb-preview-title").textContent=nt.value.trim()||"Banner Title",p.querySelector("#gfb-preview-sub").textContent=E.value.trim();const W=p.querySelector("#gfb-preview-offer");W.textContent=I.value.trim(),W.style.display=I.value.trim()?"inline-block":"none";const Z=p.querySelector("#gfb-preview-cta");Z.textContent=P.value.trim(),Z.style.display=P.value.trim()?"inline-block":"none"};[X,nt,E,I,P].forEach(U=>U.addEventListener("input",K)),p.querySelector("#gfb-file-input").addEventListener("change",async U=>{var Y;const W=(Y=U.target.files)==null?void 0:Y[0];if(!W)return;if(!["image/jpeg","image/jpg","image/png","image/webp"].includes(W.type.toLowerCase())){N.style.color="#dc2626",N.textContent="Invalid file type. Please choose JPG, PNG, or WEBP.";return}if(W.size>5*1024*1024){N.style.color="#dc2626",N.textContent="Image must be 5 MB or smaller.";return}try{rt=!0,J.disabled=!0,O.style.display="block",V.style.width="10%",z.textContent="10%",N.style.color="#64748b",N.textContent="Uploading to Cloudinary...";const tt=await x.uploadBannerImage(W,null,G=>{V.style.width=`${G}%`,z.textContent=`${G}%`});B=tt.secure_url||tt.url,R=tt.public_id||null,X.value=B,K(),N.style.color="#16a34a",N.textContent="Image uploaded to Cloudinary!"}catch(tt){N.style.color="#dc2626",N.textContent=tt.message||"Upload failed."}finally{rt=!1,J.disabled=!1,O.style.display="none"}}),p.querySelector("#gfb-form").addEventListener("submit",async U=>{var tt,G,F;if(U.preventDefault(),rt)return;const W=new FormData(U.target),Z=String(W.get("image")||"").trim();if(!Z){(tt=window.showToast)==null||tt.call(window,"Banner image is required.","error");return}const Y={title:String(W.get("title")||"").trim(),subtitle:String(W.get("subtitle")||"").trim(),offerText:String(W.get("offerText")||"").trim(),ctaLabel:String(W.get("ctaLabel")||"").trim(),displayOrder:Number(W.get("displayOrder"))||0,isActive:W.get("isActive")==="on",image:Z,imagePublicId:R};try{J.disabled=!0,J.textContent=T?"Saving...":"Publishing...",T?await x.updateGlobalFoodBanner(S.id,Y):await x.createGlobalFoodBanner(Y),ot(),(G=window.showToast)==null||G.call(window,"Global food banner saved.","success"),D()}catch(et){(F=window.showToast)==null||F.call(window,et.message||"Failed to save global food banner.","error"),J.disabled=!1,J.textContent=T?"Save Banner":"Publish Banner"}})}(L=a.querySelector("#btn-retry-gfb"))==null||L.addEventListener("click",()=>D()),(C=a.querySelector("#btn-add-global-food-banner"))==null||C.addEventListener("click",()=>y()),a.querySelectorAll(".btn-edit-gfb").forEach(S=>{S.addEventListener("click",()=>{const T=w.find(B=>B.id===S.dataset.id);T&&y(T)})}),a.querySelectorAll(".btn-toggle-gfb").forEach(S=>{S.addEventListener("click",async()=>{var B;const T=w.find(R=>R.id===S.dataset.id);if(T)try{await x.updateGlobalFoodBanner(T.id,{isActive:T.isActive===!1}),D()}catch(R){(B=window.showToast)==null||B.call(window,R.message||"Failed to toggle banner","error")}})}),a.querySelectorAll(".btn-delete-gfb").forEach(S=>{S.addEventListener("click",async()=>{var T;if(confirm("Delete this global food banner?"))try{await x.deleteGlobalFoodBanner(S.dataset.id),D()}catch(B){(T=window.showToast)==null||T.call(window,B.message||"Failed to delete banner","error")}})}),(k=a.querySelector("#settings-form"))==null||k.addEventListener("submit",async S=>{S.preventDefault();const T={app_mode:a.querySelector("#setting-app-mode").value,payment_mode:a.querySelector("#setting-payment-mode").value,commission_rate:Number(a.querySelector("#setting-commission-rate").value),cancel_fee_pct:Number(a.querySelector("#setting-cancel-fee").value),support_email:a.querySelector("#setting-support-email").value,support_phone:a.querySelector("#setting-support-phone").value};try{await x.updateSettings(T),window.showToast("Platform configurations saved successfully.","success"),D()}catch(B){window.showToast(B.message,"error")}})}D()}async function nb(a){a.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons();const ot=()=>{p.innerHTML=""};p.querySelector("#close-gfb-modal").addEventListener("click",ot),p.querySelector("#cancel-gfb-modal").addEventListener("click",ot);const X=p.querySelector("#gfb-img-input"),Q=p.querySelector("#gfb-preview-img"),nt=p.querySelector("#gfb-title-input"),z=p.querySelector("#gfb-sub-input"),I=p.querySelector("#gfb-offer-input"),P=p.querySelector("#gfb-cta-input"),F=p.querySelector("#gfb-progress-box"),V=p.querySelector("#gfb-progress-fill"),E=p.querySelector("#gfb-progress-percent"),N=p.querySelector("#gfb-upload-status"),J=p.querySelector("#gfb-submit-btn"),K=()=>{const U=X.value.trim();Q.src=U,Q.style.display=U?"block":"none",p.querySelector("#gfb-preview-title").textContent=nt.value.trim()||"Banner Title",p.querySelector("#gfb-preview-sub").textContent=z.value.trim();const W=p.querySelector("#gfb-preview-offer");W.textContent=I.value.trim(),W.style.display=I.value.trim()?"inline-block":"none";const Z=p.querySelector("#gfb-preview-cta");Z.textContent=P.value.trim(),Z.style.display=P.value.trim()?"inline-block":"none"};[X,nt,z,I,P].forEach(U=>U.addEventListener("input",K)),p.querySelector("#gfb-file-input").addEventListener("change",async U=>{var Y;const W=(Y=U.target.files)==null?void 0:Y[0];if(!W)return;if(!["image/jpeg","image/jpg","image/png","image/webp"].includes(W.type.toLowerCase())){N.style.color="#dc2626",N.textContent="Invalid file type. Please choose JPG, PNG, or WEBP.";return}if(W.size>5*1024*1024){N.style.color="#dc2626",N.textContent="Image must be 5 MB or smaller.";return}try{rt=!0,J.disabled=!0,F.style.display="block",V.style.width="10%",E.textContent="10%",N.style.color="#64748b",N.textContent="Uploading to Cloudinary...";const tt=await x.uploadBannerImage(W,null,G=>{V.style.width=`${G}%`,E.textContent=`${G}%`});B=tt.secure_url||tt.url,R=tt.public_id||null,X.value=B,K(),N.style.color="#16a34a",N.textContent="Image uploaded to Cloudinary!"}catch(tt){N.style.color="#dc2626",N.textContent=tt.message||"Upload failed."}finally{rt=!1,J.disabled=!1,F.style.display="none"}}),p.querySelector("#gfb-form").addEventListener("submit",async U=>{var tt,G,O;if(U.preventDefault(),rt)return;const W=new FormData(U.target),Z=String(W.get("image")||"").trim();if(!Z){(tt=window.showToast)==null||tt.call(window,"Banner image is required.","error");return}const Y={title:String(W.get("title")||"").trim(),subtitle:String(W.get("subtitle")||"").trim(),ctaLabel:String(W.get("ctaLabel")||"").trim(),displayOrder:Number(W.get("displayOrder"))||0,isActive:W.get("isActive")==="on",image:Z,imagePublicId:R};try{J.disabled=!0,J.textContent=T?"Saving...":"Publishing...",T?await x.updateGlobalFoodBanner(S.id,Y):await x.createGlobalFoodBanner(Y),ot(),(G=window.showToast)==null||G.call(window,"Global food banner saved.","success"),D()}catch(at){(O=window.showToast)==null||O.call(window,at.message||"Failed to save global food banner.","error"),J.disabled=!1,J.textContent=T?"Save Banner":"Publish Banner"}})}(L=a.querySelector("#btn-retry-gfb"))==null||L.addEventListener("click",()=>D()),(C=a.querySelector("#btn-add-global-food-banner"))==null||C.addEventListener("click",()=>y()),a.querySelectorAll(".btn-edit-gfb").forEach(S=>{S.addEventListener("click",()=>{const T=w.find(B=>B.id===S.dataset.id);T&&y(T)})}),a.querySelectorAll(".btn-toggle-gfb").forEach(S=>{S.addEventListener("click",async()=>{var B;const T=w.find(R=>R.id===S.dataset.id);if(T)try{await x.updateGlobalFoodBanner(T.id,{isActive:T.isActive===!1}),D()}catch(R){(B=window.showToast)==null||B.call(window,R.message||"Failed to toggle banner","error")}})}),a.querySelectorAll(".btn-delete-gfb").forEach(S=>{S.addEventListener("click",async()=>{var T;if(confirm("Delete this global food banner?"))try{await x.deleteGlobalFoodBanner(S.dataset.id),D()}catch(B){(T=window.showToast)==null||T.call(window,B.message||"Failed to delete banner","error")}})}),(k=a.querySelector("#settings-form"))==null||k.addEventListener("submit",async S=>{S.preventDefault();const T={app_mode:a.querySelector("#setting-app-mode").value,payment_mode:a.querySelector("#setting-payment-mode").value,commission_rate:Number(a.querySelector("#setting-commission-rate").value),cancel_fee_pct:Number(a.querySelector("#setting-cancel-fee").value),support_email:a.querySelector("#setting-support-email").value,support_phone:a.querySelector("#setting-support-phone").value};try{await x.updateSettings(T),window.showToast("Platform configurations saved successfully.","success"),D()}catch(B){window.showToast(B.message,"error")}})}D()}async function nb(a){a.innerHTML=`
     <div style="display: flex; flex-direction: column; gap: 1.75rem;">
       
       <!-- Top Action Bar -->
@@ -10202,11 +10208,13 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
               <div style="position: absolute; top: 8px; right: 8px; background: ${m.is_active?"#10b981":"#64748b"}; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 600;">
                 ${m.is_active?"ACTIVE":"INACTIVE"}
               </div>
+              <!-- Offer Badge card preview commented out (preserved for future restore)
               ${m.offer_badge_enabled&&m.offer_badge_text?`
                 <div style="position: absolute; bottom: 8px; right: 8px; background: ${m.offer_badge_color||"#FF6A00"}; color: #ffffff; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; box-shadow: 0 2px 6px rgba(0,0,0,0.28);">
                   ${m.offer_badge_text}
                 </div>
               `:""}
+              -->
             </div>
             <div style="padding: 16px;">
               <h4 style="margin: 0 0 4px 0; font-size: 15px; color: #0f172a; font-weight: 600;">${m.title||"Untitled Banner"}</h4>
@@ -10331,7 +10339,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                 </div>
               </div>
 
-              <!-- Configurable Offer Badge & Real Percentage Discount -->
+              <!-- Configurable Offer Badge UI commented out (preserved for future restore)
               <div style="padding: 14px; border-radius: 10px; background: var(--bg-surface-secondary, #f8fafc); border: 1px solid var(--border-light, #e2e8f0); margin-bottom: 16px;">
                 <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 600; font-size: 0.88rem; margin-bottom: 10px;">
                   <input type="checkbox" id="banner-offer-enabled" ${m?"checked":""} />
@@ -10349,6 +10357,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                   </div>
                 </div>
               </div>
+              -->
 
               <!-- Live Customer App Banner Preview -->
               <div class="form-group" style="margin-bottom: 4px;">
@@ -10359,9 +10368,11 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                     <div id="live-banner-preview-title" style="color: #fff; font-weight: 800; font-size: 16px; line-height: 1.25; font-family: Georgia, serif;">
                       ${(u==null?void 0:u.title)||"Your little Bengal escape"}
                     </div>
+                    <!-- Live Offer Badge preview commented out (preserved for future restore)
                     <span id="live-banner-preview-badge" style="background: ${_}; color: #fff; font-size: 11px; font-weight: 800; padding: 5px 11px; border-radius: 999px; white-space: nowrap; display: ${m&&f?"inline-block":"none"};">
                       ${f}
                     </span>
+                    -->
                   </div>
                 </div>
               </div>
@@ -10377,12 +10388,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </div>
       </div>
-    `,window.lucide&&window.lucide.createIcons();const q=i.querySelector("#banner-photo-file-input"),D=i.querySelector("#banner-photo-dropzone"),j=i.querySelector("#upload-progress-box"),it=i.querySelector("#upload-progress-fill"),st=i.querySelector("#upload-progress-percent"),dt=i.querySelector("#upload-progress-label"),p=i.querySelector("#upload-status-box"),y=i.querySelector("#btn-save-banner"),L=i.querySelector("#form-banner");function C(E,I="info"){p&&(p.className=`upload-status-msg ${I}`,p.innerHTML=`
+    `,window.lucide&&window.lucide.createIcons();const q=i.querySelector("#banner-photo-file-input"),D=i.querySelector("#banner-photo-dropzone"),j=i.querySelector("#upload-progress-box"),it=i.querySelector("#upload-progress-fill"),st=i.querySelector("#upload-progress-percent"),dt=i.querySelector("#upload-progress-label"),p=i.querySelector("#upload-status-box"),y=i.querySelector("#btn-save-banner"),L=i.querySelector("#form-banner");function C(z,I="info"){p&&(p.className=`upload-status-msg ${I}`,p.innerHTML=`
         <i data-lucide="${I==="error"?"alert-triangle":I==="success"?"check-circle-2":"info"}" style="width: 14px; height: 14px; flex-shrink: 0;"></i>
-        <span>${E}</span>
-      `,p.style.display="flex",window.lucide&&window.lucide.createIcons())}function k(){p&&(p.style.display="none",p.innerHTML="")}function S(){const E=i.querySelector("#live-banner-preview-img"),I=i.querySelector("#live-banner-preview-title"),P=i.querySelector("#live-banner-preview-badge"),O=i.querySelector("#live-discount-price-preview"),V=i.querySelector("#banner-title"),z=i.querySelector("#banner-offer-enabled"),N=i.querySelector("#banner-offer-text"),J=i.querySelector("#banner-offer-color"),K=i.querySelector("#banner-discount-enabled"),U=i.querySelector("#banner-discount-pct");if(m=!!(z!=null&&z.checked),f=((N==null?void 0:N.value)||"").trim(),_=(J==null?void 0:J.value)||"#FF6A00",$=!!(K!=null&&K.checked),A=Math.min(90,Math.max(0,Number(U==null?void 0:U.value)||0)),E&&(E.src=g||"",E.style.display=g?"block":"none"),I&&(I.textContent=((V==null?void 0:V.value)||"").trim()||"Your little Bengal escape"),P){const W=m&&f.length>0;P.style.display=W?"inline-block":"none",P.style.background=_,P.textContent=f}if(O)if($&&A>0){const W=Math.round(H*A/100),Z=Math.max(0,H-W);O.innerHTML=`<strong>Price Preview:</strong> <s>₹${H.toLocaleString("en-IN")}</s> → <strong>₹${Z.toLocaleString("en-IN")}/night</strong> (You Save ₹${W.toLocaleString("en-IN")} · ${A}% OFF)`}else O.textContent=`No percentage discount active (Room base: ₹${H.toLocaleString("en-IN")}/night).`}["#banner-title","#banner-offer-text","#banner-offer-color","#banner-offer-enabled"].forEach(E=>{const I=i.querySelector(E);I==null||I.addEventListener("input",S),I==null||I.addEventListener("change",S)}),S();function T(E){g=E,D.className="upload-dropzone has-preview",D.innerHTML=`
+        <span>${z}</span>
+      `,p.style.display="flex",window.lucide&&window.lucide.createIcons())}function k(){p&&(p.style.display="none",p.innerHTML="")}function S(){const z=i.querySelector("#live-banner-preview-img"),I=i.querySelector("#live-banner-preview-title"),P=i.querySelector("#live-banner-preview-badge"),F=i.querySelector("#live-discount-price-preview"),V=i.querySelector("#banner-title"),E=i.querySelector("#banner-offer-enabled"),N=i.querySelector("#banner-offer-text"),J=i.querySelector("#banner-offer-color"),K=i.querySelector("#banner-discount-enabled"),U=i.querySelector("#banner-discount-pct");if(m=!!(E!=null&&E.checked),f=((N==null?void 0:N.value)||"").trim(),_=(J==null?void 0:J.value)||"#FF6A00",$=!!(K!=null&&K.checked),A=Math.min(90,Math.max(0,Number(U==null?void 0:U.value)||0)),z&&(z.src=g||"",z.style.display=g?"block":"none"),I&&(I.textContent=((V==null?void 0:V.value)||"").trim()||"Your little Bengal escape"),P){const W=m&&f.length>0;P.style.display=W?"inline-block":"none",P.style.background=_,P.textContent=f}if(F)if($&&A>0){const W=Math.round(H*A/100),Z=Math.max(0,H-W);F.innerHTML=`<strong>Price Preview:</strong> <s>₹${H.toLocaleString("en-IN")}</s> → <strong>₹${Z.toLocaleString("en-IN")}/night</strong> (You Save ₹${W.toLocaleString("en-IN")} · ${A}% OFF)`}else F.textContent=`No percentage discount active (Room base: ₹${H.toLocaleString("en-IN")}/night).`}["#banner-title","#banner-offer-text","#banner-offer-color","#banner-offer-enabled"].forEach(z=>{const I=i.querySelector(z);I==null||I.addEventListener("input",S),I==null||I.addEventListener("change",S)}),S();function T(z){g=z,D.className="upload-dropzone has-preview",D.innerHTML=`
         <div class="upload-preview-wrapper" id="upload-preview-container">
-          <img src="${E}" alt="Banner Preview" class="upload-preview-img" id="upload-preview-img" style="height: 160px; object-fit: cover; width: 100%; border-radius: 6px;" />
+          <img src="${z}" alt="Banner Preview" class="upload-preview-img" id="upload-preview-img" style="height: 160px; object-fit: cover; width: 100%; border-radius: 6px;" />
           <div class="upload-preview-badge">
             <i data-lucide="check" style="width: 12px; height: 12px;"></i> Ready
           </div>
@@ -10406,7 +10417,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
             <i data-lucide="upload" style="width: 14px; height: 14px;"></i> Upload Image
           </button>
         </div>
-      `,window.lucide&&window.lucide.createIcons(),rt(),S()}async function R(E){if(!E)return;const I=["image/jpeg","image/jpg","image/png","image/webp"],P=E.name?E.name.split(".").pop().toLowerCase():"",O=["jpg","jpeg","png","webp"],V=I.includes((E.type||"").toLowerCase()),z=O.includes(P);if(!V&&!z){C("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const N=5*1024*1024;if(E.size>N){C(`File size exceeds 5 MB limit (${(E.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}k(),w=!0,y&&(y.disabled=!0);const J=g;let K=null;try{K=URL.createObjectURL(E),T(K)}catch{}j.style.display="flex",it.style.width="5%",st.textContent="5%",dt.textContent=`Uploading ${E.name}...`;try{const U=await x.uploadBannerImage(E,e?e.id:null,Z=>{it.style.width=`${Z}%`,st.textContent=`${Z}%`}),W=U.secure_url||U.url;if(!W)throw new Error("Upload succeeded but no Cloudinary image URL was returned.");g=W,h=U.public_id||null,T(g),C("Image uploaded securely to Cloudinary! Click Save Banner to publish.","success")}catch(U){console.error("Banner upload failed:",U),J?T(J):B(),C(U.message||"Image upload failed. Please check network or Cloudinary configuration.","error")}finally{if(K)try{URL.revokeObjectURL(K)}catch{}w=!1,j.style.display="none",y&&(y.disabled=!1),q&&(q.value="")}}function rt(){const E=D.querySelector("#btn-browse-trigger");E==null||E.addEventListener("click",I=>{I.stopPropagation(),q==null||q.click()})}function ot(){var E,I;(E=D.querySelector("#btn-replace-image"))==null||E.addEventListener("click",P=>{P.stopPropagation(),q==null||q.click()}),(I=D.querySelector("#btn-remove-image"))==null||I.addEventListener("click",P=>{P.stopPropagation(),B(),k()})}g?ot():rt(),D.addEventListener("click",()=>{!g&&!w&&(q==null||q.click())}),q==null||q.addEventListener("change",E=>{E.target.files&&E.target.files[0]&&R(E.target.files[0])}),["dragenter","dragover"].forEach(E=>{D.addEventListener(E,I=>{I.preventDefault(),I.stopPropagation(),D.classList.add("drag-over")})}),["dragleave","drop"].forEach(E=>{D.addEventListener(E,I=>{I.preventDefault(),I.stopPropagation(),D.classList.remove("drag-over")})}),D.addEventListener("drop",E=>{var P;if(w)return;const I=(P=E.dataTransfer)==null?void 0:P.files;I&&I.length>0&&R(I[0])}),g?ot():rt();const X=()=>{i.innerHTML=""};(Q=i.querySelector("#modal-close"))==null||Q.addEventListener("click",X),(nt=i.querySelector("#btn-cancel-banner"))==null||nt.addEventListener("click",X),L==null||L.addEventListener("submit",async E=>{var V,z,N;if(E.preventDefault(),w){window.showToast("Please wait for image upload to complete.","warning");return}if(!g){C("Banner image is required. Please upload an image first.","error"),window.showToast("Please upload a banner image before saving.","error");return}const I=i.querySelector("#banner-id").value,P={title:i.querySelector("#banner-title").value.trim(),image_url:g,image_public_id:h,sort_order:parseInt(i.querySelector("#banner-order").value)||0,is_active:i.querySelector("#banner-status").value==="true",offer_badge_enabled:!!((V=i.querySelector("#banner-offer-enabled"))!=null&&V.checked),offer_badge_text:(((z=i.querySelector("#banner-offer-text"))==null?void 0:z.value)||"").trim(),offer_badge_color:((N=i.querySelector("#banner-offer-color"))==null?void 0:N.value)||"#FF6A00"};e&&(P.hotel_id=e.id);const O=y.textContent;y.textContent="Saving...",y.disabled=!0;try{I?(await x.put(`/hotel-admin/banners/${I}`,P),window.showToast("Banner updated successfully","success")):(await x.post("/hotel-admin/banners",P),window.showToast("Banner created successfully","success")),X(),v()}catch(J){window.showToast(J.message,"error"),C(J.message,"error")}finally{y.textContent=O,y.disabled=!1}})}n.addEventListener("click",()=>c()),v()}const T1=["Breakfast","Lunch","Dinner","Snacks","Beverages","Biryani","Indian","Chinese","Continental"],mb=["Pending","Accepted","Preparing","Ready","Completed","Cancelled"];async function gb(a){let e=null,o=[],r=[],s=[],l="menu";a.innerHTML=`
+      `,window.lucide&&window.lucide.createIcons(),rt(),S()}async function R(z){if(!z)return;const I=["image/jpeg","image/jpg","image/png","image/webp"],P=z.name?z.name.split(".").pop().toLowerCase():"",F=["jpg","jpeg","png","webp"],V=I.includes((z.type||"").toLowerCase()),E=F.includes(P);if(!V&&!E){C("Invalid file format. Please upload a JPG, JPEG, PNG, or WEBP image.","error");return}const N=5*1024*1024;if(z.size>N){C(`File size exceeds 5 MB limit (${(z.size/(1024*1024)).toFixed(2)} MB). Please select a smaller file.`,"error");return}k(),w=!0,y&&(y.disabled=!0);const J=g;let K=null;try{K=URL.createObjectURL(z),T(K)}catch{}j.style.display="flex",it.style.width="5%",st.textContent="5%",dt.textContent=`Uploading ${z.name}...`;try{const U=await x.uploadBannerImage(z,e?e.id:null,Z=>{it.style.width=`${Z}%`,st.textContent=`${Z}%`}),W=U.secure_url||U.url;if(!W)throw new Error("Upload succeeded but no Cloudinary image URL was returned.");g=W,h=U.public_id||null,T(g),C("Image uploaded securely to Cloudinary! Click Save Banner to publish.","success")}catch(U){console.error("Banner upload failed:",U),J?T(J):B(),C(U.message||"Image upload failed. Please check network or Cloudinary configuration.","error")}finally{if(K)try{URL.revokeObjectURL(K)}catch{}w=!1,j.style.display="none",y&&(y.disabled=!1),q&&(q.value="")}}function rt(){const z=D.querySelector("#btn-browse-trigger");z==null||z.addEventListener("click",I=>{I.stopPropagation(),q==null||q.click()})}function ot(){var z,I;(z=D.querySelector("#btn-replace-image"))==null||z.addEventListener("click",P=>{P.stopPropagation(),q==null||q.click()}),(I=D.querySelector("#btn-remove-image"))==null||I.addEventListener("click",P=>{P.stopPropagation(),B(),k()})}g?ot():rt(),D.addEventListener("click",()=>{!g&&!w&&(q==null||q.click())}),q==null||q.addEventListener("change",z=>{z.target.files&&z.target.files[0]&&R(z.target.files[0])}),["dragenter","dragover"].forEach(z=>{D.addEventListener(z,I=>{I.preventDefault(),I.stopPropagation(),D.classList.add("drag-over")})}),["dragleave","drop"].forEach(z=>{D.addEventListener(z,I=>{I.preventDefault(),I.stopPropagation(),D.classList.remove("drag-over")})}),D.addEventListener("drop",z=>{var P;if(w)return;const I=(P=z.dataTransfer)==null?void 0:P.files;I&&I.length>0&&R(I[0])}),g?ot():rt();const X=()=>{i.innerHTML=""};(Q=i.querySelector("#modal-close"))==null||Q.addEventListener("click",X),(nt=i.querySelector("#btn-cancel-banner"))==null||nt.addEventListener("click",X),L==null||L.addEventListener("submit",async z=>{if(z.preventDefault(),w){window.showToast("Please wait for image upload to complete.","warning");return}if(!g){C("Banner image is required. Please upload an image first.","error"),window.showToast("Please upload a banner image before saving.","error");return}const I=i.querySelector("#banner-id").value,P={title:i.querySelector("#banner-title").value.trim(),image_url:g,image_public_id:h,sort_order:parseInt(i.querySelector("#banner-order").value)||0,is_active:i.querySelector("#banner-status").value==="true"};e&&(P.hotel_id=e.id);const F=y.textContent;y.textContent="Saving...",y.disabled=!0;try{I?(await x.put(`/hotel-admin/banners/${I}`,P),window.showToast("Banner updated successfully","success")):(await x.post("/hotel-admin/banners",P),window.showToast("Banner created successfully","success")),X(),v()}catch(V){window.showToast(V.message,"error"),C(V.message,"error")}finally{y.textContent=F,y.disabled=!1}})}n.addEventListener("click",()=>c()),v()}const T1=["Breakfast","Lunch","Dinner","Snacks","Beverages","Biryani","Indian","Chinese","Continental"],mb=["Pending","Accepted","Preparing","Ready","Completed","Cancelled"];async function gb(a){let e=null,o=[],r=[],s=[],l="menu";a.innerHTML=`
     <div class="card fade-in">
       <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
         <div>
@@ -10620,7 +10631,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </section>
       </div>
-    `;const T=()=>{w.innerHTML=""},B=w.querySelector("#food-form"),R=w.querySelector("#close-food-modal"),rt=w.querySelector("#cancel-food-modal"),ot=w.querySelector("#food-name-input"),X=w.querySelector("#food-category-input"),Q=w.querySelector("#food-price-input"),nt=w.querySelector("#food-description-input"),E=w.querySelector("#food-vegetarian-input"),I=w.querySelector("#food-available-input"),P=w.querySelector("#food-image-url"),O=w.querySelector("#food-image-preview"),V=w.querySelector("#food-image-placeholder"),z=w.querySelector("#food-image-file"),N=w.querySelector("#food-image-choose"),J=w.querySelector("#food-image-remove"),K=w.querySelector("#food-image-status"),U=w.querySelector("#food-submit-button");let W=null;ot.value=(p==null?void 0:p.name)||"",X.value=(p==null?void 0:p.category)||T1[0],Q.value=(p==null?void 0:p.price)??"",nt.value=(p==null?void 0:p.description)||"",E.checked=(p==null?void 0:p.isVegetarian)!==!1,I.checked=(p==null?void 0:p.isAvailable)!==!1;const Z=(G,F="")=>{K.textContent=G,K.dataset.state=F},Y=()=>{const G=C||k;U.disabled=G,N.disabled=G,J.disabled=G,z.disabled=G,R.disabled=G,rt.disabled=G,U.textContent=k?y?"Saving…":"Creating…":S,N.textContent=C?"Uploading…":L?"Replace Image":"Choose Image",B.querySelectorAll('input:not([type="file"]), select, textarea').forEach(F=>{F.disabled=k}),z.disabled=G},tt=()=>{const G=L.trim();P.value=G,G!==W&&(W=G,O.hidden=!0,V.hidden=!1,G?O.src=G:O.removeAttribute("src")),J.hidden=!G};O.addEventListener("load",()=>{O.hidden=!1,V.hidden=!0}),O.addEventListener("error",()=>{O.hidden=!0,V.hidden=!1,Z("The current image could not be loaded. Choose a replacement image.","error")}),tt(),L&&Z("Current image loaded. It will be kept unless you replace or remove it.","success"),Y(),R.addEventListener("click",T),rt.addEventListener("click",T),N.addEventListener("click",()=>z.click()),J.addEventListener("click",()=>{L="",Z("Image removed. Save the item to apply this change.",""),tt()}),z.addEventListener("change",async G=>{var at;const F=(at=G.target.files)==null?void 0:at[0];if(!F)return;if(!new Set(["image/jpeg","image/jpg","image/png","image/webp"]).has(String(F.type||"").toLowerCase())){Z("Unsupported file type. Choose a JPG, JPEG, PNG, or WEBP image.","error"),z.value="";return}if(F.size>5*1024*1024){Z("Image exceeds the 5 MB limit. Choose a smaller file.","error"),z.value="";return}const lt=(e==null?void 0:e.id)||(e==null?void 0:e._id);if(!lt){Z("Hotel details are unavailable. Refresh the page and try again.","error"),z.value="";return}try{C=!0,Y(),Z("Uploading image to Cloudinary…","loading");const ct=await x.uploadFoodItemImage(F,lt,ut=>{Z(`Uploading image to Cloudinary… ${ut}%`,"loading")}),vt=ct.secure_url||ct.url||"";if(!vt.startsWith("https://"))throw new Error("Image upload did not return a secure HTTPS URL.");L=vt,tt(),Z("Image uploaded securely and is ready to save.","success")}catch(ct){Z(ct.message||"Image upload failed. Try again.","error")}finally{C=!1,Y(),z.value=""}}),B.addEventListener("submit",async G=>{if(G.preventDefault(),C||k)return;const F=new FormData(G.target),et={name:String(F.get("name")||"").trim(),category:String(F.get("category")||"Indian"),price:Number(F.get("price")),image:String(F.get("image")||"").trim(),description:String(F.get("description")||"").trim(),isVegetarian:F.get("isVegetarian")==="on",isAvailable:F.get("isAvailable")==="on",hotel_id:(e==null?void 0:e.id)||(e==null?void 0:e._id)};try{k=!0,Y(),y?await x.updateFoodItem(p.id||p._id,et):await x.createFoodItem(et),T(),await q()}catch(lt){alert(lt.message||"Failed to save food item")}finally{k=!1,Y()}})}function st(){if(i.style.display="none",c.style.display="none",b.style.display="block",!s.length){g.innerHTML=`
+    `;const T=()=>{w.innerHTML=""},B=w.querySelector("#food-form"),R=w.querySelector("#close-food-modal"),rt=w.querySelector("#cancel-food-modal"),ot=w.querySelector("#food-name-input"),X=w.querySelector("#food-category-input"),Q=w.querySelector("#food-price-input"),nt=w.querySelector("#food-description-input"),z=w.querySelector("#food-vegetarian-input"),I=w.querySelector("#food-available-input"),P=w.querySelector("#food-image-url"),F=w.querySelector("#food-image-preview"),V=w.querySelector("#food-image-placeholder"),E=w.querySelector("#food-image-file"),N=w.querySelector("#food-image-choose"),J=w.querySelector("#food-image-remove"),K=w.querySelector("#food-image-status"),U=w.querySelector("#food-submit-button");let W=null;ot.value=(p==null?void 0:p.name)||"",X.value=(p==null?void 0:p.category)||T1[0],Q.value=(p==null?void 0:p.price)??"",nt.value=(p==null?void 0:p.description)||"",z.checked=(p==null?void 0:p.isVegetarian)!==!1,I.checked=(p==null?void 0:p.isAvailable)!==!1;const Z=(G,O="")=>{K.textContent=G,K.dataset.state=O},Y=()=>{const G=C||k;U.disabled=G,N.disabled=G,J.disabled=G,E.disabled=G,R.disabled=G,rt.disabled=G,U.textContent=k?y?"Saving…":"Creating…":S,N.textContent=C?"Uploading…":L?"Replace Image":"Choose Image",B.querySelectorAll('input:not([type="file"]), select, textarea').forEach(O=>{O.disabled=k}),E.disabled=G},tt=()=>{const G=L.trim();P.value=G,G!==W&&(W=G,F.hidden=!0,V.hidden=!1,G?F.src=G:F.removeAttribute("src")),J.hidden=!G};F.addEventListener("load",()=>{F.hidden=!1,V.hidden=!0}),F.addEventListener("error",()=>{F.hidden=!0,V.hidden=!1,Z("The current image could not be loaded. Choose a replacement image.","error")}),tt(),L&&Z("Current image loaded. It will be kept unless you replace or remove it.","success"),Y(),R.addEventListener("click",T),rt.addEventListener("click",T),N.addEventListener("click",()=>E.click()),J.addEventListener("click",()=>{L="",Z("Image removed. Save the item to apply this change.",""),tt()}),E.addEventListener("change",async G=>{var et;const O=(et=G.target.files)==null?void 0:et[0];if(!O)return;if(!new Set(["image/jpeg","image/jpg","image/png","image/webp"]).has(String(O.type||"").toLowerCase())){Z("Unsupported file type. Choose a JPG, JPEG, PNG, or WEBP image.","error"),E.value="";return}if(O.size>5*1024*1024){Z("Image exceeds the 5 MB limit. Choose a smaller file.","error"),E.value="";return}const lt=(e==null?void 0:e.id)||(e==null?void 0:e._id);if(!lt){Z("Hotel details are unavailable. Refresh the page and try again.","error"),E.value="";return}try{C=!0,Y(),Z("Uploading image to Cloudinary…","loading");const ct=await x.uploadFoodItemImage(O,lt,ut=>{Z(`Uploading image to Cloudinary… ${ut}%`,"loading")}),vt=ct.secure_url||ct.url||"";if(!vt.startsWith("https://"))throw new Error("Image upload did not return a secure HTTPS URL.");L=vt,tt(),Z("Image uploaded securely and is ready to save.","success")}catch(ct){Z(ct.message||"Image upload failed. Try again.","error")}finally{C=!1,Y(),E.value=""}}),B.addEventListener("submit",async G=>{if(G.preventDefault(),C||k)return;const O=new FormData(G.target),at={name:String(O.get("name")||"").trim(),category:String(O.get("category")||"Indian"),price:Number(O.get("price")),image:String(O.get("image")||"").trim(),description:String(O.get("description")||"").trim(),isVegetarian:O.get("isVegetarian")==="on",isAvailable:O.get("isAvailable")==="on",hotel_id:(e==null?void 0:e.id)||(e==null?void 0:e._id)};try{k=!0,Y(),y?await x.updateFoodItem(p.id||p._id,at):await x.createFoodItem(at),T(),await q()}catch(lt){alert(lt.message||"Failed to save food item")}finally{k=!1,Y()}})}function st(){if(i.style.display="none",c.style.display="none",b.style.display="block",!s.length){g.innerHTML=`
         <div style="grid-column: 1 / -1; text-align: center; padding: 36px; color: #64748b; border: 1px dashed #cbd5e1; border-radius: 12px;">
           No food promotional banners yet. Click "Add Food Banner" to publish one for your Food Details screen.
         </div>
@@ -10628,7 +10639,9 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
       <div style="border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
         <div style="position: relative; height: 140px; background: #f1f5f9;">
           <img src="${p.image}" alt="${p.title||"Food Banner"}" style="width: 100%; height: 100%; object-fit: cover;" />
+          <!-- Offer badge card preview commented out (preserved for future restore)
           ${p.offerText?`<span style="position: absolute; top: 10px; left: 10px; background: #FF6A00; color: #fff; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;">${p.offerText}</span>`:""}
+          -->
           <span class="badge ${p.isActive!==!1?"badge-success":"badge-warning"}" style="position: absolute; top: 10px; right: 10px;">
             ${p.isActive!==!1?"Active":"Disabled"}
           </span>
@@ -10687,10 +10700,12 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
                   <label class="food-banner-label" for="fb-title-input">Title</label>
                   <input type="text" name="title" id="fb-title-input" class="form-input" placeholder="Weekend Biryani Feast" />
                 </div>
+                <!-- Offer badge input commented out (preserved for future restore)
                 <div class="food-banner-field">
                   <label class="food-banner-label" for="fb-offer-input">Offer badge <span>Optional</span></label>
                   <input type="text" name="offerText" id="fb-offer-input" class="form-input" placeholder="10% OFF" />
                 </div>
+                -->
 
                 <div class="food-banner-field food-banner-field-wide">
                   <label class="food-banner-label" for="fb-subtitle-input">Subtitle / description</label>
@@ -10744,7 +10759,7 @@ lucide.createIcons({icons});\``);if(typeof document>"u")throw new Error("`create
           </form>
         </section>
       </div>
-    `;const B=()=>{w.innerHTML=""},R=w.querySelector("#close-fb-modal"),rt=w.querySelector("#cancel-fb-modal"),ot=w.querySelector("#fb-image-input"),X=w.querySelector("#fb-preview-img"),Q=w.querySelector("#fb-upload-preview-img"),nt=w.querySelector("#fb-upload-preview-empty"),E=w.querySelector("#fb-preview-empty"),I=w.querySelector("#fb-upload-status"),P=w.querySelector("#fb-title-input"),O=w.querySelector("#fb-subtitle-input"),V=w.querySelector("#fb-offer-input"),z=w.querySelector("#fb-cta-input"),N=w.querySelector("#fb-order-input"),J=w.querySelector("#fb-active-input"),K=w.querySelector("#fb-file-input"),U=w.querySelector("#fb-upload-trigger"),W=w.querySelector("#fb-submit-button");let Z=null;ot.value=L,P.value=(p==null?void 0:p.title)||"",O.value=(p==null?void 0:p.subtitle)||"",V.value=(p==null?void 0:p.offerText)||"",z.value=(p==null?void 0:p.ctaLabel)||"",N.value=(p==null?void 0:p.displayOrder)??0,J.checked=(p==null?void 0:p.isActive)!==!1;const Y=(F,et="")=>{I.textContent=F,I.dataset.state=et},tt=()=>{const F=k||S;W.disabled=F,U.disabled=F,K.disabled=F,rt.disabled=F,R.disabled=F,W.textContent=S?y?"Saving…":"Publishing…":T,U.textContent=k?"Uploading…":"↑  Upload image"},G=()=>{const F=ot.value.trim();F!==Z&&(Z=F,Q.hidden=!0,nt.hidden=!1,X.hidden=!0,E.hidden=!1,F?(Q.src=F,X.src=F):(Q.removeAttribute("src"),X.removeAttribute("src"))),w.querySelector("#fb-preview-title").textContent=P.value.trim()||"Banner Title",w.querySelector("#fb-preview-sub").textContent=O.value.trim();const et=w.querySelector("#fb-preview-offer");et.textContent=V.value.trim(),et.hidden=!V.value.trim();const lt=w.querySelector("#fb-preview-cta");lt.textContent=z.value.trim(),lt.hidden=!z.value.trim()};Q.addEventListener("load",()=>{Q.hidden=!1,nt.hidden=!0}),X.addEventListener("load",()=>{X.hidden=!1,E.hidden=!0}),Q.addEventListener("error",()=>{Q.hidden=!0,nt.hidden=!1}),X.addEventListener("error",()=>{X.hidden=!0,E.hidden=!1}),[ot,P,O,V,z].forEach(F=>F.addEventListener("input",G)),G(),tt(),R.addEventListener("click",B),rt.addEventListener("click",B),U.addEventListener("click",()=>K.click()),K.addEventListener("change",async F=>{var lt;const et=(lt=F.target.files)==null?void 0:lt[0];if(et)try{k=!0,tt(),Y("Uploading to Cloudinary…","loading");const at=await x.uploadBannerImage(et,(e==null?void 0:e.id)||null,ct=>{Y(`Uploading to Cloudinary… ${ct}%`,"loading")});if(!(at!=null&&at.secure_url))throw new Error("Image upload completed without returning an image URL.");L=at.secure_url,C=at.public_id||null,ot.value=L,G(),Y("Image uploaded successfully.","success")}catch(at){Y(at.message||"Image upload failed.","error")}finally{k=!1,tt(),K.value=""}}),w.querySelector("#fb-form").addEventListener("submit",async F=>{if(F.preventDefault(),k||S)return;const et=new FormData(F.target),lt=String(et.get("image")||"").trim();if(!lt){alert("Banner image is required.");return}const at={hotelId:e==null?void 0:e.id,title:String(et.get("title")||"").trim(),subtitle:String(et.get("subtitle")||"").trim(),offerText:String(et.get("offerText")||"").trim(),ctaLabel:String(et.get("ctaLabel")||"").trim(),displayOrder:Number(et.get("displayOrder"))||0,isActive:et.get("isActive")==="on",image:lt,imagePublicId:C};try{S=!0,tt(),y?await x.updateFoodBanner(p.id,at):await x.createFoodBanner(at),B(),await q()}catch(ct){alert(ct.message||"Failed to save food banner")}finally{S=!1,tt()}})}h.addEventListener("click",()=>{l="menu",h.className="btn btn-primary",m.className="btn btn-secondary",f.className="btn btn-secondary",M.style.display="flex",H.style.display="none",j()}),m.addEventListener("click",()=>{l="orders",m.className="btn btn-primary",h.className="btn btn-secondary",f.className="btn btn-secondary",M.style.display="none",H.style.display="none",D()}),f.addEventListener("click",()=>{l="banners",f.className="btn btn-primary",h.className="btn btn-secondary",m.className="btn btn-secondary",M.style.display="none",H.style.display="flex",st()}),M.addEventListener("click",()=>it()),H.addEventListener("click",()=>dt()),await q()}async function yb(a){let e=[];async function o(){a.innerHTML=`
+    `;const B=()=>{w.innerHTML=""},R=w.querySelector("#close-fb-modal"),rt=w.querySelector("#cancel-fb-modal"),ot=w.querySelector("#fb-image-input"),X=w.querySelector("#fb-preview-img"),Q=w.querySelector("#fb-upload-preview-img"),nt=w.querySelector("#fb-upload-preview-empty"),z=w.querySelector("#fb-preview-empty"),I=w.querySelector("#fb-upload-status"),P=w.querySelector("#fb-title-input"),F=w.querySelector("#fb-subtitle-input"),V=w.querySelector("#fb-offer-input"),E=w.querySelector("#fb-cta-input"),N=w.querySelector("#fb-order-input"),J=w.querySelector("#fb-active-input"),K=w.querySelector("#fb-file-input"),U=w.querySelector("#fb-upload-trigger"),W=w.querySelector("#fb-submit-button");let Z=null;ot.value=L,P.value=(p==null?void 0:p.title)||"",F.value=(p==null?void 0:p.subtitle)||"",V.value=(p==null?void 0:p.offerText)||"",E.value=(p==null?void 0:p.ctaLabel)||"",N.value=(p==null?void 0:p.displayOrder)??0,J.checked=(p==null?void 0:p.isActive)!==!1;const Y=(O,at="")=>{I.textContent=O,I.dataset.state=at},tt=()=>{const O=k||S;W.disabled=O,U.disabled=O,K.disabled=O,rt.disabled=O,R.disabled=O,W.textContent=S?y?"Saving…":"Publishing…":T,U.textContent=k?"Uploading…":"↑  Upload image"},G=()=>{const O=ot.value.trim();O!==Z&&(Z=O,Q.hidden=!0,nt.hidden=!1,X.hidden=!0,z.hidden=!1,O?(Q.src=O,X.src=O):(Q.removeAttribute("src"),X.removeAttribute("src"))),w.querySelector("#fb-preview-title").textContent=P.value.trim()||"Banner Title",w.querySelector("#fb-preview-sub").textContent=F.value.trim();const at=w.querySelector("#fb-preview-offer");at.textContent=V.value.trim(),at.hidden=!V.value.trim();const lt=w.querySelector("#fb-preview-cta");lt.textContent=E.value.trim(),lt.hidden=!E.value.trim()};Q.addEventListener("load",()=>{Q.hidden=!1,nt.hidden=!0}),X.addEventListener("load",()=>{X.hidden=!1,z.hidden=!0}),Q.addEventListener("error",()=>{Q.hidden=!0,nt.hidden=!1}),X.addEventListener("error",()=>{X.hidden=!0,z.hidden=!1}),[ot,P,F,V,E].forEach(O=>O.addEventListener("input",G)),G(),tt(),R.addEventListener("click",B),rt.addEventListener("click",B),U.addEventListener("click",()=>K.click()),K.addEventListener("change",async O=>{var lt;const at=(lt=O.target.files)==null?void 0:lt[0];if(at)try{k=!0,tt(),Y("Uploading to Cloudinary…","loading");const et=await x.uploadBannerImage(at,(e==null?void 0:e.id)||null,ct=>{Y(`Uploading to Cloudinary… ${ct}%`,"loading")});if(!(et!=null&&et.secure_url))throw new Error("Image upload completed without returning an image URL.");L=et.secure_url,C=et.public_id||null,ot.value=L,G(),Y("Image uploaded successfully.","success")}catch(et){Y(et.message||"Image upload failed.","error")}finally{k=!1,tt(),K.value=""}}),w.querySelector("#fb-form").addEventListener("submit",async O=>{if(O.preventDefault(),k||S)return;const at=new FormData(O.target),lt=String(at.get("image")||"").trim();if(!lt){alert("Banner image is required.");return}const et={hotelId:e==null?void 0:e.id,title:String(at.get("title")||"").trim(),subtitle:String(at.get("subtitle")||"").trim(),ctaLabel:String(at.get("ctaLabel")||"").trim(),displayOrder:Number(at.get("displayOrder"))||0,isActive:at.get("isActive")==="on",image:lt,imagePublicId:C};try{S=!0,tt(),y?await x.updateFoodBanner(p.id,et):await x.createFoodBanner(et),B(),await q()}catch(ct){alert(ct.message||"Failed to save food banner")}finally{S=!1,tt()}})}h.addEventListener("click",()=>{l="menu",h.className="btn btn-primary",m.className="btn btn-secondary",f.className="btn btn-secondary",M.style.display="flex",H.style.display="none",j()}),m.addEventListener("click",()=>{l="orders",m.className="btn btn-primary",h.className="btn btn-secondary",f.className="btn btn-secondary",M.style.display="none",H.style.display="none",D()}),f.addEventListener("click",()=>{l="banners",f.className="btn btn-primary",h.className="btn btn-secondary",m.className="btn btn-secondary",M.style.display="none",H.style.display="flex",st()}),M.addEventListener("click",()=>it()),H.addEventListener("click",()=>dt()),await q()}async function yb(a){let e=[];async function o(){a.innerHTML=`
       <div style="text-align: center; padding: 40px;">
         <i data-lucide="loader-2" style="width: 32px; height: 32px; color: var(--color-primary); animation: spin 1s linear infinite;"></i>
         <p style="margin-top: 10px; color: var(--text-muted); font-size: 0.85rem;">Loading room inventory...</p>

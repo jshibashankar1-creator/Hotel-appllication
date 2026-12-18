@@ -79,6 +79,7 @@ const UserSchema = new mongoose.Schema({
   address: { type: String, default: '' },
   lastLoginAt: { type: Date, default: null },
   avatar: { type: String, default: '' },
+  wishlist: { type: [String], default: [] },
   created_at: { type: Date, default: Date.now }
 }, { timestamps: true });
 

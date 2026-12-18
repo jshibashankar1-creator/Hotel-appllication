@@ -387,7 +387,9 @@ export async function renderAdminSettingsView(container) {
               <div style="border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; background: #fff; display: flex; flex-direction: column;">
                 <div style="position: relative; height: 120px; background: #f1f5f9;">
                   <img src="${b.image}" alt="${b.title || 'Global Food Banner'}" style="width: 100%; height: 100%; object-fit: cover;" />
+                  <!-- Offer badge card preview commented out (preserved for future restore)
                   ${b.offerText ? `<span style="position: absolute; top: 8px; left: 8px; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;">${b.offerText}</span>` : ''}
+                  -->
                   <span style="position: absolute; top: 8px; right: 8px; background: ${b.isActive !== false ? '#dcfce7' : '#fef3c7'}; color: ${b.isActive !== false ? '#166534' : '#92400e'}; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;">
                     ${b.isActive !== false ? 'Active' : 'Disabled'}
                   </span>
@@ -1140,8 +1142,10 @@ export async function renderAdminSettingsView(container) {
                 <div id="gfb-preview-card" style="position: relative; height: 128px; border-radius: 12px; overflow: hidden; background: #0f172a; border: 1px solid #e2e8f0;">
                   <img id="gfb-preview-img" src="${imageUrl}" alt="Banner Preview" style="width: 100%; height: 100%; object-fit: cover; display: ${imageUrl ? 'block' : 'none'};" />
                   <div style="position: absolute; inset: 0; background: linear-gradient(90deg, rgba(15,23,42,0.75) 0%, rgba(15,23,42,0.2) 100%); padding: 12px; display: flex; flex-direction: column; justify-content: space-between;">
+                    <!-- Live Offer Badge preview commented out (preserved for future restore)
                     <span id="gfb-preview-offer" style="align-self: flex-start; background: #FF6A00; color: #fff; font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; display: ${existing?.offerText ? 'inline-block' : 'none'};">${existing?.offerText || ''}</span>
-                    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px;">
+                    -->
+                    <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: auto;">
                       <div>
                         <div id="gfb-preview-title" style="color: #fff; font-weight: 800; font-size: 15px;">${existing?.title || 'Banner Title'}</div>
                         <div id="gfb-preview-sub" style="color: #e2e8f0; font-size: 12px;">${existing?.subtitle || ''}</div>
@@ -1151,15 +1155,17 @@ export async function renderAdminSettingsView(container) {
                   </div>
                 </div>
               </div>
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+              <div style="display: grid; grid-template-columns: 1fr; gap: 10px;">
                 <div>
                   <label class="form-label">Title</label>
                   <input type="text" name="title" id="gfb-title-input" class="form-input" value="${existing?.title || ''}" placeholder="Weekend Feast" />
                 </div>
+                <!-- Offer Badge input commented out (preserved for future restore)
                 <div>
                   <label class="form-label">Offer Badge</label>
                   <input type="text" name="offerText" id="gfb-offer-input" class="form-input" value="${existing?.offerText || ''}" placeholder="20% OFF" />
                 </div>
+                -->
               </div>
               <div>
                 <label class="form-label">Subtitle</label>
@@ -1276,7 +1282,7 @@ export async function renderAdminSettingsView(container) {
         const payload = {
           title: String(fd.get('title') || '').trim(),
           subtitle: String(fd.get('subtitle') || '').trim(),
-          offerText: String(fd.get('offerText') || '').trim(),
+          // offerText: String(fd.get('offerText') || '').trim(), // Commented out to preserve existing DB values
           ctaLabel: String(fd.get('ctaLabel') || '').trim(),
           displayOrder: Number(fd.get('displayOrder')) || 0,
           isActive: fd.get('isActive') === 'on',

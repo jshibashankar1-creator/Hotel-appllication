@@ -22,6 +22,7 @@ import FoodCard from '../components/FoodCard';
 import FoodDetailsModal from '../components/FoodDetailsModal';
 import FoodCartModal from '../components/FoodCartModal';
 import { useCart } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 
 const HOTEL_FOOD_CATEGORIES = ['All', 'Breakfast', 'Lunch', 'Dinner', 'Snacks', 'Beverages'];
 
@@ -97,7 +98,8 @@ export default function HotelDetailsScreen({ route, navigation }) {
     nightsCount: passedDates.nightsCount || 3,
   });
 
-  const [isFavorite, setIsFavorite] = useState(false);
+  const { isWishlisted, toggleWishlist } = useWishlist();
+  const isFavorite = isWishlisted(hotelId);
   const [selectedRoom, setSelectedRoom] = useState(null);
   const [fullHotel, setFullHotel] = useState(hotelParam || null);
   const [loading, setLoading] = useState(!hotelParam && Boolean(hotelId));
@@ -465,13 +467,13 @@ export default function HotelDetailsScreen({ route, navigation }) {
           ) : null}
           <TouchableOpacity 
             style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]} 
-            onPress={() => setIsFavorite(!isFavorite)}
+            onPress={() => toggleWishlist(hotelId)}
             activeOpacity={0.8}
           >
             <Ionicons
               name={isFavorite ? 'heart' : 'heart-outline'}
               size={20}
-              color={isFavorite ? '#E11D48' : (isDark ? '#F8FAFC' : '#1A1A2E')}
+              color={isFavorite ? '#FF6A00' : (isDark ? '#F8FAFC' : '#1A1A2E')}
             />
           </TouchableOpacity>
           <TouchableOpacity

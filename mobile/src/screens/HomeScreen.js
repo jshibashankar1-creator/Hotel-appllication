@@ -20,6 +20,7 @@ import { useIsFocused } from '@react-navigation/native';
 import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { useCart, getFoodId } from '../context/CartContext';
+import { useWishlist } from '../context/WishlistContext';
 import { BengalStayLogo, HomeSunsetHeroBackground } from '../components/BengalMotifs';
 import HotelCard from '../components/HotelCard';
 import HeroSlider from '../components/HeroSlider';
@@ -43,7 +44,13 @@ export default function HomeScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
   const [hotelsError, setHotelsError] = useState(null);
   const [bannersLoading, setBannersLoading] = useState(false);
-  const [favorites, setFavorites] = useState([]);
+  const { isWishlisted, toggleWishlist, refreshWishlist } = useWishlist();
+
+  useEffect(() => {
+    if (isFocused) {
+      refreshWishlist({ silent: true });
+    }
+  }, [isFocused, refreshWishlist]);
 
   // Sequence ref to prevent outdated responses from overwriting newer state
   const requestSeqRef = useRef({ hotels: 0, banners: 0, food: 0, foodBanners: 0 });
@@ -341,9 +348,7 @@ export default function HomeScreen({ navigation }) {
   };
 
   const toggleFavorite = (hotelId) => {
-    setFavorites(prev =>
-      prev.includes(hotelId) ? prev.filter(id => id !== hotelId) : [...prev, hotelId]
-    );
+    toggleWishlist(hotelId);
   };
 
   // Dynamic carousel items: preferentially use active banners, fallback to featured hotels
@@ -618,7 +623,7 @@ export default function HomeScreen({ navigation }) {
                       if (!hotelId) return;
                       navigation.navigate('HotelDetails', { id: hotelId, hotel: item });
                     }}
-                    isFavorite={favorites.includes(item.id || item._id)}
+                    isFavorite={isWishlisted(item.id || item._id)}
                     onToggleFavorite={toggleFavorite}
                   />
                 )}

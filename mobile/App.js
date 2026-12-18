@@ -8,6 +8,7 @@ import { BlurView } from 'expo-blur';
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { CartProvider } from './src/context/CartContext';
+import { WishlistProvider, useWishlist } from './src/context/WishlistContext';
 import { mobileApi } from './src/services/api';
 import { COLORS } from './src/theme/colors';
 
@@ -147,6 +148,7 @@ const linking = {
 
 function AppContent() {
   const { theme, isDark, ready: themeReady } = useTheme();
+  const { refreshWishlist } = useWishlist();
   const [sessionReady, setSessionReady] = useState(false);
 
   useEffect(() => {
@@ -155,12 +157,17 @@ function AppContent() {
       .restoreSession()
       .catch(() => {})
       .finally(() => {
-        if (active) setSessionReady(true);
+        if (active) {
+          setSessionReady(true);
+          if (mobileApi.token) {
+            refreshWishlist({ silent: true });
+          }
+        }
       });
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshWishlist]);
 
   if (!sessionReady || !themeReady) {
     return null;
@@ -240,7 +247,7 @@ function AppContent() {
         <Stack.Screen
           name="Support"
           component={SupportScreen}
-          options={{ title: '24/7 VIP Concierge' }}
+          options={{ headerShown: false }}
         />
         <Stack.Screen
           name="Wishlist"
@@ -276,7 +283,9 @@ export default function App() {
   return (
     <ThemeProvider>
       <CartProvider>
-        <AppContent />
+        <WishlistProvider>
+          <AppContent />
+        </WishlistProvider>
       </CartProvider>
     </ThemeProvider>
   );

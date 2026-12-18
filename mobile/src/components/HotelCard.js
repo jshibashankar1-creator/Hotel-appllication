@@ -50,12 +50,18 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
         <TouchableOpacity
           activeOpacity={0.85}
           style={styles.favoriteButton}
-          onPress={() => onToggleFavorite && onToggleFavorite(hotel.id || hotel._id)}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          accessibilityRole="button"
+          accessibilityLabel={isFavorite ? 'Remove from wishlist' : 'Save to wishlist'}
+          onPress={(e) => {
+            e?.stopPropagation?.();
+            onToggleFavorite && onToggleFavorite(hotel.id || hotel._id);
+          }}
         >
           <Ionicons
             name={isFavorite ? 'heart' : 'heart-outline'}
             size={18}
-            color={isFavorite ? '#EF4444' : '#1E293B'}
+            color={isFavorite ? '#FF6A00' : '#1E293B'}
           />
         </TouchableOpacity>
       </View>

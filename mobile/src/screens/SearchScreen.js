@@ -16,6 +16,7 @@ import HotelCard from '../components/HotelCard';
 import DatePickerModal from '../components/DatePickerModal';
 import { BengalLotusMotif, BengalCornerFlourish } from '../components/BengalMotifs';
 import { useTheme } from '../theme/ThemeProvider';
+import { useWishlist } from '../context/WishlistContext';
 import { mobileApi } from '../services/api';
 
 const DEFAULT_RECENT_SEARCHES = [
@@ -68,7 +69,7 @@ export default function SearchScreen({ route, navigation }) {
 
   // Results State
   const [hotels, setHotels] = useState([]);
-  const [favorites, setFavorites] = useState([]);
+  const { isWishlisted, toggleWishlist } = useWishlist();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [activeSort, setActiveSort] = useState('price_low');
@@ -160,9 +161,7 @@ export default function SearchScreen({ route, navigation }) {
   };
 
   const toggleFavorite = (hotelId) => {
-    setFavorites(prev =>
-      prev.includes(hotelId) ? prev.filter(id => id !== hotelId) : [...prev, hotelId]
-    );
+    toggleWishlist(hotelId);
   };
 
   const handleSelectHotel = (hotel) => {
@@ -448,7 +447,7 @@ export default function SearchScreen({ route, navigation }) {
                       hotel={h}
                       nights={nightsCount}
                       onPress={handleSelectHotel}
-                      isFavorite={favorites.includes(h.id || h._id)}
+                      isFavorite={isWishlisted(h.id || h._id)}
                       onToggleFavorite={toggleFavorite}
                     />
                   ))}

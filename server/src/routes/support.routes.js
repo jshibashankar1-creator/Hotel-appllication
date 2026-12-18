@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { persistModelUpsert, SupportTicket } from '../db/mongoPersistence.js';
@@ -6,21 +7,41 @@ import { persistModelUpsert, SupportTicket } from '../db/mongoPersistence.js';
 const router = Router();
 
 // GET /api/support/tickets (Admin: all tickets, User: their tickets)
-router.get('/tickets', authenticate, (req, res) => {
-  let tickets;
-  const isAdmin = ['super_admin', 'admin', 'support_admin'].includes(req.user.role);
-  if (isAdmin) {
-    tickets = db.getSupportTickets();
-  } else {
-    tickets = db.getSupportTickets(req.user.id);
+router.get('/tickets', authenticate, async (req, res) => {
+  try {
+    const isAdmin = ['super_admin', 'admin', 'support_admin'].includes(req.user.role);
+    let tickets = [];
+
+    if (mongoose.connection.readyState === 1) {
+      const query = isAdmin ? {} : { user_id: req.user.id };
+      tickets = await SupportTicket.find(query).sort({ created_at: -1, createdAt: -1 }).lean();
+    } else {
+      tickets = isAdmin ? db.getSupportTickets() : db.getSupportTickets(req.user.id);
+    }
+
+    return res.json({ success: true, count: tickets.length, tickets });
+  } catch (err) {
+    console.error('Support ticket fetch error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to load support tickets.' });
   }
-  return res.json({ success: true, count: tickets.length, tickets });
 });
 
 // POST /api/support/tickets (Create new inquiry)
 router.post('/tickets', authenticate, async (req, res) => {
   try {
-    const { subject, category, priority, message, booking_id, hotel_id } = req.body;
+    const {
+      subject: rawSubject,
+      category,
+      priority,
+      message: rawMessage,
+      booking_id,
+      booking_code,
+      hotel_id
+    } = req.body || {};
+
+    const subject = String(rawSubject || '').trim();
+    const message = String(rawMessage || '').trim();
+    const requestedBookingRef = String(booking_id || booking_code || '').trim();
 
     if (!subject || !message) {
       return res.status(400).json({ success: false, message: 'Subject and initial message are required.' });
@@ -31,13 +52,15 @@ router.post('/tickets', authenticate, async (req, res) => {
 
     const newTicket = db.transaction((data) => {
       const ticketId = `TCK-${Date.now().toString(36).toUpperCase()}`;
-      const randomFour = Math.floor(100 + Math.random() * 900);
-      const ticketCode = `TCK-${randomFour}`;
+      const suffix = `${Date.now().toString(36).slice(-3).toUpperCase()}${Math.floor(100 + Math.random() * 900)}`;
+      const ticketCode = `TCK-${suffix}`;
 
-      let bookingCode = null;
-      if (booking_id) {
-        const b = data.bookings.find(x => x.id === booking_id || x.booking_code === booking_id);
-        if (b) bookingCode = b.booking_code;
+      let resolvedBookingCode = null;
+      if (requestedBookingRef) {
+        const b = (data.bookings || []).find(
+          x => x.id === requestedBookingRef || x.booking_code === requestedBookingRef
+        );
+        if (b) resolvedBookingCode = b.booking_code;
       }
 
       const isAdmin = ['super_admin', 'admin', 'support_admin'].includes(req.user.role);
@@ -46,25 +69,27 @@ router.post('/tickets', authenticate, async (req, res) => {
         id: ticketId,
         ticket_code: ticketCode,
         user_id: req.user.id,
-        user_name: req.user.name,
-        user_email: req.user.email,
-        user_role: req.user.role,
-        booking_id: booking_id || null,
-        booking_code: bookingCode || booking_id || null,
+        user_name: req.user.name || 'Guest',
+        user_email: req.user.email || '',
+        user_role: req.user.role || 'customer',
+        booking_id: requestedBookingRef || null,
+        booking_code: resolvedBookingCode || requestedBookingRef || null,
         hotel_id: hotel_id || null,
         subject,
-        category: category || 'General Inquiry',
+        category: String(category || 'Other').trim() || 'Other',
         priority: priority || 'medium',
         status: 'open',
         messages: [
           {
             sender: isAdmin ? 'admin' : 'customer',
+            sender_name: req.user.name || 'Guest',
             text: message,
             time: timeStr
           }
         ],
         created_at: new Date().toISOString()
       };
+      if (!data.support_tickets) data.support_tickets = [];
       data.support_tickets.unshift(ticketObj);
       return ticketObj;
     });
@@ -81,42 +106,72 @@ router.post('/tickets', authenticate, async (req, res) => {
 // POST /api/support/tickets/:id/reply (Append message to thread)
 router.post('/tickets/:id/reply', authenticate, async (req, res) => {
   try {
-    const { text, new_status } = req.body;
+    const text = String(req.body?.text || '').trim();
+    const new_status = req.body?.new_status;
     if (!text) {
       return res.status(400).json({ success: false, message: 'Message text is required.' });
     }
 
+    const isSenderAdmin = ['super_admin', 'admin', 'support_admin'].includes(req.user.role);
     const now = new Date();
     const timeStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')} ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+    const newMsg = {
+      sender: isSenderAdmin ? 'admin' : 'customer',
+      sender_name: req.user.name || (isSenderAdmin ? 'Concierge' : 'Guest'),
+      text,
+      time: timeStr
+    };
 
-    const updatedTicket = db.transaction((data) => {
-      const idx = data.support_tickets.findIndex(t => t.id === req.params.id || t.ticket_code === req.params.id);
+    let updatedTicket = null;
+    if (mongoose.connection.readyState === 1) {
+      const existing = await SupportTicket.findOne({
+        $or: [{ id: req.params.id }, { ticket_code: req.params.id }]
+      }).lean();
+      if (!existing) {
+        return res.status(404).json({ success: false, message: 'Ticket not found.' });
+      }
+      if (!isSenderAdmin && existing.user_id !== req.user.id) {
+        return res.status(403).json({ success: false, message: 'Not authorized to reply to this ticket.' });
+      }
+      const nextStatus = new_status || (isSenderAdmin && existing.status === 'open' ? 'in_progress' : existing.status);
+      updatedTicket = await SupportTicket.findOneAndUpdate(
+        { id: existing.id },
+        { $push: { messages: newMsg }, $set: { status: nextStatus } },
+        { new: true }
+      ).lean();
+    }
+
+    const localUpdated = db.transaction((data) => {
+      const idx = (data.support_tickets || []).findIndex(t => t.id === req.params.id || t.ticket_code === req.params.id);
       if (idx !== -1) {
-        const isSenderAdmin = ['super_admin', 'admin', 'support_admin'].includes(req.user.role);
-        data.support_tickets[idx].messages.push({
-          sender: isSenderAdmin ? 'admin' : 'customer',
-          text,
-          time: timeStr
-        });
-
+        if (!isSenderAdmin && data.support_tickets[idx].user_id !== req.user.id) {
+          return { forbidden: true };
+        }
+        data.support_tickets[idx].messages.push(newMsg);
         if (new_status) {
           data.support_tickets[idx].status = new_status;
         } else if (isSenderAdmin && data.support_tickets[idx].status === 'open') {
           data.support_tickets[idx].status = 'in_progress';
         }
-
         return data.support_tickets[idx];
       }
       return null;
     });
 
-    if (!updatedTicket) {
+    if (localUpdated?.forbidden) {
+      return res.status(403).json({ success: false, message: 'Not authorized to reply to this ticket.' });
+    }
+
+    const finalTicket = updatedTicket || localUpdated;
+    if (!finalTicket) {
       return res.status(404).json({ success: false, message: 'Ticket not found.' });
     }
 
-    await persistModelUpsert(SupportTicket, { id: updatedTicket.id }, updatedTicket);
+    if (!updatedTicket) {
+      await persistModelUpsert(SupportTicket, { id: finalTicket.id }, finalTicket);
+    }
 
-    return res.json({ success: true, message: 'Reply added to thread.', ticket: updatedTicket });
+    return res.json({ success: true, message: 'Reply added to thread.', ticket: finalTicket });
   } catch (err) {
     console.error('Support ticket reply persistence error:', err);
     return res.status(500).json({ success: false, message: 'Failed to persist support reply.' });
@@ -131,8 +186,17 @@ const handleTicketStatusUpdate = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid status.' });
     }
 
-    const updatedTicket = db.transaction((data) => {
-      const idx = data.support_tickets.findIndex(t => t.id === req.params.id || t.ticket_code === req.params.id);
+    let updatedTicket = null;
+    if (mongoose.connection.readyState === 1) {
+      updatedTicket = await SupportTicket.findOneAndUpdate(
+        { $or: [{ id: req.params.id }, { ticket_code: req.params.id }] },
+        { $set: { status } },
+        { new: true }
+      ).lean();
+    }
+
+    const localUpdated = db.transaction((data) => {
+      const idx = (data.support_tickets || []).findIndex(t => t.id === req.params.id || t.ticket_code === req.params.id);
       if (idx !== -1) {
         data.support_tickets[idx].status = status;
         return data.support_tickets[idx];
@@ -140,11 +204,16 @@ const handleTicketStatusUpdate = async (req, res) => {
       return null;
     });
 
-    if (updatedTicket) {
-      await persistModelUpsert(SupportTicket, { id: updatedTicket.id }, updatedTicket);
+    const finalTicket = updatedTicket || localUpdated;
+    if (!finalTicket) {
+      return res.status(404).json({ success: false, message: 'Ticket not found.' });
     }
 
-    return res.json({ success: true, message: `Ticket marked as ${status.toUpperCase()}.`, ticket: updatedTicket });
+    if (!updatedTicket) {
+      await persistModelUpsert(SupportTicket, { id: finalTicket.id }, finalTicket);
+    }
+
+    return res.json({ success: true, message: `Ticket marked as ${status.toUpperCase()}.`, ticket: finalTicket });
   } catch (err) {
     console.error('Support ticket status persistence error:', err);
     return res.status(500).json({ success: false, message: 'Failed to persist support ticket status.' });

@@ -5,6 +5,7 @@ import {
   StyleSheet,
   ScrollView,
   TouchableOpacity,
+  Pressable,
   SafeAreaView,
   StatusBar,
   Image,
@@ -343,9 +344,40 @@ export default function ProfileScreen({ navigation }) {
       {/* Screen Header */}
       <View style={[styles.topHeader, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#FFE8D6' }]}>
         <View style={styles.headerTitleRow}>
-          <Text style={[styles.topHeaderTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
-            My Profile
-          </Text>
+          <View style={styles.headerLeftGroup}>
+            <TouchableOpacity
+              style={[
+                styles.headerBackBtn,
+                {
+                  backgroundColor: isDark ? '#0F172A' : '#FFF3EB',
+                  borderColor: isDark ? '#334155' : '#FFD6BA',
+                },
+              ]}
+              activeOpacity={0.75}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+              testID="profile-back-button"
+              onPress={() => {
+                if (navigation?.canGoBack?.()) {
+                  navigation.goBack();
+                } else {
+                  navigation?.navigate?.('Home');
+                }
+              }}
+            >
+              <Ionicons
+                name="arrow-back"
+                size={20}
+                color={isDark ? '#F8FAFC' : '#1A1A2E'}
+              />
+            </TouchableOpacity>
+            <Text
+              style={[styles.topHeaderTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}
+              numberOfLines={1}
+            >
+              My Profile
+            </Text>
+          </View>
           <TouchableOpacity
             style={styles.headerEditBtn}
             activeOpacity={0.8}
@@ -440,17 +472,27 @@ export default function ProfileScreen({ navigation }) {
         </View>
 
         {/* Logout Row */}
-        <TouchableOpacity
-          style={styles.logoutButton}
-          activeOpacity={0.8}
+        <Pressable
+          style={({ pressed }) => [
+            styles.logoutButton,
+            isDark && styles.logoutButtonDark,
+            pressed && (isDark ? styles.logoutButtonDarkPressed : styles.logoutButtonPressed),
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="Log Out"
           onPress={async () => {
             await mobileApi.logout();
             navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
           }}
         >
-          <Ionicons name="log-out-outline" size={18} color="#DC2626" style={{ marginRight: 8 }} />
-          <Text style={styles.logoutText}>Log Out</Text>
-        </TouchableOpacity>
+          <Ionicons
+            name="log-out-outline"
+            size={isDark ? 19 : 18}
+            color={isDark ? '#FF5C5C' : '#DC2626'}
+            style={{ marginRight: 8 }}
+          />
+          <Text style={[styles.logoutText, isDark && styles.logoutTextDark]}>Log Out</Text>
+        </Pressable>
       </ScrollView>
 
       {/* Edit Profile Modal */}
@@ -755,11 +797,29 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
+  headerLeftGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    marginRight: 10,
+  },
+  headerBackBtn: {
+    width: 40,
+    height: 40,
+    minWidth: 40,
+    minHeight: 40,
+    borderRadius: 20,
+    borderWidth: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
   topHeaderTitle: {
-    fontSize: 26,
+    fontSize: 24,
     fontWeight: '800',
     fontFamily: 'serif',
     letterSpacing: -0.4,
+    flexShrink: 1,
   },
   headerEditBtn: {
     flexDirection: 'row',
@@ -1030,10 +1090,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 10,
   },
+  logoutButtonPressed: {
+    backgroundColor: '#FEE2E2',
+    opacity: 0.9,
+  },
+  logoutButtonDark: {
+    backgroundColor: '#202938',
+    borderColor: '#713B43',
+  },
+  logoutButtonDarkPressed: {
+    backgroundColor: '#283344',
+    opacity: 0.9,
+  },
   logoutText: {
     color: '#DC2626',
     fontSize: 14.5,
     fontWeight: '700',
+  },
+  logoutTextDark: {
+    color: '#FF6B6B',
   },
   // Modals
   modalOverlay: {

@@ -219,11 +219,14 @@ export default function FoodBannerCarousel({
           )}
           <View style={styles.overlay}>
             <View style={styles.topRow}>
+              {/* Offer badge rendering commented out (preserved for future restore)
               {item.offerText ? (
                 <View style={styles.offerBadge}>
                   <Text style={styles.offerText}>{item.offerText}</Text>
                 </View>
               ) : <View />}
+              */}
+              <View />
             </View>
 
             <View style={styles.bottomRow}>

@@ -1,57 +1,162 @@
 import { Router } from 'express';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
+import { User } from '../models/User.js';
+import { Hotel } from '../models/Hotel.js';
 import { authenticate } from '../middleware/auth.js';
 
 const router = Router();
 
-// ============================================================================
-// WISHLIST
-// ============================================================================
-router.get('/wishlist', authenticate, (req, res) => {
-  if (!db.data.wishlists) db.data.wishlists = {};
-  const userWishlist = db.data.wishlists[req.user.id] || [];
-  
-  // Populate hotels
-  const hotels = userWishlist
-    .map(hotelId => db.getHotelById(hotelId))
-    .filter(h => h && h.status === 'active');
+async function resolveHotelById(hotelId) {
+  if (!hotelId) return null;
+  if (mongoose.connection.readyState === 1) {
+    const mongoHotel = await Hotel.findOne({ id: hotelId }).lean();
+    if (mongoHotel) return mongoHotel;
+  }
+  return db.getHotelById(hotelId) || null;
+}
 
-  return res.json({ success: true, count: hotels.length, hotels });
-});
+async function resolveActiveHotelsByIds(hotelIds) {
+  if (!Array.isArray(hotelIds) || hotelIds.length === 0) return [];
+  const byId = new Map();
 
-router.post('/wishlist/:hotelId', authenticate, (req, res) => {
-  const { hotelId } = req.params;
-  const hotel = db.getHotelById(hotelId);
-  
-  if (!hotel) {
-    return res.status(404).json({ success: false, message: 'Hotel not found.' });
+  if (mongoose.connection.readyState === 1) {
+    const mongoHotels = await Hotel.find({ id: { $in: hotelIds }, status: 'active' }).lean();
+    for (const h of mongoHotels) {
+      byId.set(h.id, h);
+    }
   }
 
-  db.transaction((data) => {
-    if (!data.wishlists) data.wishlists = {};
-    if (!data.wishlists[req.user.id]) data.wishlists[req.user.id] = [];
-    
-    if (!data.wishlists[req.user.id].includes(hotelId)) {
-      data.wishlists[req.user.id].push(hotelId);
+  for (const id of hotelIds) {
+    if (!byId.has(id)) {
+      const localHotel = db.getHotelById(id);
+      if (localHotel && localHotel.status === 'active') {
+        byId.set(id, localHotel);
+      }
     }
-    return true;
-  });
+  }
 
-  return res.json({ success: true, message: 'Added to wishlist.' });
+  return hotelIds.map((id) => byId.get(id)).filter(Boolean);
+}
+
+// ============================================================================
+// WISHLIST (MongoDB User.wishlist source of truth with local fallback)
+// ============================================================================
+router.get('/wishlist', authenticate, async (req, res) => {
+  try {
+    let userWishlist = [];
+
+    if (mongoose.connection.readyState === 1) {
+      const userDoc = await User.findOne({ id: req.user.id }).select('wishlist').lean();
+      if (userDoc && Array.isArray(userDoc.wishlist)) {
+        userWishlist = userDoc.wishlist;
+      } else {
+        db.load();
+        userWishlist = db.data.wishlists?.[req.user.id] || [];
+      }
+    } else {
+      db.load();
+      userWishlist = db.data.wishlists?.[req.user.id] || [];
+    }
+
+    const uniqueIds = [...new Set(userWishlist.filter(Boolean).map(String))];
+    const hotels = await resolveActiveHotelsByIds(uniqueIds);
+
+    return res.json({
+      success: true,
+      count: hotels.length,
+      wishlistIds: hotels.map((h) => h.id),
+      hotels
+    });
+  } catch (err) {
+    console.error('[Wishlist] GET error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to load wishlist.' });
+  }
 });
 
-router.delete('/wishlist/:hotelId', authenticate, (req, res) => {
-  const { hotelId } = req.params;
-  
-  db.transaction((data) => {
-    if (!data.wishlists) data.wishlists = {};
-    if (data.wishlists[req.user.id]) {
-      data.wishlists[req.user.id] = data.wishlists[req.user.id].filter(id => id !== hotelId);
-    }
-    return true;
-  });
+router.post('/wishlist/:hotelId', authenticate, async (req, res) => {
+  try {
+    const hotelId = String(req.params.hotelId || '').trim();
+    const hotel = await resolveHotelById(hotelId);
 
-  return res.json({ success: true, message: 'Removed from wishlist.' });
+    if (!hotel) {
+      return res.status(404).json({ success: false, message: 'Hotel not found.' });
+    }
+
+    let wishlistIds = [];
+    if (mongoose.connection.readyState === 1) {
+      const updatedUser = await User.findOneAndUpdate(
+        { id: req.user.id },
+        { $addToSet: { wishlist: hotelId } },
+        { new: true, select: 'wishlist' }
+      ).lean();
+      if (updatedUser && Array.isArray(updatedUser.wishlist)) {
+        wishlistIds = updatedUser.wishlist;
+      }
+    }
+
+    db.transaction((data) => {
+      if (!data.wishlists) data.wishlists = {};
+      if (!data.wishlists[req.user.id]) data.wishlists[req.user.id] = [];
+
+      if (!data.wishlists[req.user.id].includes(hotelId)) {
+        data.wishlists[req.user.id].push(hotelId);
+      }
+      if (wishlistIds.length === 0) {
+        wishlistIds = [...data.wishlists[req.user.id]];
+      }
+      return true;
+    });
+
+    return res.json({
+      success: true,
+      message: 'Added to wishlist.',
+      hotelId,
+      wishlistIds
+    });
+  } catch (err) {
+    console.error('[Wishlist] POST error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to add hotel to wishlist.' });
+  }
+});
+
+router.delete('/wishlist/:hotelId', authenticate, async (req, res) => {
+  try {
+    const hotelId = String(req.params.hotelId || '').trim();
+
+    let wishlistIds = null;
+    if (mongoose.connection.readyState === 1) {
+      const updatedUser = await User.findOneAndUpdate(
+        { id: req.user.id },
+        { $pull: { wishlist: hotelId } },
+        { new: true, select: 'wishlist' }
+      ).lean();
+      if (updatedUser && Array.isArray(updatedUser.wishlist)) {
+        wishlistIds = updatedUser.wishlist;
+      }
+    }
+
+    db.transaction((data) => {
+      if (!data.wishlists) data.wishlists = {};
+      if (data.wishlists[req.user.id]) {
+        data.wishlists[req.user.id] = data.wishlists[req.user.id].filter(id => id !== hotelId);
+      }
+      if (wishlistIds === null) {
+        wishlistIds = [...(data.wishlists[req.user.id] || [])];
+      }
+      return true;
+    });
+
+    return res.json({
+      success: true,
+      message: 'Removed from wishlist.',
+      hotelId,
+      wishlistIds
+    });
+  } catch (err) {
+    console.error('[Wishlist] DELETE error:', err);
+    return res.status(500).json({ success: false, message: 'Failed to remove hotel from wishlist.' });
+  }
 });
 
 // ============================================================================

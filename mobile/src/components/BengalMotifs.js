@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, ImageBackground, Platform } from 'react-native'
 import Svg, { Path, Circle, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 
 const HERO_SUNSET_IMAGE = require('../../assets/hero-sunset-beach.jpg');
+const HERO_MOONLIT_IMAGE = require('../../assets/hero-moonlit-beach.jpg');
 
 /**
  * Bengal Stay Heritage Temple / Water Pavilion Logo
@@ -169,27 +170,27 @@ export function OrdersTabIcon({ color = '#64748B', size = 24 }) {
  * Integrated into HomeScreen top hero area without blocking touch or scroll.
  */
 export function HomeSunsetHeroBackground({ width = 400, height = 345, isDark = false, heroConfig = null }) {
-  if (isDark) return null;
-
-  const isEnabled = heroConfig?.enabled !== false;
-  const rawUrl = heroConfig?.image_url && typeof heroConfig.image_url === 'string'
-    ? heroConfig.image_url.trim()
+  const activeConfig = isDark ? (heroConfig?.dark_hero || {}) : heroConfig;
+  const isEnabled = activeConfig?.enabled !== false;
+  const rawUrl = activeConfig?.image_url && typeof activeConfig.image_url === 'string'
+    ? activeConfig.image_url.trim()
     : '';
   const customUrl = /^https?:\/\/.+/i.test(rawUrl) ? rawUrl : null;
   const [imageLoadFailed, setImageLoadFailed] = useState(false);
 
   useEffect(() => {
     setImageLoadFailed(false);
-  }, [customUrl]);
+  }, [customUrl, isDark]);
 
   const useCustom = Boolean(customUrl && !imageLoadFailed);
-  const imageSource = useCustom ? { uri: customUrl } : HERO_SUNSET_IMAGE;
-  const resizeMode = heroConfig?.background_size === 'contain' ? 'contain' : 'cover';
-  const posX = Number.isFinite(Number(heroConfig?.position_x)) ? Number(heroConfig.position_x) : 50;
-  const posY = Number.isFinite(Number(heroConfig?.position_y)) ? Number(heroConfig.position_y) : 50;
-  const overlayOpacity = Number.isFinite(Number(heroConfig?.overlay_opacity))
-    ? Math.min(1, Math.max(0, Number(heroConfig.overlay_opacity)))
-    : 0.35;
+  const defaultImage = isDark ? HERO_MOONLIT_IMAGE : HERO_SUNSET_IMAGE;
+  const imageSource = useCustom ? { uri: customUrl } : defaultImage;
+  const resizeMode = activeConfig?.background_size === 'contain' ? 'contain' : 'cover';
+  const posX = Number.isFinite(Number(activeConfig?.position_x)) ? Number(activeConfig.position_x) : 50;
+  const posY = Number.isFinite(Number(activeConfig?.position_y)) ? Number(activeConfig.position_y) : 50;
+  const overlayOpacity = Number.isFinite(Number(activeConfig?.overlay_opacity))
+    ? Math.min(1, Math.max(0, Number(activeConfig.overlay_opacity)))
+    : (isDark ? 0.45 : 0.35);
 
   // Map 0..100 position into subtle focal offset on native when cover is used, or objectPosition on web
   const dynamicImageStyle = Platform.OS === 'web'
@@ -206,6 +207,10 @@ export function HomeSunsetHeroBackground({ width = 400, height = 345, isDark = f
           : null,
       ];
 
+  const topWashColor = isDark ? '#0F1115' : '#FFF5EB';
+  const bottomWashColor = isDark ? '#0F1115' : '#FFFBF8';
+  const leftWashColor = isDark ? '#0F1115' : '#FFF8F0';
+
   const overlayContent = (
     <Svg
       width="100%"
@@ -215,16 +220,16 @@ export function HomeSunsetHeroBackground({ width = 400, height = 345, isDark = f
     >
       <Defs>
         <LinearGradient id="heroTopFade" x1="0" y1="0" x2="0" y2="1">
-          <Stop offset="0%" stopColor="#FFF5EB" stopOpacity={Math.min(1, 0.55 + overlayOpacity * 0.45)} />
-          <Stop offset="32%" stopColor="#FFF5EB" stopOpacity={Math.min(0.95, overlayOpacity * 0.9)} />
-          <Stop offset="72%" stopColor="#FFFBF8" stopOpacity={Math.min(0.85, overlayOpacity * 0.35)} />
-          <Stop offset="88%" stopColor="#FFFBF8" stopOpacity="0.65" />
-          <Stop offset="100%" stopColor="#FFFBF8" stopOpacity="1" />
+          <Stop offset="0%" stopColor={topWashColor} stopOpacity={Math.min(1, 0.55 + overlayOpacity * 0.45)} />
+          <Stop offset="32%" stopColor={topWashColor} stopOpacity={Math.min(0.95, overlayOpacity * 0.9)} />
+          <Stop offset="72%" stopColor={bottomWashColor} stopOpacity={Math.min(0.85, overlayOpacity * 0.35)} />
+          <Stop offset="88%" stopColor={bottomWashColor} stopOpacity="0.68" />
+          <Stop offset="100%" stopColor={bottomWashColor} stopOpacity="1" />
         </LinearGradient>
         <LinearGradient id="heroLeftReadability" x1="0" y1="0.35" x2="0.65" y2="0.55">
-          <Stop offset="0%" stopColor="#FFF8F0" stopOpacity={Math.min(0.95, 0.45 + overlayOpacity * 0.7)} />
-          <Stop offset="55%" stopColor="#FFF8F0" stopOpacity={Math.min(0.7, overlayOpacity * 0.6)} />
-          <Stop offset="100%" stopColor="#FFF8F0" stopOpacity="0" />
+          <Stop offset="0%" stopColor={leftWashColor} stopOpacity={Math.min(0.95, 0.45 + overlayOpacity * 0.7)} />
+          <Stop offset="55%" stopColor={leftWashColor} stopOpacity={Math.min(0.7, overlayOpacity * 0.6)} />
+          <Stop offset="100%" stopColor={leftWashColor} stopOpacity="0" />
         </LinearGradient>
       </Defs>
       <Rect x="0" y="0" width="400" height="345" fill="url(#heroLeftReadability)" />

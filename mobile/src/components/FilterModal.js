@@ -8,8 +8,10 @@ import {
   ScrollView,
 } from 'react-native';
 import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeProvider';
 
 export default function FilterModal({ visible, onClose, onApply, currentFilters = {} }) {
+  const { isDark } = useTheme();
   const [selectedStar, setSelectedStar] = useState(currentFilters.star || null);
   const [selectedPriceTier, setSelectedPriceTier] = useState(currentFilters.priceTier || 'All');
   const [selectedAmenities, setSelectedAmenities] = useState(currentFilters.amenities || []);
@@ -60,11 +62,11 @@ export default function FilterModal({ visible, onClose, onApply, currentFilters 
       onRequestClose={onClose}
     >
       <View style={styles.modalOverlay}>
-        <View style={styles.sheetContainer}>
-          <View style={styles.handleBar} />
+        <View style={[styles.sheetContainer, { backgroundColor: isDark ? '#171A21' : '#FFFFFF' }]}>
+          <View style={[styles.handleBar, { backgroundColor: isDark ? '#334155' : '#E2E8F0' }]} />
 
-          <View style={styles.header}>
-            <Text style={styles.title}>Filter Stays</Text>
+          <View style={[styles.header, { borderBottomColor: isDark ? '#2A303A' : '#F1F5F9' }]}>
+            <Text style={[styles.title, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Filter Stays</Text>
             <TouchableOpacity onPress={handleReset}>
               <Text style={styles.resetText}>Reset All</Text>
             </TouchableOpacity>

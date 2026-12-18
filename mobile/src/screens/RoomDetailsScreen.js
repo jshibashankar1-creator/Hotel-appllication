@@ -10,18 +10,23 @@ import {
   StatusBar,
 } from 'react-native';
 import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeProvider';
 
 
 export default function RoomDetailsScreen({ route, navigation }) {
+  const { isDark } = useTheme();
   const hotel = route.params?.hotel || {};
   const room = route.params?.room || (hotel?.rooms && hotel?.rooms[0]) || {};
 
   const roomPrice = room?.price || room?.price_per_night || 0;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <StatusBar barStyle="light-content" backgroundColor={COLORS.primaryDark} />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: isDark ? '#0F1115' : '#FFFBF8' }]}>
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={isDark ? '#0F1115' : '#FFFBF8'} />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scrollContent, { backgroundColor: isDark ? '#0F1115' : '#FFFBF8' }]}
+      >
         <Image
           source={{ uri: room?.image || (room?.photos && room?.photos[0]) || hotel?.coverImage || hotel?.cover_image }}
           style={styles.heroImage}
@@ -30,26 +35,30 @@ export default function RoomDetailsScreen({ route, navigation }) {
         <View style={styles.content}>
           <View style={styles.rowBetween}>
             <Text style={styles.hotelName}>{hotel.name}</Text>
-            <View style={styles.roomTypeBadge}>
+            <View style={[styles.roomTypeBadge, { backgroundColor: isDark ? '#222833' : '#FFF3EB' }]}>
               <Text style={styles.roomTypeBadgeText}>{room.type || room.room_type || 'Luxury Suite'}</Text>
             </View>
           </View>
 
-          <Text style={styles.roomTitle}>{room.name || room.room_name || 'Deluxe Room'}</Text>
-          <Text style={styles.capacityText}>👥 Maximum Capacity: {room.max_guests || 2} Guests</Text>
+          <Text style={[styles.roomTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
+            {room.name || room.room_name || 'Deluxe Room'}
+          </Text>
+          <Text style={[styles.capacityText, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+            👥 Maximum Capacity: {room.max_guests || 2} Guests
+          </Text>
 
-          <View style={styles.cardSection}>
-            <Text style={styles.sectionTitle}>Room Features & Amenities</Text>
-            <View style={styles.featureRow}><Text style={styles.featureText}>🛏️ King Size Signature Mattress</Text></View>
-            <View style={styles.featureRow}><Text style={styles.featureText}>🚿 Marble En-Suite Bathroom & Rain Shower</Text></View>
-            <View style={styles.featureRow}><Text style={styles.featureText}>📶 Complimentary 1Gbps High-Speed Wi-Fi</Text></View>
-            <View style={styles.featureRow}><Text style={styles.featureText}>☕ In-Room Espresso Machine & Artisan Bar</Text></View>
-            <View style={styles.featureRow}><Text style={styles.featureText}>❄️ Smart Climate Control & Air Purification</Text></View>
+          <View style={[styles.cardSection, { backgroundColor: isDark ? '#1D212A' : '#FFFFFF', borderColor: isDark ? '#2A303A' : '#FFE8D6' }]}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Room Features & Amenities</Text>
+            <View style={styles.featureRow}><Text style={[styles.featureText, { color: isDark ? '#CBD5E1' : '#334155' }]}>🛏️ King Size Signature Mattress</Text></View>
+            <View style={styles.featureRow}><Text style={[styles.featureText, { color: isDark ? '#CBD5E1' : '#334155' }]}>🚿 Marble En-Suite Bathroom & Rain Shower</Text></View>
+            <View style={styles.featureRow}><Text style={[styles.featureText, { color: isDark ? '#CBD5E1' : '#334155' }]}>📶 Complimentary 1Gbps High-Speed Wi-Fi</Text></View>
+            <View style={styles.featureRow}><Text style={[styles.featureText, { color: isDark ? '#CBD5E1' : '#334155' }]}>☕ In-Room Espresso Machine & Artisan Bar</Text></View>
+            <View style={styles.featureRow}><Text style={[styles.featureText, { color: isDark ? '#CBD5E1' : '#334155' }]}>❄️ Smart Climate Control & Air Purification</Text></View>
           </View>
 
-          <View style={styles.cardSection}>
-            <Text style={styles.sectionTitle}>Room Overview</Text>
-            <Text style={styles.descText}>
+          <View style={[styles.cardSection, { backgroundColor: isDark ? '#1D212A' : '#FFFFFF', borderColor: isDark ? '#2A303A' : '#FFE8D6' }]}>
+            <Text style={[styles.sectionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Room Overview</Text>
+            <Text style={[styles.descText, { color: isDark ? '#CBD5E1' : '#475569' }]}>
               {room.description || 'Designed with bespoke Italian furnishings, rich textures, and panoramic skyline views, this expansive room delivers supreme comfort, tranquil soundproofing, and intuitive digital controls.'}
             </Text>
           </View>
@@ -57,10 +66,10 @@ export default function RoomDetailsScreen({ route, navigation }) {
       </ScrollView>
 
       {/* Bottom Sticky Action Bar */}
-      <View style={styles.bottomBar}>
+      <View style={[styles.bottomBar, { backgroundColor: isDark ? '#171A21' : '#FFFFFF', borderTopColor: isDark ? '#2A303A' : '#FFE8D6' }]}>
         <View>
-          <Text style={styles.priceLabel}>Nightly Rate</Text>
-          <Text style={styles.priceValue}>
+          <Text style={[styles.priceLabel, { color: isDark ? '#94A3B8' : '#64748B' }]}>Nightly Rate</Text>
+          <Text style={[styles.priceValue, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
             ₹{roomPrice.toLocaleString()}
             <Text style={styles.gstText}> + taxes</Text>
           </Text>

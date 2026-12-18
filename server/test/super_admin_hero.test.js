@@ -340,4 +340,98 @@ describe('Super Admin Home Hero Background Authorization & Persistence Suite', (
     assert.strictEqual(hotelData.success, true);
     assert.ok(hotelData.hotel.cover_image);
   });
+
+  // 16. Dark Mode Home Background public GET
+  test('16. GET /api/settings/home-hero-dark is publicly accessible and /home-hero exposes dark_hero', async () => {
+    const darkRes = await fetch(`${baseUrl}/settings/home-hero-dark`);
+    assert.strictEqual(darkRes.status, 200);
+    const darkData = await darkRes.json();
+    assert.strictEqual(darkData.success, true);
+    assert.ok('image_url' in darkData);
+
+    const combinedRes = await fetch(`${baseUrl}/settings/home-hero`);
+    assert.strictEqual(combinedRes.status, 200);
+    const combinedData = await combinedRes.json();
+    assert.ok(combinedData.dark_hero && typeof combinedData.dark_hero === 'object');
+    assert.ok('lightBackgroundImage' in combinedData);
+    assert.ok('darkBackgroundImage' in combinedData);
+  });
+
+  // 17. Super Admin can update Dark Mode hero independently of Light Mode
+  test('17. Super Admin can update Dark Mode hero via PUT /api/settings/home-hero-dark without affecting Light Mode', async () => {
+    const testDarkUrl = 'https://res.cloudinary.com/demo/image/upload/v1/hotelhub/dark-moon-hero.jpg';
+    const putRes = await fetch(`${baseUrl}/settings/home-hero-dark`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${superAdminToken}`
+      },
+      body: JSON.stringify({
+        image_url: testDarkUrl,
+        public_id: 'hotelhub/dark-moon-hero',
+        enabled: true,
+        position_x: 42,
+        position_y: 58,
+        background_size: 'cover',
+        overlay_opacity: 0.5
+      })
+    });
+
+    assert.strictEqual(putRes.status, 200);
+    const putData = await putRes.json();
+    assert.strictEqual(putData.success, true);
+    assert.strictEqual(putData.image_url, testDarkUrl);
+    assert.strictEqual(putData.position_x, 42);
+    assert.strictEqual(putData.position_y, 58);
+
+    const combinedRes = await fetch(`${baseUrl}/settings/home-hero`);
+    const combinedData = await combinedRes.json();
+    assert.strictEqual(combinedData.darkBackgroundImage, testDarkUrl);
+    assert.strictEqual(combinedData.image_url, null);
+  });
+
+  // 18. Non-super_admin roles cannot update or delete Dark Mode hero
+  test('18. Non-super_admin roles cannot modify Dark Mode hero (403)', async () => {
+    const resPut = await fetch(`${baseUrl}/settings/home-hero-dark`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${hotelAdminToken}`
+      },
+      body: JSON.stringify({ image_url: 'https://example.com/dark.jpg' })
+    });
+    assert.strictEqual(resPut.status, 403);
+
+    const resGeneral = await fetch(`${baseUrl}/settings`, {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${generalAdminToken}`
+      },
+      body: JSON.stringify({ home_hero_dark_bg_image: 'https://example.com/dark.jpg' })
+    });
+    assert.strictEqual(resGeneral.status, 403);
+
+    const resDel = await fetch(`${baseUrl}/settings/home-hero-dark`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${customerToken}` }
+    });
+    assert.strictEqual(resDel.status, 403);
+  });
+
+  // 19. Super Admin can reset Dark Mode hero to default moonlit image
+  test('19. Super Admin can reset Dark Mode hero via DELETE /api/settings/home-hero-dark', async () => {
+    const delRes = await fetch(`${baseUrl}/settings/home-hero-dark`, {
+      method: 'DELETE',
+      headers: { Authorization: `Bearer ${superAdminToken}` }
+    });
+    assert.strictEqual(delRes.status, 200);
+    const delData = await delRes.json();
+    assert.strictEqual(delData.success, true);
+    assert.strictEqual(delData.image_url, null);
+
+    const pubRes = await fetch(`${baseUrl}/settings/home-hero-dark`);
+    const pubData = await pubRes.json();
+    assert.strictEqual(pubData.image_url, null);
+  });
 });

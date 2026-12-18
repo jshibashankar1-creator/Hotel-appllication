@@ -28,6 +28,16 @@ export async function renderAdminSettingsView(container) {
   let heroBgSize = 'cover';
   let heroOverlayOpacity = 0.35;
   let pendingHeroStatus = null;
+  let darkHeroImage = null;
+  let darkHeroPublicId = null;
+  let darkStagedImage = null;
+  let darkStagedPublicId = null;
+  let darkHeroEnabled = true;
+  let darkHeroPosX = 50;
+  let darkHeroPosY = 50;
+  let darkHeroBgSize = 'cover';
+  let darkHeroOverlayOpacity = 0.45;
+  let pendingDarkHeroStatus = null;
   let globalFoodBanners = [];
   let gfbError = null;
 
@@ -53,9 +63,10 @@ export async function renderAdminSettingsView(container) {
     }
 
     try {
-      const [res, heroRes, gfbRes] = await Promise.all([
+      const [res, heroRes, darkHeroRes, gfbRes] = await Promise.all([
         api.getSettings().catch(() => ({ settings: {} })),
         api.getHomeHero().catch(() => ({ image_url: null, public_id: null })),
+        api.getDarkHomeHero().catch(() => ({ image_url: null, public_id: null })),
         api.getGlobalFoodBanners().catch((err) => {
           gfbError = err.message || 'Failed to load global food banners.';
           return { banners: [] };
@@ -77,6 +88,14 @@ export async function renderAdminSettingsView(container) {
       heroPosY = Number.isFinite(Number(heroRes?.position_y)) ? Number(heroRes.position_y) : (settings.home_hero_bg_position_y ?? 50);
       heroBgSize = (heroRes?.background_size || settings.home_hero_bg_size) === 'contain' ? 'contain' : 'cover';
       heroOverlayOpacity = Number.isFinite(Number(heroRes?.overlay_opacity)) ? Number(heroRes.overlay_opacity) : (settings.home_hero_bg_overlay_opacity ?? 0.35);
+      const darkHero = darkHeroRes?.dark_hero || darkHeroRes || heroRes?.dark_hero || {};
+      darkHeroImage = darkHero?.image_url || settings.home_hero_dark_bg_image || null;
+      darkHeroPublicId = darkHero?.public_id || settings.home_hero_dark_bg_public_id || null;
+      darkHeroEnabled = darkHero?.enabled !== undefined ? Boolean(darkHero.enabled) : (settings.home_hero_dark_bg_enabled !== false);
+      darkHeroPosX = Number.isFinite(Number(darkHero?.position_x)) ? Number(darkHero.position_x) : (settings.home_hero_dark_bg_position_x ?? 50);
+      darkHeroPosY = Number.isFinite(Number(darkHero?.position_y)) ? Number(darkHero.position_y) : (settings.home_hero_dark_bg_position_y ?? 50);
+      darkHeroBgSize = darkHero?.background_size === 'contain' ? 'contain' : (settings.home_hero_dark_bg_size === 'contain' ? 'contain' : 'cover');
+      darkHeroOverlayOpacity = Number.isFinite(Number(darkHero?.overlay_opacity)) ? Number(darkHero.overlay_opacity) : (settings.home_hero_dark_bg_overlay_opacity ?? 0.45);
       render();
     } catch (err) {
       container.innerHTML = `<div class="panel-card" style="color: var(--status-danger);">Error: ${err.message}</div>`;
@@ -88,15 +107,17 @@ export async function renderAdminSettingsView(container) {
     const currentUser = getAuthUser();
     const userRole = currentUser?.role || 'admin';
     const activeImage = stagedImage || heroImage;
+    const activeDarkImage = darkStagedImage || darkHeroImage;
+    const darkPreviewSrc = activeDarkImage || '/hero-moonlit-beach.jpg';
 
     container.innerHTML = `
       <div style="max-width: 760px; display: flex; flex-direction: column; gap: 24px;">
-        <!-- Prominent Customer App Home Hero Background Management Card -->
+        <!-- Light Mode Home Background Management Card -->
         <div class="panel-card" id="hero-settings-card">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
             <div class="card-title-group">
               <div style="display: flex; align-items: center; gap: 8px;">
-                <h2 style="margin: 0;">Customer App Home Hero Background</h2>
+                <h2 style="margin: 0;">Light Mode Home Background</h2>
                 <span class="badge ${isSuperAdmin ? 'badge-primary' : 'badge-warning'}" style="font-size: 0.72rem; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; font-weight: 600;">
                   ${isSuperAdmin ? 'Super Admin Only' : 'Restricted (Super Admin)'}
                 </span>
@@ -227,6 +248,120 @@ export async function renderAdminSettingsView(container) {
           `}
         </div>
 
+        <!-- Dark Mode Home Background Management Card -->
+        <div class="panel-card" id="dark-hero-settings-card">
+          <div class="card-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 8px;">
+            <div class="card-title-group">
+              <div style="display: flex; align-items: center; gap: 8px;">
+                <h2 style="margin: 0;">Dark Mode Home Background</h2>
+                ${userRole === 'super_admin' ? `
+                  <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 99px; background: rgba(99, 102, 241, 0.14); color: #6366f1;">
+                    <i data-lucide="moon" style="width: 12px; height: 12px;"></i>
+                    Dark Mode Only
+                  </span>
+                ` : ''}
+              </div>
+              <p style="margin: 4px 0 0 0;">Configure the independent moonlit beach hero background displayed when Customer App users select Dark Mode.</p>
+            </div>
+            ${activeDarkImage ? `
+              <span class="badge badge-success" style="font-size: 11px;">Custom Moonlit Image Active</span>
+            ` : `
+              <span class="badge badge-neutral" style="font-size: 11px;">Default Moonlit Beach Active</span>
+            `}
+          </div>
+
+          ${userRole !== 'super_admin' ? `
+            <div style="padding: 16px; background: var(--bg-surface-secondary); border-radius: var(--radius-md); border: 1px solid var(--border-light); color: var(--text-muted); font-size: 13px; display: flex; align-items: center; gap: 10px;">
+              <i data-lucide="lock" style="width: 16px; height: 16px; flex-shrink: 0;"></i>
+              <span>Only Super Admins can modify the Dark Mode Home Hero Background.</span>
+            </div>
+          ` : `
+            <!-- Dark Mode Dropzone / Preview Area -->
+            <div id="dark-hero-dropzone" class="hero-upload-dropzone has-preview" style="position: relative; border: 2px dashed var(--border-medium); border-radius: var(--radius-lg); padding: 14px; text-align: center; cursor: pointer; transition: all 0.2s ease; background: #0f1115;">
+              <input type="file" id="dark-hero-file-input" accept="image/jpeg,image/png,image/webp" style="display: none;" />
+              <div style="position: relative; width: 100%; height: 220px; border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-sm); background: #0f1115;">
+                <img id="dark-hero-preview-img" src="${darkPreviewSrc}" alt="Dark Mode Home Hero Preview" style="width: 100%; height: 100%; object-fit: ${darkHeroBgSize}; object-position: ${darkHeroPosX}% ${darkHeroPosY}%; display: block; opacity: ${darkHeroEnabled ? '1' : '0.35'};" />
+                <div id="dark-hero-preview-readability" style="position: absolute; inset: 0; background: linear-gradient(180deg, rgba(15,17,21,${darkHeroOverlayOpacity}) 0%, rgba(15,17,21,${Math.min(0.95, Number(darkHeroOverlayOpacity) + 0.12)}) 100%); pointer-events: none;"></div>
+                <div style="position: absolute; left: 16px; top: 16px; text-align: left; pointer-events: none;">
+                  <span style="display: inline-block; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: #fdba74; background: rgba(15,17,21,0.72); padding: 3px 8px; border-radius: 99px; margin-bottom: 6px;">Dark Mode Preview</span>
+                  <div style="font-size: 18px; font-weight: 800; color: #F9FAFB; line-height: 1.2;">A comfortable stay.<br/><span style="color: #FB923C;">Great local food.</span></div>
+                </div>
+                <div style="position: absolute; inset: 0; background: linear-gradient(to top, rgba(15, 17, 21, 0.72), transparent 55%); display: flex; align-items: flex-end; justify-content: space-between; padding: 14px;">
+                  <span style="color: #fff; font-size: 12px; font-weight: 600;">
+                    ${darkStagedImage ? 'Ready to Save (Preview)' : (darkHeroImage ? 'Currently Active Dark Mode Background' : 'Default Moonlit Bengal Beach')}
+                  </span>
+                  <button type="button" id="btn-change-dark-hero" class="btn btn-sm" style="background: rgba(255,255,255,0.92); color: #0f172a; font-weight: 600; border: none;">
+                    <i data-lucide="refresh-cw" style="width: 13px; height: 13px;"></i>
+                    Replace Image
+                  </button>
+                </div>
+              </div>
+              <div style="margin-top: 10px; font-size: 12px; color: #cbd5e1;">
+                JPG, PNG, or WebP &bull; Max 5 MB &bull; Independent from Light Mode background
+              </div>
+            </div>
+
+            <!-- Dark Mode Upload Progress Bar -->
+            <div id="dark-hero-progress-box" style="display: none; margin-top: 14px;">
+              <div style="display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--text-main); margin-bottom: 6px;">
+                <span id="dark-hero-progress-label">Uploading Dark Mode image to Cloudinary...</span>
+                <span id="dark-hero-progress-percent">0%</span>
+              </div>
+              <div style="width: 100%; height: 8px; background: var(--bg-surface-secondary); border-radius: 99px; overflow: hidden;">
+                <div id="dark-hero-progress-fill" style="width: 0%; height: 100%; background: var(--color-primary); transition: width 0.2s ease;"></div>
+              </div>
+            </div>
+
+            <!-- Dark Mode Status / Feedback Banner -->
+            <div id="dark-hero-status-box" style="display: none; margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-md); font-size: 13px; align-items: center; gap: 8px;"></div>
+
+            <!-- Dark Mode Controls -->
+            <div style="margin-top: 16px; padding: 14px; background: var(--bg-surface-secondary); border: 1px solid var(--border-light); border-radius: var(--radius-md); display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px;">
+              <div style="display: flex; align-items: center; justify-content: space-between; grid-column: 1 / -1; padding-bottom: 8px; border-bottom: 1px solid var(--border-light);">
+                <div>
+                  <div style="font-size: 13px; font-weight: 600; color: var(--text-main);">Enable Dark Mode Hero Background</div>
+                  <div style="font-size: 11px; color: var(--text-muted);">When disabled, Dark Mode falls back to the solid dark navy surface.</div>
+                </div>
+                <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer;">
+                  <input type="checkbox" id="dark-hero-enabled-toggle" ${darkHeroEnabled ? 'checked' : ''} style="width: 18px; height: 18px; accent-color: #6366f1;" />
+                  <span style="font-size: 12px; font-weight: 600;">${darkHeroEnabled ? 'Enabled' : 'Disabled'}</span>
+                </label>
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 12px;">Background Size</label>
+                <select id="dark-hero-bg-size" class="form-select">
+                  <option value="cover" ${darkHeroBgSize === 'cover' ? 'selected' : ''}>Cover (Fill Hero)</option>
+                  <option value="contain" ${darkHeroBgSize === 'contain' ? 'selected' : ''}>Contain (Full Image)</option>
+                </select>
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 12px;">Position X: <span id="dark-hero-pos-x-val">${darkHeroPosX}%</span></label>
+                <input type="range" id="dark-hero-pos-x" min="0" max="100" value="${darkHeroPosX}" style="width: 100%; accent-color: #6366f1;" />
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 12px;">Position Y: <span id="dark-hero-pos-y-val">${darkHeroPosY}%</span></label>
+                <input type="range" id="dark-hero-pos-y" min="0" max="100" value="${darkHeroPosY}" style="width: 100%; accent-color: #6366f1;" />
+              </div>
+              <div>
+                <label class="form-label" style="font-size: 12px;">Dark Overlay Opacity: <span id="dark-hero-overlay-opacity-val">${darkHeroOverlayOpacity}</span></label>
+                <input type="range" id="dark-hero-overlay-opacity" min="0" max="0.85" step="0.05" value="${darkHeroOverlayOpacity}" style="width: 100%; accent-color: #6366f1;" />
+              </div>
+            </div>
+
+            <!-- Dark Mode Action Buttons -->
+            <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+              <button type="button" id="btn-remove-dark-hero" class="btn btn-secondary" ${(!activeDarkImage && darkHeroEnabled && darkHeroPosX === 50 && darkHeroPosY === 50 && darkHeroBgSize === 'cover' && Number(darkHeroOverlayOpacity) === 0.45) ? 'disabled' : ''} style="color: #dc2626; border-color: rgba(220, 38, 38, 0.25);">
+                <i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i>
+                Reset to Default Moon Image
+              </button>
+              <button type="button" id="btn-submit-dark-hero" class="btn btn-primary">
+                <i data-lucide="check" style="width: 14px; height: 14px;"></i>
+                Save Dark Mode Changes
+              </button>
+            </div>
+          `}
+        </div>
+
         <!-- Global Food Section Banners -->
         <div class="panel-card" id="global-food-banners-card" style="margin-bottom: 24px;">
           <div class="card-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
@@ -338,10 +473,23 @@ export async function renderAdminSettingsView(container) {
     bindEvents();
     if (isSuperAdmin) {
       bindHeroEvents();
+      bindDarkHeroEvents();
       if (pendingHeroStatus) {
         const { msg, type } = pendingHeroStatus;
         pendingHeroStatus = null;
         const box = container.querySelector('#hero-status-box');
+        if (box) {
+          box.style.display = 'flex';
+          box.style.background = type === 'error' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)';
+          box.style.color = type === 'error' ? '#dc2626' : '#16a34a';
+          box.style.border = type === 'error' ? '1px solid rgba(239, 68, 68, 0.25)' : '1px solid rgba(34, 197, 94, 0.25)';
+          box.innerHTML = `<i data-lucide="${type === 'error' ? 'alert-triangle' : 'check-circle-2'}" style="width: 15px; height: 15px; flex-shrink: 0;"></i><span>${msg}</span>`;
+        }
+      }
+      if (pendingDarkHeroStatus) {
+        const { msg, type } = pendingDarkHeroStatus;
+        pendingDarkHeroStatus = null;
+        const box = container.querySelector('#dark-hero-status-box');
         if (box) {
           box.style.display = 'flex';
           box.style.background = type === 'error' ? 'rgba(239, 68, 68, 0.1)' : 'rgba(34, 197, 94, 0.1)';
@@ -683,6 +831,267 @@ export async function renderAdminSettingsView(container) {
         const finalProgressBox = container.querySelector('#hero-progress-box');
         if (finalProgressBox) finalProgressBox.style.display = 'none';
         const finalInput = container.querySelector('#hero-file-input');
+        if (finalInput) finalInput.value = '';
+      }
+    }
+  }
+
+  function bindDarkHeroEvents() {
+    const fileInput = container.querySelector('#dark-hero-file-input');
+    const dropzone = container.querySelector('#dark-hero-dropzone');
+    const statusBox = container.querySelector('#dark-hero-status-box');
+    const removeBtn = container.querySelector('#btn-remove-dark-hero');
+    const submitBtn = container.querySelector('#btn-submit-dark-hero');
+
+    function showDarkStatus(msg, type = 'info') {
+      if (!statusBox) return;
+      statusBox.style.display = 'flex';
+      if (type === 'error') {
+        statusBox.style.background = 'rgba(239, 68, 68, 0.1)';
+        statusBox.style.color = '#dc2626';
+        statusBox.style.border = '1px solid rgba(239, 68, 68, 0.25)';
+      } else if (type === 'success') {
+        statusBox.style.background = 'rgba(34, 197, 94, 0.1)';
+        statusBox.style.color = '#16a34a';
+        statusBox.style.border = '1px solid rgba(34, 197, 94, 0.25)';
+      } else {
+        statusBox.style.background = 'var(--bg-surface-secondary)';
+        statusBox.style.color = 'var(--text-main)';
+        statusBox.style.border = '1px solid var(--border-light)';
+      }
+      statusBox.innerHTML = `
+        <i data-lucide="${type === 'error' ? 'alert-triangle' : (type === 'success' ? 'check-circle-2' : 'info')}" style="width: 15px; height: 15px; flex-shrink: 0;"></i>
+        <span>${msg}</span>
+      `;
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    const changeBtn = dropzone?.querySelector('#btn-change-dark-hero');
+    if (changeBtn) {
+      changeBtn.onclick = (e) => {
+        e.stopPropagation();
+        fileInput?.click();
+      };
+    }
+
+    const enabledToggle = container.querySelector('#dark-hero-enabled-toggle');
+    const bgSizeSelect = container.querySelector('#dark-hero-bg-size');
+    const posXInput = container.querySelector('#dark-hero-pos-x');
+    const posYInput = container.querySelector('#dark-hero-pos-y');
+    const opacityInput = container.querySelector('#dark-hero-overlay-opacity');
+
+    function syncDarkPreview() {
+      const previewImg = container.querySelector('#dark-hero-preview-img');
+      const previewReadability = container.querySelector('#dark-hero-preview-readability');
+      const posXVal = container.querySelector('#dark-hero-pos-x-val');
+      const posYVal = container.querySelector('#dark-hero-pos-y-val');
+      const opacityVal = container.querySelector('#dark-hero-overlay-opacity-val');
+
+      if (posXVal) posXVal.textContent = `${darkHeroPosX}%`;
+      if (posYVal) posYVal.textContent = `${darkHeroPosY}%`;
+      if (opacityVal) opacityVal.textContent = `${darkHeroOverlayOpacity}`;
+
+      if (previewImg) {
+        previewImg.style.objectFit = darkHeroBgSize;
+        previewImg.style.objectPosition = `${darkHeroPosX}% ${darkHeroPosY}%`;
+        previewImg.style.opacity = darkHeroEnabled ? '1' : '0.35';
+      }
+      if (previewReadability) {
+        previewReadability.style.background = `linear-gradient(180deg, rgba(15,17,21,${darkHeroOverlayOpacity}) 0%, rgba(15,17,21,${Math.min(0.95, Number(darkHeroOverlayOpacity) + 0.12)}) 100%)`;
+      }
+    }
+
+    enabledToggle?.addEventListener('change', (e) => {
+      darkHeroEnabled = e.target.checked;
+      syncDarkPreview();
+    });
+    bgSizeSelect?.addEventListener('change', (e) => {
+      darkHeroBgSize = e.target.value === 'contain' ? 'contain' : 'cover';
+      syncDarkPreview();
+    });
+    posXInput?.addEventListener('input', (e) => {
+      darkHeroPosX = Number(e.target.value);
+      syncDarkPreview();
+    });
+    posYInput?.addEventListener('input', (e) => {
+      darkHeroPosY = Number(e.target.value);
+      syncDarkPreview();
+    });
+    opacityInput?.addEventListener('input', (e) => {
+      darkHeroOverlayOpacity = Number(e.target.value);
+      syncDarkPreview();
+    });
+
+    async function handleDarkSubmit() {
+      const targetImage = darkStagedImage || darkHeroImage;
+      const targetPublicId = darkStagedPublicId || darkHeroPublicId;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = 'Saving Dark Mode Settings...';
+      }
+      try {
+        await api.updateDarkHomeHero({
+          image_url: targetImage || null,
+          public_id: targetPublicId || null,
+          enabled: darkHeroEnabled,
+          position_x: darkHeroPosX,
+          position_y: darkHeroPosY,
+          background_size: darkHeroBgSize,
+          overlay_opacity: darkHeroOverlayOpacity
+        });
+        darkHeroImage = targetImage || null;
+        darkHeroPublicId = targetPublicId || null;
+        darkStagedImage = null;
+        darkStagedPublicId = null;
+        window.showToast?.('Dark Mode home background saved!', 'success');
+        pendingDarkHeroStatus = {
+          msg: 'Dark Mode home background saved! Customer App Dark Mode will reflect this update.',
+          type: 'success'
+        };
+        render();
+      } catch (err) {
+        showDarkStatus(err.message || 'Failed to save Dark Mode background.', 'error');
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = '<i data-lucide="check" style="width: 14px; height: 14px;"></i> Save Dark Mode Changes';
+          if (window.lucide) window.lucide.createIcons();
+        }
+      }
+    }
+
+    async function handleDarkRemove() {
+      if (!confirm('Reset the Dark Mode Home Background back to the default moonlit Bengal beach image?')) return;
+      if (removeBtn) {
+        removeBtn.disabled = true;
+        removeBtn.innerHTML = 'Resetting...';
+      }
+      try {
+        await api.removeDarkHomeHero();
+        darkHeroImage = null;
+        darkHeroPublicId = null;
+        darkStagedImage = null;
+        darkStagedPublicId = null;
+        darkHeroEnabled = true;
+        darkHeroPosX = 50;
+        darkHeroPosY = 50;
+        darkHeroBgSize = 'cover';
+        darkHeroOverlayOpacity = 0.45;
+        window.showToast?.('Dark Mode home background reset to default moon image.', 'success');
+        pendingDarkHeroStatus = {
+          msg: 'Dark Mode home background reset to default moonlit beach.',
+          type: 'success'
+        };
+        render();
+      } catch (err) {
+        showDarkStatus(err.message || 'Failed to reset Dark Mode background.', 'error');
+        if (removeBtn) {
+          removeBtn.disabled = false;
+          removeBtn.innerHTML = '<i data-lucide="rotate-ccw" style="width: 14px; height: 14px;"></i> Reset to Default Moon Image';
+          if (window.lucide) window.lucide.createIcons();
+        }
+      }
+    }
+
+    if (removeBtn) removeBtn.onclick = handleDarkRemove;
+    if (submitBtn) submitBtn.onclick = handleDarkSubmit;
+
+    if (dropzone) {
+      dropzone.onclick = () => {
+        if (fileInput) fileInput.click();
+      };
+      dropzone.ondragover = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.add('drag-over');
+      };
+      dropzone.ondragleave = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('drag-over');
+      };
+      dropzone.ondrop = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        dropzone.classList.remove('drag-over');
+        if (e.dataTransfer?.files?.length) {
+          handleDarkFileSelection(e.dataTransfer.files[0]);
+        }
+      };
+    }
+
+    fileInput?.addEventListener('change', (e) => {
+      if (e.target.files?.length) {
+        handleDarkFileSelection(e.target.files[0]);
+      }
+    });
+
+    async function handleDarkFileSelection(file) {
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        showDarkStatus('Unsupported file type. Please choose a JPG, PNG, or WebP image.', 'error');
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showDarkStatus('Image size exceeds the 5 MB limit.', 'error');
+        return;
+      }
+
+      const previousStaged = darkStagedImage;
+      let localPreviewUrl = null;
+      try {
+        localPreviewUrl = URL.createObjectURL(file);
+        const previewImg = container.querySelector('#dark-hero-preview-img');
+        if (previewImg) previewImg.src = localPreviewUrl;
+      } catch (_) {}
+
+      const activeProgressBox = container.querySelector('#dark-hero-progress-box');
+      const activeProgressFill = container.querySelector('#dark-hero-progress-fill');
+      const activeProgressPercent = container.querySelector('#dark-hero-progress-percent');
+      const activeProgressLabel = container.querySelector('#dark-hero-progress-label');
+      if (activeProgressBox) activeProgressBox.style.display = 'block';
+      if (activeProgressFill) activeProgressFill.style.width = '5%';
+      if (activeProgressPercent) activeProgressPercent.textContent = '5%';
+      if (activeProgressLabel) activeProgressLabel.textContent = `Uploading ${file.name} to Cloudinary...`;
+
+      try {
+        const uploadResult = await api.uploadHeroImage(file, (percent) => {
+          const fill = container.querySelector('#dark-hero-progress-fill');
+          const pct = container.querySelector('#dark-hero-progress-percent');
+          if (fill) fill.style.width = `${percent}%`;
+          if (pct) pct.textContent = `${percent}%`;
+        });
+
+        const remoteUrl = uploadResult.secure_url || uploadResult.url;
+        if (!remoteUrl) {
+          throw new Error('Cloudinary upload succeeded but no image URL was returned.');
+        }
+
+        darkStagedImage = remoteUrl;
+        darkStagedPublicId = uploadResult.public_id || null;
+        darkHeroImage = remoteUrl;
+        darkHeroPublicId = darkStagedPublicId;
+
+        window.showToast?.('Dark Mode image uploaded to Cloudinary. Click Save Dark Mode Changes to confirm.', 'info');
+        pendingDarkHeroStatus = {
+          msg: 'Dark Mode image uploaded to Cloudinary! Preview updated — click "Save Dark Mode Changes" to confirm.',
+          type: 'success'
+        };
+        render();
+      } catch (err) {
+        console.error('Dark Mode hero upload failed:', err);
+        darkStagedImage = previousStaged;
+        pendingDarkHeroStatus = {
+          msg: err.message || 'Dark Mode hero upload failed.',
+          type: 'error'
+        };
+        render();
+      } finally {
+        if (localPreviewUrl) {
+          try { URL.revokeObjectURL(localPreviewUrl); } catch (_) {}
+        }
+        const finalProgressBox = container.querySelector('#dark-hero-progress-box');
+        if (finalProgressBox) finalProgressBox.style.display = 'none';
+        const finalInput = container.querySelector('#dark-hero-file-input');
         if (finalInput) finalInput.value = '';
       }
     }

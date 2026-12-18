@@ -14,9 +14,23 @@ function clampNumber(value, min, max, fallback) {
 
 function formatHeroResponse(source = {}) {
   const imageUrl = source.home_hero_bg_image ?? source.image_url ?? null;
+  const darkImageUrl = source.home_hero_dark_bg_image ?? null;
+  const darkHero = {
+    image_url: darkImageUrl,
+    hero_image: darkImageUrl,
+    public_id: source.home_hero_dark_bg_public_id ?? null,
+    enabled: source.home_hero_dark_bg_enabled !== undefined ? Boolean(source.home_hero_dark_bg_enabled) : true,
+    position_x: clampNumber(source.home_hero_dark_bg_position_x, 0, 100, 50),
+    position_y: clampNumber(source.home_hero_dark_bg_position_y, 0, 100, 50),
+    background_size: source.home_hero_dark_bg_size === 'contain' ? 'contain' : 'cover',
+    overlay_opacity: clampNumber(source.home_hero_dark_bg_overlay_opacity, 0, 1, 0.45),
+    updated_at: source.home_hero_dark_bg_updated_at ?? null
+  };
   return {
     image_url: imageUrl,
     hero_image: imageUrl,
+    lightBackgroundImage: imageUrl,
+    darkBackgroundImage: darkImageUrl,
     public_id: source.home_hero_bg_public_id ?? source.public_id ?? null,
     enabled: source.home_hero_bg_enabled !== undefined
       ? Boolean(source.home_hero_bg_enabled)
@@ -25,7 +39,26 @@ function formatHeroResponse(source = {}) {
     position_y: clampNumber(source.home_hero_bg_position_y ?? source.position_y, 0, 100, 50),
     background_size: (source.home_hero_bg_size ?? source.background_size) === 'contain' ? 'contain' : 'cover',
     overlay_opacity: clampNumber(source.home_hero_bg_overlay_opacity ?? source.overlay_opacity, 0, 1, 0.35),
-    updated_at: source.home_hero_bg_updated_at ?? source.updated_at ?? null
+    updated_at: source.home_hero_bg_updated_at ?? source.updated_at ?? null,
+    dark_hero: darkHero,
+  };
+}
+
+function formatDarkHeroResponse(source = {}) {
+  const imageUrl = source.home_hero_dark_bg_image ?? source.image_url ?? null;
+  return {
+    image_url: imageUrl,
+    hero_image: imageUrl,
+    darkBackgroundImage: imageUrl,
+    public_id: source.home_hero_dark_bg_public_id ?? source.public_id ?? null,
+    enabled: source.home_hero_dark_bg_enabled !== undefined
+      ? Boolean(source.home_hero_dark_bg_enabled)
+      : (source.enabled !== undefined ? Boolean(source.enabled) : true),
+    position_x: clampNumber(source.home_hero_dark_bg_position_x ?? source.position_x, 0, 100, 50),
+    position_y: clampNumber(source.home_hero_dark_bg_position_y ?? source.position_y, 0, 100, 50),
+    background_size: (source.home_hero_dark_bg_size ?? source.background_size) === 'contain' ? 'contain' : 'cover',
+    overlay_opacity: clampNumber(source.home_hero_dark_bg_overlay_opacity ?? source.overlay_opacity, 0, 1, 0.45),
+    updated_at: source.home_hero_dark_bg_updated_at ?? source.updated_at ?? null
   };
 }
 
@@ -59,7 +92,161 @@ router.get('/home-hero', async (req, res) => {
 
   return res.json({
     success: true,
-    ...formatHeroResponse(localHero)
+    ...formatHeroResponse({
+      ...db.getSettings(),
+      ...localHero,
+    })
+  });
+});
+
+// GET /api/settings/home-hero-dark (Public endpoint for Dark Mode Home Hero background)
+router.get('/home-hero-dark', async (req, res) => {
+  const localDarkHero = db.getDarkHomeHero();
+  try {
+    if (mongoose.connection.readyState === 1) {
+      const mongoDoc = await PlatformSettings.findOne().lean();
+      if (mongoDoc && (mongoDoc.home_hero_dark_bg_image !== undefined || mongoDoc.home_hero_dark_bg_updated_at)) {
+        const mongoTime = mongoDoc.home_hero_dark_bg_updated_at ? new Date(mongoDoc.home_hero_dark_bg_updated_at).getTime() : 0;
+        const localTime = localDarkHero.updated_at ? new Date(localDarkHero.updated_at).getTime() : 0;
+        if (mongoTime >= localTime) {
+          return res.json({
+            success: true,
+            ...formatDarkHeroResponse(mongoDoc)
+          });
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('[Settings] MongoDB dark hero read fallback:', err.message);
+  }
+
+  return res.json({
+    success: true,
+    ...formatDarkHeroResponse(localDarkHero)
+  });
+});
+
+// PUT /api/settings/home-hero-dark (Super Admin only: Update Dark Mode home hero background)
+router.put('/home-hero-dark', authenticate, requireRole('super_admin'), async (req, res) => {
+  const {
+    image_url,
+    public_id,
+    enabled,
+    position_x,
+    position_y,
+    background_size,
+    overlay_opacity
+  } = req.body || {};
+
+  const currentHero = db.getDarkHomeHero();
+  const nextImageUrl = image_url !== undefined ? (image_url ? String(image_url).trim() : null) : currentHero.image_url;
+  const nextPublicId = public_id !== undefined ? (public_id || null) : currentHero.public_id;
+  const nextEnabled = enabled !== undefined ? Boolean(enabled) : currentHero.enabled;
+  const nextPosX = clampNumber(position_x, 0, 100, currentHero.position_x);
+  const nextPosY = clampNumber(position_y, 0, 100, currentHero.position_y);
+  const nextBgSize = background_size !== undefined
+    ? (background_size === 'contain' ? 'contain' : 'cover')
+    : currentHero.background_size;
+  const nextOverlayOpacity = clampNumber(overlay_opacity, 0, 1, currentHero.overlay_opacity);
+
+  if (nextImageUrl && !/^https?:\/\/|^\//i.test(nextImageUrl)) {
+    return res.status(400).json({ success: false, message: 'Invalid dark hero image URL.' });
+  }
+
+  const updatedSettings = db.setDarkHomeHero({
+    image_url: nextImageUrl,
+    public_id: nextPublicId,
+    enabled: nextEnabled,
+    position_x: nextPosX,
+    position_y: nextPosY,
+    background_size: nextBgSize,
+    overlay_opacity: nextOverlayOpacity
+  });
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await PlatformSettings.findOneAndUpdate(
+        {},
+        {
+          $set: {
+            home_hero_dark_bg_image: nextImageUrl,
+            home_hero_dark_bg_public_id: nextPublicId,
+            home_hero_dark_bg_enabled: nextEnabled,
+            home_hero_dark_bg_position_x: nextPosX,
+            home_hero_dark_bg_position_y: nextPosY,
+            home_hero_dark_bg_size: nextBgSize,
+            home_hero_dark_bg_overlay_opacity: nextOverlayOpacity,
+            home_hero_dark_bg_updated_at: new Date()
+          }
+        },
+        { upsert: true, new: true }
+      );
+    } catch (err) {
+      console.warn('[Settings] MongoDB Dark Hero sync error:', err.message);
+    }
+  }
+
+  db.addAuditLog({
+    admin_id: req.user.id,
+    admin_name: req.user.name,
+    admin_role: req.user.role,
+    action: 'DARK_HERO_IMAGE_UPDATED',
+    resource: 'PlatformSettings',
+    details: 'Updated Customer App Dark Mode Home hero background configuration.',
+    ip_address: req.ip || '127.0.0.1'
+  });
+
+  const formatted = formatDarkHeroResponse(updatedSettings);
+  return res.json({
+    success: true,
+    message: 'Dark Mode home hero background settings updated successfully.',
+    ...formatted,
+    settings: updatedSettings
+  });
+});
+
+// DELETE /api/settings/home-hero-dark (Super Admin only: Reset Dark Mode home hero background to default moon image)
+router.delete('/home-hero-dark', authenticate, requireRole('super_admin'), async (req, res) => {
+  const updatedSettings = db.removeDarkHomeHero();
+
+  if (mongoose.connection.readyState === 1) {
+    try {
+      await PlatformSettings.findOneAndUpdate(
+        {},
+        {
+          $set: {
+            home_hero_dark_bg_image: null,
+            home_hero_dark_bg_public_id: null,
+            home_hero_dark_bg_enabled: true,
+            home_hero_dark_bg_position_x: 50,
+            home_hero_dark_bg_position_y: 50,
+            home_hero_dark_bg_size: 'cover',
+            home_hero_dark_bg_overlay_opacity: 0.45,
+            home_hero_dark_bg_updated_at: new Date()
+          }
+        },
+        { upsert: true, new: true }
+      );
+    } catch (err) {
+      console.warn('[Settings] MongoDB Dark Hero reset error:', err.message);
+    }
+  }
+
+  db.addAuditLog({
+    admin_id: req.user.id,
+    admin_name: req.user.name,
+    admin_role: req.user.role,
+    action: 'DARK_HERO_IMAGE_RESET',
+    resource: 'PlatformSettings',
+    details: 'Reset Customer App Dark Mode Home hero background to default moonlit beach.',
+    ip_address: req.ip || '127.0.0.1'
+  });
+
+  return res.json({
+    success: true,
+    message: 'Dark Mode home hero background reset to default.',
+    ...formatDarkHeroResponse(updatedSettings),
+    settings: updatedSettings
   });
 });
 
@@ -197,11 +384,12 @@ router.put('/', authenticate, requireRole('super_admin', 'admin'), (req, res) =>
     cancel_fee_pct,
     support_email,
     support_phone,
-    home_hero_bg_image
+    home_hero_bg_image,
+    home_hero_dark_bg_image
   } = req.body;
 
-  // Strict check: Only super_admin can set home_hero_bg_image
-  if (home_hero_bg_image !== undefined && req.user.role !== 'super_admin') {
+  // Strict check: Only super_admin can set home_hero_bg_image or home_hero_dark_bg_image
+  if ((home_hero_bg_image !== undefined || home_hero_dark_bg_image !== undefined) && req.user.role !== 'super_admin') {
     return res.status(403).json({
       success: false,
       message: 'Access denied: Only Super Admin can modify the home hero background image.'

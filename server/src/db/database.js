@@ -813,6 +813,61 @@ class RelationalDatabase {
       return data.platform_settings;
     });
   }
+
+  getDarkHomeHero() {
+    this.load();
+    const ps = this.data.platform_settings || {};
+    return {
+      image_url: ps.home_hero_dark_bg_image || null,
+      public_id: ps.home_hero_dark_bg_public_id || null,
+      enabled: ps.home_hero_dark_bg_enabled !== false,
+      position_x: Number.isFinite(Number(ps.home_hero_dark_bg_position_x)) ? Number(ps.home_hero_dark_bg_position_x) : 50,
+      position_y: Number.isFinite(Number(ps.home_hero_dark_bg_position_y)) ? Number(ps.home_hero_dark_bg_position_y) : 50,
+      background_size: ps.home_hero_dark_bg_size === 'contain' ? 'contain' : 'cover',
+      overlay_opacity: Number.isFinite(Number(ps.home_hero_dark_bg_overlay_opacity)) ? Number(ps.home_hero_dark_bg_overlay_opacity) : 0.45,
+      updated_at: ps.home_hero_dark_bg_updated_at || null
+    };
+  }
+
+  setDarkHomeHero(imageUrlOrConfig, publicId = null) {
+    const config = (imageUrlOrConfig && typeof imageUrlOrConfig === 'object')
+      ? imageUrlOrConfig
+      : { image_url: imageUrlOrConfig, public_id: publicId };
+
+    return this.transaction(data => {
+      if (!data.platform_settings) data.platform_settings = {};
+      if (config.image_url !== undefined) data.platform_settings.home_hero_dark_bg_image = config.image_url;
+      if (config.public_id !== undefined) data.platform_settings.home_hero_dark_bg_public_id = config.public_id;
+      if (config.enabled !== undefined) data.platform_settings.home_hero_dark_bg_enabled = Boolean(config.enabled);
+      if (config.position_x !== undefined) data.platform_settings.home_hero_dark_bg_position_x = Number(config.position_x);
+      if (config.position_y !== undefined) data.platform_settings.home_hero_dark_bg_position_y = Number(config.position_y);
+      if (config.background_size !== undefined) {
+        data.platform_settings.home_hero_dark_bg_size = config.background_size === 'contain' ? 'contain' : 'cover';
+      }
+      if (config.overlay_opacity !== undefined) {
+        data.platform_settings.home_hero_dark_bg_overlay_opacity = Number(config.overlay_opacity);
+      }
+      data.platform_settings.home_hero_dark_bg_updated_at = new Date().toISOString();
+      data.platform_settings.updated_at = new Date().toISOString();
+      return data.platform_settings;
+    });
+  }
+
+  removeDarkHomeHero() {
+    return this.transaction(data => {
+      if (!data.platform_settings) data.platform_settings = {};
+      data.platform_settings.home_hero_dark_bg_image = null;
+      data.platform_settings.home_hero_dark_bg_public_id = null;
+      data.platform_settings.home_hero_dark_bg_enabled = true;
+      data.platform_settings.home_hero_dark_bg_position_x = 50;
+      data.platform_settings.home_hero_dark_bg_position_y = 50;
+      data.platform_settings.home_hero_dark_bg_size = 'cover';
+      data.platform_settings.home_hero_dark_bg_overlay_opacity = 0.45;
+      data.platform_settings.home_hero_dark_bg_updated_at = new Date().toISOString();
+      data.platform_settings.updated_at = new Date().toISOString();
+      return data.platform_settings;
+    });
+  }
 }
 
 export const db = new RelationalDatabase();

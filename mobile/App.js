@@ -54,13 +54,13 @@ function MainTabNavigator() {
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: '#FF6A00',
-        tabBarInactiveTintColor: '#6B7280',
+        tabBarInactiveTintColor: isDark ? '#9CA3AF' : '#6B7280',
         tabBarStyle: route.name === 'Profile'
           ? { display: 'none', height: 0, paddingBottom: 0, paddingTop: 0, borderTopWidth: 0, elevation: 0 }
           : {
-              backgroundColor: '#FFFFFF',
+              backgroundColor: isDark ? '#171A21' : '#FFFFFF',
               borderTopWidth: 1,
-              borderTopColor: '#FFE8D6',
+              borderTopColor: isDark ? '#2A303A' : '#FFE8D6',
               height: Platform.OS === 'ios' ? 84 : 64,
               paddingBottom: Platform.OS === 'ios' ? 24 : 8,
               paddingTop: 8,
@@ -146,7 +146,7 @@ const linking = {
 };
 
 function AppContent() {
-  const { theme, isDark } = useTheme();
+  const { theme, isDark, ready: themeReady } = useTheme();
   const [sessionReady, setSessionReady] = useState(false);
 
   useEffect(() => {
@@ -162,7 +162,7 @@ function AppContent() {
     };
   }, []);
 
-  if (!sessionReady) {
+  if (!sessionReady || !themeReady) {
     return null;
   }
 

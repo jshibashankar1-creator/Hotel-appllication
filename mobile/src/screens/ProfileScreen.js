@@ -20,7 +20,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
 
 export default function ProfileScreen({ navigation }) {
-  const { theme, isDark } = useTheme();
+  const { theme, isDark, setThemeMode } = useTheme();
   const currentUser = mobileApi.currentUser || {};
 
   const [profile, setProfile] = useState({
@@ -32,13 +32,6 @@ export default function ProfileScreen({ navigation }) {
     rewardPoints: currentUser.rewardPoints ?? null,
     memberSince: currentUser.createdAt ? new Date(currentUser.createdAt).getFullYear().toString() : null,
     membershipStartDate: null,
-  });
-
-  const [settings, setSettings] = useState({
-    notifications_enabled: true,
-    promotional_emails: false,
-    language: 'en',
-    currency: 'INR',
   });
 
   const [loading, setLoading] = useState(false);
@@ -99,9 +92,8 @@ export default function ProfileScreen({ navigation }) {
         }));
       }
 
-      const [profRes, setRes] = await Promise.allSettled([
+      const [profRes] = await Promise.allSettled([
         mobileApi.getProfile({ signal }),
-        mobileApi.getSettings({ signal }),
       ]);
 
       if (signal?.aborted) return;
@@ -116,10 +108,6 @@ export default function ProfileScreen({ navigation }) {
           avatar: u.avatar || prev.avatar,
           memberSince: u.createdAt ? new Date(u.createdAt).getFullYear().toString() : prev.memberSince,
         }));
-      }
-
-      if (setRes.status === 'fulfilled' && setRes.value?.success) {
-        setSettings(setRes.value.settings);
       }
     } catch (e) {
       if (e.name === 'AbortError' || e.isCancelled || signal?.aborted) return;
@@ -148,16 +136,6 @@ export default function ProfileScreen({ navigation }) {
       Alert.alert('Error', 'An error occurred while updating profile.');
     } finally {
       setLoading(false);
-    }
-  };
-
-  const toggleSetting = async (key) => {
-    const newSettings = { ...settings, [key]: !settings[key] };
-    setSettings(newSettings);
-    try {
-      await mobileApi.updateSettings(newSettings);
-    } catch (e) {
-      setSettings(settings);
     }
   };
 
@@ -352,7 +330,7 @@ export default function ProfileScreen({ navigation }) {
     {
       id: 'settings',
       title: 'Settings',
-      subtitle: 'Push notifications & preferences',
+      subtitle: 'Appearance & theme preferences',
       iconName: 'settings-outline',
       action: () => setSettingsModalVisible(true),
     },
@@ -678,35 +656,74 @@ export default function ProfileScreen({ navigation }) {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              style={[styles.settingToggleRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}
-              onPress={() => toggleSetting('notifications_enabled')}
-            >
-              <View>
-                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Push Notifications</Text>
-                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Booking updates & stay alerts</Text>
-              </View>
-              <View style={[styles.settingTogglePill, settings.notifications_enabled ? styles.togglePillActive : styles.togglePillInactive]}>
-                <Text style={[styles.settingStatus, { color: settings.notifications_enabled ? '#FFFFFF' : '#64748B' }]}>
-                  {settings.notifications_enabled ? 'ON' : 'OFF'}
-                </Text>
-              </View>
-            </TouchableOpacity>
+            <View style={styles.appearanceHeader}>
+              <Text style={[styles.appearanceTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
+                Appearance
+              </Text>
+              <Text style={[styles.appearanceDesc, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                Choose your preferred app theme.
+              </Text>
+            </View>
 
-            <TouchableOpacity
-              style={[styles.settingToggleRow, { borderBottomColor: isDark ? '#334155' : '#F1F5F9' }]}
-              onPress={() => toggleSetting('promotional_emails')}
-            >
-              <View>
-                <Text style={[styles.settingToggleText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>Promotional Offers</Text>
-                <Text style={{ fontSize: 12, color: '#64748B', marginTop: 2 }}>Seasonal discounts & VIP perks</Text>
-              </View>
-              <View style={[styles.settingTogglePill, settings.promotional_emails ? styles.togglePillActive : styles.togglePillInactive]}>
-                <Text style={[styles.settingStatus, { color: settings.promotional_emails ? '#FFFFFF' : '#64748B' }]}>
-                  {settings.promotional_emails ? 'ON' : 'OFF'}
+            <View style={styles.themeOptionsRow}>
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setThemeMode('light')}
+                style={[
+                  styles.themeOptionCard,
+                  {
+                    backgroundColor: !isDark
+                      ? '#FFF3EB'
+                      : (isDark ? '#0F172A' : '#FFFFFF'),
+                    borderColor: !isDark ? '#FF6A00' : (isDark ? '#334155' : '#E2E8F0'),
+                  },
+                ]}
+              >
+                <View style={styles.themeOptionTopRow}>
+                  <Text style={styles.themeEmoji}>☀️</Text>
+                  {!isDark ? (
+                    <Ionicons name="checkmark-circle" size={18} color="#FF6A00" />
+                  ) : (
+                    <View style={[styles.themeRadioEmpty, { borderColor: '#475569' }]} />
+                  )}
+                </View>
+                <Text style={[styles.themeOptionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
+                  Light Mode
                 </Text>
-              </View>
-            </TouchableOpacity>
+                <Text style={[styles.themeOptionSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  Warm cream & white
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                onPress={() => setThemeMode('dark')}
+                style={[
+                  styles.themeOptionCard,
+                  {
+                    backgroundColor: isDark
+                      ? 'rgba(255, 106, 0, 0.16)'
+                      : '#F8FAFC',
+                    borderColor: isDark ? '#FF6A00' : '#E2E8F0',
+                  },
+                ]}
+              >
+                <View style={styles.themeOptionTopRow}>
+                  <Text style={styles.themeEmoji}>🌙</Text>
+                  {isDark ? (
+                    <Ionicons name="checkmark-circle" size={18} color="#FF6A00" />
+                  ) : (
+                    <View style={[styles.themeRadioEmpty, { borderColor: '#CBD5E1' }]} />
+                  )}
+                </View>
+                <Text style={[styles.themeOptionTitle, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
+                  Dark Mode
+                </Text>
+                <Text style={[styles.themeOptionSub, { color: isDark ? '#94A3B8' : '#64748B' }]}>
+                  Deep navy & charcoal
+                </Text>
+              </TouchableOpacity>
+            </View>
 
             <View style={styles.modalActions}>
               <TouchableOpacity
@@ -1090,33 +1107,51 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontSize: 14,
   },
-  // Setting Toggles
-  settingToggleRow: {
+  // Appearance Theme Selector
+  appearanceHeader: {
+    marginBottom: 14,
+  },
+  appearanceTitle: {
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  appearanceDesc: {
+    fontSize: 12.5,
+    marginTop: 3,
+  },
+  themeOptionsRow: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 8,
+  },
+  themeOptionCard: {
+    flex: 1,
+    borderWidth: 1.5,
+    borderRadius: 14,
+    padding: 14,
+  },
+  themeOptionTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 14,
-    borderBottomWidth: 1,
+    marginBottom: 10,
   },
-  settingToggleText: {
+  themeEmoji: {
+    fontSize: 20,
+  },
+  themeRadioEmpty: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: 1.5,
+  },
+  themeOptionTitle: {
     fontSize: 14,
     fontWeight: '700',
   },
-  settingTogglePill: {
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    borderRadius: 12,
-  },
-  togglePillActive: {
-    backgroundColor: '#FF6A00',
-  },
-  togglePillInactive: {
-    backgroundColor: '#E2E8F0',
-  },
-  settingStatus: {
-    fontSize: 11,
-    fontWeight: '800',
-    letterSpacing: 0.5,
+  themeOptionSub: {
+    fontSize: 11.5,
+    marginTop: 2,
   },
   avatarTouchWrap: {
     position: 'relative',

@@ -1025,6 +1025,26 @@ class ApiService {
     }
   }
 
+  async getDarkHomeHero() {
+    return await this.request('/settings/home-hero-dark');
+  }
+
+  async updateDarkHomeHero(imageUrlOrConfig, publicId = null) {
+    const payload = (imageUrlOrConfig && typeof imageUrlOrConfig === 'object')
+      ? imageUrlOrConfig
+      : { image_url: imageUrlOrConfig, public_id: publicId };
+    return await this.request('/settings/home-hero-dark', {
+      method: 'PUT',
+      body: JSON.stringify(payload)
+    });
+  }
+
+  async removeDarkHomeHero() {
+    return await this.request('/settings/home-hero-dark', {
+      method: 'DELETE'
+    });
+  }
+
   // --- PICKUP SERVICE ---
   async getHotelPickupSettings(hotelId) {
     return this.request(`/hotels/${hotelId}/pickup-settings`);

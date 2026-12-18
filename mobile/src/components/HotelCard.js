@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, Platform } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeProvider';
 
 export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite = false, nights = 2 }) {
+  const { isDark } = useTheme();
   const [imageError, setImageError] = useState(false);
   const currency = hotel.currency || '₹';
   const price = hotel.pricePerNight || hotel.starting_price || (hotel.rooms && hotel.rooms[0]?.discounted_price) || (hotel.rooms && hotel.rooms[0]?.price_per_night) || 2400;
@@ -22,7 +24,13 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
   return (
     <TouchableOpacity
       activeOpacity={0.92}
-      style={styles.card}
+      style={[
+        styles.card,
+        {
+          backgroundColor: isDark ? '#1D212A' : '#FFFFFF',
+          borderColor: isDark ? '#2A303A' : '#FFE8D6',
+        },
+      ]}
       onPress={() => onPress && onPress(hotel)}
     >
       <View style={styles.imageContainer}>
@@ -54,7 +62,7 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
 
       <View style={styles.detailsContainer}>
         {/* Hotel Name */}
-        <Text style={styles.hotelName} numberOfLines={1}>
+        <Text style={[styles.hotelName, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]} numberOfLines={1}>
           {hotel.name || 'Bengal Courtyard'}
         </Text>
 
@@ -63,11 +71,11 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
           <View style={styles.leftMeta}>
             <View style={styles.ratingAndAreaRow}>
               <Ionicons name="star" size={13} color="#F59E0B" />
-              <Text style={styles.ratingText}> {rating}</Text>
+              <Text style={[styles.ratingText, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}> {rating}</Text>
               <Text style={styles.reviewsText}> ({reviewsCount})</Text>
               <Text style={styles.dividerDot}> | </Text>
-              <Ionicons name="location-sharp" size={12} color="#007A8C" />
-              <Text style={styles.areaText} numberOfLines={1}> {locationLabel}</Text>
+              <Ionicons name="location-sharp" size={12} color="#FF6A00" />
+              <Text style={[styles.areaText, { color: isDark ? '#CBD5E1' : '#475569' }]} numberOfLines={1}> {locationLabel}</Text>
             </View>
 
             {/* Amenities line: Wi-Fi · Breakfast · Parking */}
@@ -102,7 +110,7 @@ export default function HotelCard({ hotel, onPress, onToggleFavorite, isFavorite
                   {currency}{Number(originalPrice).toLocaleString('en-IN')}{' '}
                 </Text>
               ) : null}
-              <Text style={styles.priceAmount}>
+              <Text style={[styles.priceAmount, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
                 {currency}{Number(price).toLocaleString('en-IN')}
               </Text>
               <Text style={styles.priceUnit}> / night</Text>

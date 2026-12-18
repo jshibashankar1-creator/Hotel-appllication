@@ -1,4 +1,7 @@
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+const AUTH_SESSION_STORAGE_KEY = '@bengal_stay_auth_session';
 
 const DEFAULT_URL = 'https://hotel-appllication.onrender.com/api';
 // Prioritize EXPO_PUBLIC_API_URL for local dev; default to production deployed backend
@@ -11,23 +14,76 @@ class MobileApiService {
   constructor() {
     this.token = null;
     this.currentUser = null;
+    this._sessionRestored = false;
+    this._restorePromise = null;
+  }
+
+  async _persistSession(token, user) {
+    try {
+      if (token) {
+        await AsyncStorage.setItem(
+          AUTH_SESSION_STORAGE_KEY,
+          JSON.stringify({ token, user: user || null })
+        );
+      } else {
+        await AsyncStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      }
+    } catch (e) {
+      console.warn('[Mobile API] Session storage write warning:', e.message);
+    }
+  }
+
+  async restoreSession() {
+    if (this._sessionRestored) {
+      return { token: this.token, user: this.currentUser };
+    }
+    if (!this._restorePromise) {
+      this._restorePromise = (async () => {
+        try {
+          const raw = await AsyncStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed.token === 'string' && parsed.token.trim()) {
+              this.token = parsed.token;
+              this.currentUser = parsed.user || null;
+            }
+          }
+        } catch (e) {
+          console.warn('[Mobile API] Session restore warning:', e.message);
+        } finally {
+          this._sessionRestored = true;
+          this._restorePromise = null;
+        }
+        return { token: this.token, user: this.currentUser };
+      })();
+    }
+    return this._restorePromise;
+  }
+
+  async clearSession() {
+    this.token = null;
+    this.currentUser = null;
+    this._sessionRestored = true;
+    await this._persistSession(null, null);
   }
 
   setToken(token, user) {
-    this.token = token;
-    this.currentUser = user;
+    this.token = token || null;
+    this.currentUser = user || null;
+    this._sessionRestored = true;
+    this._persistSession(this.token, this.currentUser);
   }
 
   async logout() {
     try {
+      await this.restoreSession();
       if (this.token) {
         await this.request('/auth/logout', { method: 'POST' });
       }
     } catch (e) {
       console.warn('[Mobile API] Logout API error:', e.message);
     } finally {
-      this.token = null;
-      this.currentUser = null;
+      await this.clearSession();
     }
   }
 
@@ -39,6 +95,10 @@ class MobileApiService {
       auth = true,
       ...fetchOptions
     } = options;
+
+    if (auth && !this._sessionRestored) {
+      await this.restoreSession();
+    }
 
     const headers = {
       'Content-Type': 'application/json',
@@ -143,6 +203,9 @@ class MobileApiService {
       }
 
       if (!res.ok) {
+        if (res.status === 401 && auth && this.token && endpoint !== '/auth/login' && endpoint !== '/auth/register') {
+          await this.clearSession();
+        }
         const error = new Error(data?.message || `Mobile API error: ${res.status}`);
         error.status = res.status;
         error.data = data;
@@ -302,6 +365,7 @@ class MobileApiService {
     const res = await this.request('/auth/profile', options);
     if (res.user) {
       this.currentUser = { ...this.currentUser, ...res.user };
+      this._persistSession(this.token, this.currentUser);
     }
     return res;
   }
@@ -314,6 +378,7 @@ class MobileApiService {
     });
     if (res.user) {
       this.currentUser = { ...this.currentUser, ...res.user };
+      this._persistSession(this.token, this.currentUser);
     }
     return res;
   }

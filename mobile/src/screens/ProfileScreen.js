@@ -55,12 +55,50 @@ export default function ProfileScreen({ navigation }) {
   useEffect(() => {
     const controller = new AbortController();
     fetchProfileData(controller.signal);
-    return () => controller.abort();
-  }, []);
+
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      fetchProfileData();
+    });
+
+    return () => {
+      controller.abort();
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [navigation]);
 
   const fetchProfileData = async (signal) => {
     setLoading(true);
     try {
+      await mobileApi.restoreSession();
+      if (signal?.aborted) return;
+
+      // Avoid firing protected requests when unauthenticated
+      if (!mobileApi.token) {
+        setProfile({
+          name: 'N/A',
+          email: 'N/A',
+          phone: '',
+          avatar: '',
+          membershipTier: 'Member',
+          rewardPoints: null,
+          memberSince: null,
+          membershipStartDate: null,
+        });
+        return;
+      }
+
+      if (mobileApi.currentUser) {
+        const cu = mobileApi.currentUser;
+        setProfile((prev) => ({
+          ...prev,
+          name: cu.name || prev.name,
+          email: cu.email || prev.email,
+          phone: cu.phone || prev.phone,
+          avatar: cu.avatar !== undefined ? cu.avatar : prev.avatar,
+          membershipTier: cu.membershipTier || prev.membershipTier,
+        }));
+      }
+
       const [profRes, rewRes, memRes, setRes] = await Promise.allSettled([
         mobileApi.getProfile({ signal }),
         mobileApi.getRewards({ signal }),

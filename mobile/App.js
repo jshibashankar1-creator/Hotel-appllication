@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
@@ -8,6 +8,7 @@ import { BlurView } from 'expo-blur';
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { CartProvider } from './src/context/CartContext';
+import { mobileApi } from './src/services/api';
 import { COLORS } from './src/theme/colors';
 
 // Screens
@@ -146,6 +147,24 @@ const linking = {
 
 function AppContent() {
   const { theme, isDark } = useTheme();
+  const [sessionReady, setSessionReady] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    mobileApi
+      .restoreSession()
+      .catch(() => {})
+      .finally(() => {
+        if (active) setSessionReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  if (!sessionReady) {
+    return null;
+  }
 
   return (
     <NavigationContainer linking={linking}>

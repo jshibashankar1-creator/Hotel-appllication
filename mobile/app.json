@@ -9,7 +9,7 @@
     "splash": {
       "image": "./assets/splash.png",
       "resizeMode": "contain",
-      "backgroundColor": "#072824"
+      "backgroundColor": "#FFF5EA"
     },
     "ios": {
       "supportsTabletMode": true,
@@ -18,7 +18,12 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#072824"
+        "backgroundColor": "#FFF5EA"
+      },
+      "splash": {
+        "image": "./assets/splash.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#FFF5EA"
       },
       "package": "com.hotelhub.digha",
       "googleServicesFile": "./android/app/google-services.json",

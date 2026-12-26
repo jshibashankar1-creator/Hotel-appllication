@@ -10,6 +10,7 @@ import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { CartProvider } from './src/context/CartContext';
 import { WishlistProvider, useWishlist } from './src/context/WishlistContext';
 import { NotificationProvider, useNotifications } from './src/context/NotificationContext';
+import BrandedSplashScreen from './src/components/BrandedSplashScreen';
 import { mobileApi } from './src/services/api';
 import { COLORS } from './src/theme/colors';
 
@@ -154,6 +155,7 @@ function AppContent({ navigationRef }) {
   const { refreshWishlist } = useWishlist();
   const { refreshNotifications, syncPushToken } = useNotifications();
   const [sessionReady, setSessionReady] = useState(false);
+  const [splashDone, setSplashDone] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -175,12 +177,12 @@ function AppContent({ navigationRef }) {
     };
   }, [refreshWishlist, refreshNotifications, syncPushToken]);
 
-  if (!sessionReady || !themeReady) {
-    return null;
-  }
+  const appReady = sessionReady && themeReady;
 
   return (
-    <NavigationContainer ref={navigationRef} linking={linking}>
+    <View style={{ flex: 1, backgroundColor: '#FFF5EA' }}>
+      {appReady ? (
+        <NavigationContainer ref={navigationRef} linking={linking}>
       <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isDark ? '#0F1115' : '#FFFFFF'} />
       <Stack.Navigator
         initialRouteName="MainTabs"
@@ -287,6 +289,14 @@ function AppContent({ navigationRef }) {
         />
       </Stack.Navigator>
     </NavigationContainer>
+      ) : null}
+      {!splashDone ? (
+        <BrandedSplashScreen
+          isReady={appReady}
+          onFinish={() => setSplashDone(true)}
+        />
+      ) : null}
+    </View>
   );
 }
 

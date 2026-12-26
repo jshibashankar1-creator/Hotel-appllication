@@ -1,5 +1,7 @@
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import { db } from '../db/database.js';
+import { User } from '../models/User.js';
 
 if (!process.env.JWT_SECRET) {
   console.error("FATAL ERROR: JWT_SECRET is not defined in the environment.");
@@ -17,7 +19,7 @@ export function isTokenRevoked(token) {
   return Boolean(token && revokedTokens.has(token));
 }
 
-export function authenticate(req, res, next) {
+export async function authenticate(req, res, next) {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ success: false, message: 'Authentication required. No token provided.' });
@@ -25,14 +27,45 @@ export function authenticate(req, res, next) {
 
   const token = authHeader.split(' ')[1];
   if (isTokenRevoked(token)) {
-    return res.status(401).json({ success: false, message: 'Session has been revoked. Please log in again.' });
+    return res.status(401).json({
+      success: false,
+      code: 'TOKEN_REVOKED',
+      isRevoked: true,
+      message: 'Session has been revoked. Please log in again.'
+    });
   }
 
   try {
     const decoded = jwt.verify(token, JWT_SECRET);
-    const user = db.getUserById(decoded.userId);
+    let user = db.getUserById(decoded.userId);
+
+    // Fallback to MongoDB if in-memory store hasn't hydrated this user yet (e.g. cold start or new registration)
+    if (!user && mongoose.connection.readyState === 1) {
+      const mongoUser = await User.findOne({ id: decoded.userId }).lean();
+      if (mongoUser) {
+        user = {
+          id: mongoUser.id,
+          name: mongoUser.name,
+          email: mongoUser.email,
+          phone: mongoUser.phone || '',
+          role: mongoUser.role,
+          status: mongoUser.status || 'active',
+          permissions: mongoUser.permissions || [],
+          hotel_id: mongoUser.hotel_id || null,
+          avatar: mongoUser.avatar || '',
+        };
+        if (Array.isArray(db.data?.users) && !db.data.users.some(u => u.id === user.id)) {
+          db.data.users.push({ ...mongoUser });
+        }
+      }
+    }
+
     if (!user) {
-      return res.status(401).json({ success: false, message: 'User account no longer exists.' });
+      return res.status(401).json({
+        success: false,
+        code: 'INVALID_TOKEN',
+        message: 'User account no longer exists.'
+      });
     }
 
     // Status check: Block suspended or inactive accounts immediately
@@ -61,9 +94,18 @@ export function authenticate(req, res, next) {
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
-      return res.status(401).json({ success: false, message: 'Session expired. Please log in again.', isExpired: true });
+      return res.status(401).json({
+        success: false,
+        code: 'TOKEN_EXPIRED',
+        isExpired: true,
+        message: 'Session expired. Please log in again.'
+      });
     }
-    return res.status(401).json({ success: false, message: 'Invalid or malformed authentication token.' });
+    return res.status(401).json({
+      success: false,
+      code: 'INVALID_TOKEN',
+      message: 'Invalid or malformed authentication token.'
+    });
   }
 }
 

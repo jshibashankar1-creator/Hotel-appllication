@@ -68,6 +68,16 @@ export default function PaymentScreen({ route, navigation }) {
       setProcessing(true);
       setErrorMessage(null);
 
+      await mobileApi.restoreSession();
+      if (!mobileApi.token) {
+        setProcessing(false);
+        navigation.navigate('Login', {
+          returnTo: 'Payment',
+          bookingState: { hotel, room, bookingData },
+        });
+        return;
+      }
+
       // 1. Create Razorpay Order via Backend API
       const orderPayload = {
         hotel_id: bookingData.hotel_id || hotel.id,
@@ -206,9 +216,9 @@ export default function PaymentScreen({ route, navigation }) {
           name: 'Bengal Stay · HotelHub',
           order_id: orderRes.order_id,
           prefill: {
-            email: bookingData.customer_email || 'guest@bengalstay.com',
-            contact: bookingData.customer_phone || '',
-            name: bookingData.customer_name || 'Guest Patron',
+            email: bookingData.customer_email || mobileApi.currentUser?.email || 'guest@bengalstay.com',
+            contact: bookingData.customer_phone || mobileApi.currentUser?.phone || '',
+            name: bookingData.customer_name || mobileApi.currentUser?.name || 'Guest Patron',
           },
           theme: { color: '#FF6A00' },
         };

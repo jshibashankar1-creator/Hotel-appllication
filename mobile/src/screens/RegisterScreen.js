@@ -16,6 +16,8 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
+import { useNotifications } from '../context/NotificationContext';
+import { useWishlist } from '../context/WishlistContext';
 import { mobileApi } from '../services/api';
 import { BengalCornerFlourish } from '../components/BengalMotifs';
 import AuthHeroBanner from '../components/AuthHeroBanner';
@@ -24,6 +26,8 @@ export default function RegisterScreen({ route, navigation }) {
   const returnTo = route.params?.returnTo;
   const bookingState = route.params?.bookingState;
   const { isDark } = useTheme();
+  const { refreshNotifications, syncPushToken } = useNotifications();
+  const { refreshWishlist } = useWishlist();
   const { height: windowHeight } = useWindowDimensions();
   const heroHeight = Math.min(240, Math.max(185, Math.round(windowHeight * 0.24)));
 
@@ -71,6 +75,9 @@ export default function RegisterScreen({ route, navigation }) {
       setLoading(true);
       setErrorMessage(null);
       await mobileApi.register(name.trim(), email.trim(), password, phone.trim());
+      refreshWishlist({ silent: true });
+      refreshNotifications({ silent: true });
+      syncPushToken();
       if (returnTo) {
         navigation.replace(returnTo, bookingState);
       } else {

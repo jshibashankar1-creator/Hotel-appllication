@@ -93,6 +93,7 @@ export default function BookingReviewScreen({ route, navigation }) {
 
   // Authenticated Patron Details
   const currentUser = mobileApi.currentUser || {};
+  const [authUser, setAuthUser] = useState(mobileApi.currentUser || null);
   const [guestName, setGuestName] = useState(currentUser.name || '');
   const [guestEmail, setGuestEmail] = useState(currentUser.email || '');
   const [guestPhone, setGuestPhone] = useState(currentUser.phone || '');
@@ -100,6 +101,41 @@ export default function BookingReviewScreen({ route, navigation }) {
   const [pickupLocation, setPickupLocation] = useState('');
   const [pickupTime, setPickupTime] = useState('');
   const [errorMessage, setErrorMessage] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    const syncAuthenticatedUser = async () => {
+      try {
+        const session = await mobileApi.restoreSession();
+        if (!active) return;
+
+        let user = session?.user || mobileApi.currentUser;
+        if (session?.token && (!user || !user.name || !user.email)) {
+          try {
+            const prof = await mobileApi.getProfile();
+            if (prof?.success && prof?.user) {
+              user = prof.user;
+            }
+          } catch (_) {}
+        }
+
+        if (!active) return;
+        if (session?.token && user) {
+          setAuthUser(user);
+          setGuestName((prev) => (prev.trim() ? prev : user.name || ''));
+          setGuestEmail((prev) => (prev.trim() ? prev : user.email || ''));
+          setGuestPhone((prev) => (prev.trim() ? prev : user.phone || ''));
+        }
+      } catch (_) {}
+    };
+
+    syncAuthenticatedUser();
+    const unsub = navigation?.addListener?.('focus', syncAuthenticatedUser);
+    return () => {
+      active = false;
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [navigation]);
 
   // Price Calculations (supporting active hotel room percentage discounts, matching backend discountEngine)
   const originalRoomRate = Number(room?.original_price || room?.price || room?.price_per_night || 0);
@@ -117,7 +153,9 @@ export default function BookingReviewScreen({ route, navigation }) {
     guestPhone.trim().length > 5
   );
 
-  const handleProceedToPayment = () => {
+  const handleProceedToPayment = async () => {
+    await mobileApi.restoreSession();
+
     if (!guestName.trim()) {
       setErrorMessage('Please enter the primary guest full name.');
       return;

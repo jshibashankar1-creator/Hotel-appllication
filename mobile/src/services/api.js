@@ -210,7 +210,23 @@ class MobileApiService {
       }
 
       if (!res.ok) {
-        if (res.status === 401 && auth && this.token && endpoint !== '/auth/login' && endpoint !== '/auth/register') {
+        const isDefinitiveTokenFailure = Boolean(
+          data?.isExpired ||
+          data?.isRevoked ||
+          data?.code === 'TOKEN_EXPIRED' ||
+          data?.code === 'TOKEN_REVOKED' ||
+          data?.code === 'INVALID_TOKEN' ||
+          endpoint === '/auth/me' ||
+          endpoint === '/auth/profile'
+        );
+        if (
+          res.status === 401 &&
+          auth &&
+          this.token &&
+          endpoint !== '/auth/login' &&
+          endpoint !== '/auth/register' &&
+          isDefinitiveTokenFailure
+        ) {
           await this.clearSession();
         }
         const error = new Error(data?.message || `Mobile API error: ${res.status}`);

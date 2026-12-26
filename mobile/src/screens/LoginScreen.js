@@ -18,6 +18,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
 import { useTheme } from '../theme/ThemeProvider';
+import { useNotifications } from '../context/NotificationContext';
+import { useWishlist } from '../context/WishlistContext';
 import { mobileApi } from '../services/api';
 import { BengalCornerFlourish } from '../components/BengalMotifs';
 import AuthHeroBanner from '../components/AuthHeroBanner';
@@ -28,6 +30,8 @@ export default function LoginScreen({ route, navigation }) {
   const returnTo = route.params?.returnTo;
   const bookingState = route.params?.bookingState;
   const { isDark } = useTheme();
+  const { refreshNotifications, syncPushToken } = useNotifications();
+  const { refreshWishlist } = useWishlist();
   const { height: windowHeight } = useWindowDimensions();
   const heroHeight = Math.min(280, Math.max(220, Math.round(windowHeight * 0.30)));
 
@@ -71,6 +75,9 @@ export default function LoginScreen({ route, navigation }) {
       setLoading(true);
       setErrorMessage(null);
       await mobileApi.login(email.trim(), password);
+      refreshWishlist({ silent: true });
+      refreshNotifications({ silent: true });
+      syncPushToken();
 
       if (rememberMe) {
         await AsyncStorage.setItem(REMEMBER_EMAIL_KEY, email.trim()).catch(() => {});

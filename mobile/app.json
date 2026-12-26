@@ -21,11 +21,22 @@
         "backgroundColor": "#072824"
       },
       "package": "com.hotelhub.digha",
+      "googleServicesFile": "./android/app/google-services.json",
       "permissions": [
         "INTERNET",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "POST_NOTIFICATIONS"
       ]
     },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/icon.png",
+          "color": "#FF6A00"
+        }
+      ]
+    ],
     "web": {
       "favicon": "./assets/favicon.png"
     }

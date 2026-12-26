@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { View, StyleSheet, Platform } from 'react-native';
@@ -9,6 +9,7 @@ import { BlurView } from 'expo-blur';
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
 import { CartProvider } from './src/context/CartContext';
 import { WishlistProvider, useWishlist } from './src/context/WishlistContext';
+import { NotificationProvider, useNotifications } from './src/context/NotificationContext';
 import { mobileApi } from './src/services/api';
 import { COLORS } from './src/theme/colors';
 
@@ -25,6 +26,7 @@ import SupportScreen from './src/screens/SupportScreen';
 import FoodCheckoutScreen from './src/screens/FoodCheckoutScreen';
 import FoodOrderSuccessScreen from './src/screens/FoodOrderSuccessScreen';
 import MyFoodOrdersScreen from './src/screens/MyFoodOrdersScreen';
+import NotificationCenterScreen from './src/screens/NotificationCenterScreen';
 
 import HotelDetailsScreen from './src/screens/HotelDetailsScreen';
 import RoomDetailsScreen from './src/screens/RoomDetailsScreen';
@@ -141,14 +143,16 @@ const linking = {
       Cancellation: 'cancellation',
       ReviewModal: 'write-review',
       Support: 'support',
-      Wishlist: 'wishlist'
+      Wishlist: 'wishlist',
+      NotificationCenter: 'notifications'
     }
   }
 };
 
-function AppContent() {
+function AppContent({ navigationRef }) {
   const { theme, isDark, ready: themeReady } = useTheme();
   const { refreshWishlist } = useWishlist();
+  const { refreshNotifications, syncPushToken } = useNotifications();
   const [sessionReady, setSessionReady] = useState(false);
 
   useEffect(() => {
@@ -161,20 +165,22 @@ function AppContent() {
           setSessionReady(true);
           if (mobileApi.token) {
             refreshWishlist({ silent: true });
+            refreshNotifications({ silent: true });
+            syncPushToken();
           }
         }
       });
     return () => {
       active = false;
     };
-  }, [refreshWishlist]);
+  }, [refreshWishlist, refreshNotifications, syncPushToken]);
 
   if (!sessionReady || !themeReady) {
     return null;
   }
 
   return (
-    <NavigationContainer linking={linking}>
+    <NavigationContainer ref={navigationRef} linking={linking}>
       <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isDark ? '#0F1115' : '#FFFFFF'} />
       <Stack.Navigator
         initialRouteName="MainTabs"
@@ -274,17 +280,25 @@ function AppContent() {
           component={MyFoodOrdersScreen}
           options={{ headerShown: false }}
         />
+        <Stack.Screen
+          name="NotificationCenter"
+          component={NotificationCenterScreen}
+          options={{ headerShown: false }}
+        />
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
 
 export default function App() {
+  const navigationRef = useNavigationContainerRef();
   return (
     <ThemeProvider>
       <CartProvider>
         <WishlistProvider>
-          <AppContent />
+          <NotificationProvider navigationRef={navigationRef}>
+            <AppContent navigationRef={navigationRef} />
+          </NotificationProvider>
         </WishlistProvider>
       </CartProvider>
     </ThemeProvider>

@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { notifyRefundUpdate } from '../services/notification.service.js';
 import { db } from '../db/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { persistModelUpsert, Refund, Booking, Payment } from '../db/mongoPersistence.js';
@@ -65,6 +66,15 @@ router.put('/:id/process', authenticate, requireRole('super_admin', 'admin', 'fi
     if (linkedPayment) {
       await persistModelUpsert(Payment, { id: linkedPayment.id }, linkedPayment);
     }
+
+    notifyRefundUpdate({
+      userId: updatedRefund.customer_id,
+      bookingId: updatedRefund.booking_id,
+      hotelId: linkedBooking?.hotel_id || null,
+      refundId: updatedRefund.id,
+      amount: updatedRefund.refund_amount,
+      status: status === 'approved' ? 'processed' : 'rejected',
+    });
 
     db.addAuditLog({
       admin_id: req.user.id,

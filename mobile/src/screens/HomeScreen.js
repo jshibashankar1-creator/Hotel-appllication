@@ -21,6 +21,7 @@ import { COLORS } from '../theme/colors';
 import { useTheme } from '../theme/ThemeProvider';
 import { useCart, getFoodId } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
+import { useNotifications } from '../context/NotificationContext';
 import { BengalStayLogo, HomeSunsetHeroBackground } from '../components/BengalMotifs';
 import HotelCard from '../components/HotelCard';
 import HeroSlider from '../components/HeroSlider';
@@ -45,12 +46,17 @@ export default function HomeScreen({ navigation }) {
   const [hotelsError, setHotelsError] = useState(null);
   const [bannersLoading, setBannersLoading] = useState(false);
   const { isWishlisted, toggleWishlist, refreshWishlist } = useWishlist();
+  const { unreadCount, refreshNotifications, syncPushToken } = useNotifications();
 
   useEffect(() => {
     if (isFocused) {
       refreshWishlist({ silent: true });
+      if (mobileApi.token) {
+        refreshNotifications({ silent: true });
+        syncPushToken();
+      }
     }
-  }, [isFocused, refreshWishlist]);
+  }, [isFocused, refreshWishlist, refreshNotifications, syncPushToken]);
 
   // Sequence ref to prevent outdated responses from overwriting newer state
   const requestSeqRef = useRef({ hotels: 0, banners: 0, food: 0, foodBanners: 0 });
@@ -413,9 +419,14 @@ export default function HomeScreen({ navigation }) {
                   <Text style={styles.cartBadgeText}>{cartCount}</Text>
                 </View>
               </TouchableOpacity>
-              <TouchableOpacity style={styles.bellButton} activeOpacity={0.8}>
+              <TouchableOpacity
+                style={styles.bellButton}
+                activeOpacity={0.8}
+                accessibilityLabel="Open notifications"
+                onPress={() => navigation.navigate('NotificationCenter')}
+              >
                 <Ionicons name="notifications-outline" size={24} color={isDark ? '#F8FAFC' : '#1A1A2E'} />
-                <View style={styles.notificationDot} />
+                {unreadCount > 0 ? <View style={styles.notificationDot} /> : null}
               </TouchableOpacity>
             </View>
           </View>

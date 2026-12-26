@@ -21,6 +21,7 @@ import customerRoutes from './routes/customer.routes.js';
 import bannerRoutes from './routes/banner.routes.js';
 import foodRoutes from './routes/food.routes.js';
 import uploadRoutes from './routes/upload.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
 
 const app = express();
 
@@ -117,6 +118,7 @@ app.use('/api', customerRoutes);
 app.use('/api/banners', bannerRoutes);
 app.use('/api/food', foodRoutes);
 app.use('/api/uploads', uploadRoutes);
+app.use('/api/notifications', notificationRoutes);
 
 // 404 Handler
 app.use((req, res) => {

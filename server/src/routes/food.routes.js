@@ -1,6 +1,12 @@
 import express from 'express';
 import crypto from 'crypto';
 import Razorpay from 'razorpay';
+import {
+  notifyFoodOrderStatus,
+  notifyPaymentStatus,
+  notifyOwnerNewFoodOrder,
+  notifyOwnerPaymentUpdate,
+} from '../services/notification.service.js';
 import FoodItem from '../models/FoodItem.js';
 import FoodOrder from '../models/FoodOrder.js';
 import { Banner } from '../models/Banner.js';
@@ -668,6 +674,20 @@ router.post('/orders/razorpay/verify', protect, async (req, res) => {
     }
 
     res.status(200).json({ success: true, order: updatedOrder });
+    notifyPaymentStatus({
+      userId: req.user.id,
+      foodOrderId: updatedOrder.orderId,
+      hotelId: updatedOrder.hotelId,
+      amount: updatedOrder.totalAmount,
+      success: true,
+    });
+    notifyFoodOrderStatus(updatedOrder, 'Placed');
+    notifyOwnerNewFoodOrder(updatedOrder);
+    notifyOwnerPaymentUpdate({
+      hotelId: updatedOrder.hotelId,
+      foodOrderId: updatedOrder.orderId,
+      amount: updatedOrder.totalAmount,
+    });
   } catch (error) {
     res.status(error.statusCode || 500).json({ success: false, message: error.message });
   }
@@ -742,6 +762,10 @@ router.post('/orders', protect, async (req, res) => {
           await FoodOrder.create(result.order);
         } catch (_) {}
       }
+      if (!result.duplicate) {
+        notifyFoodOrderStatus(result.order, 'Placed');
+        notifyOwnerNewFoodOrder(result.order);
+      }
       return res.status(result.duplicate ? 200 : 201).json({
         success: true,
         duplicate: result.duplicate,
@@ -765,6 +789,8 @@ router.post('/orders', protect, async (req, res) => {
     }
 
     res.status(201).json({ success: true, order: savedLocal });
+    notifyFoodOrderStatus(savedLocal, 'Placed');
+    notifyOwnerNewFoodOrder(savedLocal);
   } catch (error) {
     res.status(error.statusCode || 500).json({ success: false, message: error.message });
   }
@@ -1352,6 +1378,7 @@ async function handleUpdateOrderStatus(req, res) {
     }
 
     res.status(200).json({ success: true, order: updated });
+    notifyFoodOrderStatus(updated, status);
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
   }

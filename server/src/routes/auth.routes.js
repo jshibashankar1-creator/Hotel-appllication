@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { notifyAdminNewOwner } from '../services/notification.service.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { db } from '../db/database.js';
@@ -585,6 +586,10 @@ router.post('/register', async (req, res) => {
       JWT_SECRET,
       { expiresIn: '7d' }
     );
+
+    if (['owner', 'hotel_admin'].includes(assignedRole)) {
+      notifyAdminNewOwner(newUser);
+    }
 
     return res.status(201).json({
       success: true,

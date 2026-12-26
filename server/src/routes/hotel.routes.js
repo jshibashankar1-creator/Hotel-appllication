@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { notifyAdminNewHotel } from '../services/notification.service.js';
 import mongoose from 'mongoose';
 import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
@@ -359,6 +360,8 @@ router.post('/onboard', authenticate, requireRole('owner', 'hotel_admin'), async
     for (const r of newHotel.createdRooms) {
       await persistModelUpsert(Room, { id: r.id }, r);
     }
+
+    notifyAdminNewHotel(newHotel.hotelObj);
 
     return res.status(201).json({
       success: true,

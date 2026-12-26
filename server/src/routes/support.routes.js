@@ -3,6 +3,10 @@ import mongoose from 'mongoose';
 import { db } from '../db/database.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { persistModelUpsert, SupportTicket } from '../db/mongoPersistence.js';
+import {
+  notifyAdminSupportTicket,
+  notifyOwnerSupportRequest,
+} from '../services/notification.service.js';
 
 const router = Router();
 
@@ -95,6 +99,11 @@ router.post('/tickets', authenticate, async (req, res) => {
     });
 
     await persistModelUpsert(SupportTicket, { id: newTicket.id }, newTicket);
+
+    notifyAdminSupportTicket(newTicket);
+    if (newTicket.hotel_id) {
+      notifyOwnerSupportRequest(newTicket);
+    }
 
     return res.status(201).json({ success: true, message: 'Support ticket created.', ticket: newTicket });
   } catch (err) {

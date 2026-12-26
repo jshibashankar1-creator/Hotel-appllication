@@ -7,6 +7,12 @@ import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
 import {
+  notifyBookingConfirmed,
+  notifyPaymentStatus,
+  notifyOwnerNewBooking,
+  notifyOwnerPaymentUpdate,
+} from '../services/notification.service.js';
+import {
   persistModelUpsert,
   Booking,
   Payment,
@@ -416,6 +422,13 @@ router.post('/verify', authenticate, async (req, res) => {
     }
 
     if (rzpPayment.status !== 'captured') {
+      notifyPaymentStatus({
+        userId: req.user.id,
+        hotelId: hotel_id || null,
+        amount: serverOrder?.amount || 0,
+        success: false,
+        reason: rzpPayment.status,
+      });
       return res.status(400).json({ success: false, message: `Payment verification failed. Status is '${rzpPayment.status}', expected 'captured'.` });
     }
 
@@ -567,6 +580,21 @@ router.post('/verify', authenticate, async (req, res) => {
     for (const avail of updatedAvailabilities) {
       await persistModelUpsert(RoomAvailability, { room_id: avail.room_id, date: avail.date }, avail);
     }
+
+    notifyBookingConfirmed(result.booking);
+    notifyPaymentStatus({
+      userId: req.user.id,
+      bookingId: result.booking.id,
+      hotelId: result.booking.hotel_id,
+      amount: result.payment.amount,
+      success: true,
+    });
+    notifyOwnerNewBooking(result.booking);
+    notifyOwnerPaymentUpdate({
+      hotelId: result.booking.hotel_id,
+      bookingId: result.booking.id,
+      amount: result.payment.amount,
+    });
 
     return res.status(200).json({
       success: true,

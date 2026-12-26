@@ -11,3 +11,5 @@ export { SupportTicket } from './SupportTicket.js';
 export { PlatformSettings } from './PlatformSettings.js';
 export { AuditLog } from './AuditLog.js';
 export { Banner } from './Banner.js';
+export { Notification } from './Notification.js';
+export { DeviceToken } from './DeviceToken.js';

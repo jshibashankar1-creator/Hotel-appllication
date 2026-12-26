@@ -5,6 +5,15 @@ import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
 import {
+  notifyBookingConfirmed,
+  notifyBookingCancelled,
+  notifyPaymentStatus,
+  notifyOwnerNewBooking,
+  notifyOwnerCancellation,
+  notifyOwnerPaymentUpdate,
+  notifyAdminRefundRequest,
+} from '../services/notification.service.js';
+import {
   persistModelUpsert,
   Booking,
   Payment,
@@ -244,6 +253,22 @@ router.post('/create', authenticate, requireRole(['customer', 'admin']), async (
       await persistModelUpsert(RoomAvailability, { room_id: avail.room_id, date: avail.date }, avail);
     }
 
+    // Fire-and-forget push & in-app notifications after persistence succeeds
+    notifyBookingConfirmed(result);
+    notifyPaymentStatus({
+      userId: result.customer_id,
+      bookingId: result.id,
+      hotelId: result.hotel_id,
+      amount: result.total_amount,
+      success: true,
+    });
+    notifyOwnerNewBooking(result);
+    notifyOwnerPaymentUpdate({
+      hotelId: result.hotel_id,
+      bookingId: result.id,
+      amount: result.total_amount,
+    });
+
     return res.status(201).json({
       success: true,
       message: 'Booking confirmed successfully!',
@@ -444,6 +469,10 @@ router.post('/:id/cancel', authenticate, async (req, res) => {
     for (const avail of releasedAvailabilities) {
       await persistModelUpsert(RoomAvailability, { room_id: avail.room_id, date: avail.date }, avail);
     }
+
+    notifyBookingCancelled(result.booking, result.refund?.refund_amount || 0);
+    notifyOwnerCancellation(result.booking);
+    notifyAdminRefundRequest(result.refund);
 
     return res.json({
       success: true,

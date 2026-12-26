@@ -78,6 +78,13 @@ class MobileApiService {
     try {
       await this.restoreSession();
       if (this.token) {
+        try {
+          const savedFcmToken = await AsyncStorage.getItem('@hotelhub_fcm_token');
+          if (savedFcmToken) {
+            await this.unregisterNotificationToken(savedFcmToken);
+            await AsyncStorage.removeItem('@hotelhub_fcm_token');
+          }
+        } catch (_) {}
         await this.request('/auth/logout', { method: 'POST' });
       }
     } catch (e) {
@@ -601,6 +608,52 @@ class MobileApiService {
     const query = new URLSearchParams(params).toString();
     const endpoint = query ? `/banners?${query}` : '/banners';
     return this.request(endpoint, options);
+  }
+
+  // --- NOTIFICATIONS & FCM ---
+  async registerNotificationToken(payload, options = {}) {
+    return this.request('/notifications/register-token', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+      ...options,
+    });
+  }
+
+  async unregisterNotificationToken(token, options = {}) {
+    return this.request('/notifications/unregister-token', {
+      method: 'POST',
+      body: JSON.stringify({ token }),
+      ...options,
+    });
+  }
+
+  async getNotifications(limit = 40, options = {}) {
+    return this.request(`/notifications?limit=${limit}`, options);
+  }
+
+  async getUnreadNotificationCount(options = {}) {
+    return this.request('/notifications/unread-count', options);
+  }
+
+  async markNotificationRead(id, options = {}) {
+    return this.request(`/notifications/${id}/read`, {
+      method: 'PATCH',
+      ...options,
+    });
+  }
+
+  async markAllNotificationsRead(options = {}) {
+    return this.request('/notifications/read-all', {
+      method: 'PATCH',
+      ...options,
+    });
+  }
+
+  async deleteNotification(id, options = {}) {
+    return this.request(`/notifications/${id}`, {
+      method: 'DELETE',
+      ...options,
+    });
   }
 
   // --- PLATFORM SETTINGS & HOME HERO (Super Admin managed) ---

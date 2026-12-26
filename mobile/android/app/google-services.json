@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "798116093569",
+    "project_id": "hotelhub-d9daf",
+    "storage_bucket": "hotelhub-d9daf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:798116093569:android:41868b38d738863367b780",
+        "android_client_info": {
+          "package_name": "com.hotelhub.digha"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB9DpCOTuoOGLWpAKiQ8ekWqGBQfxi-Vc4"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

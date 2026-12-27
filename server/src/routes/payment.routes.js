@@ -1,11 +1,15 @@
 import { Router } from 'express';
 import crypto from 'crypto';
 import mongoose from 'mongoose';
-import Razorpay from 'razorpay';
 import { db } from '../db/database.js';
 import { Banner } from '../models/Banner.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { resolveBestRoomOffer, calculateDiscountedAmount } from '../utils/discountEngine.js';
+import {
+  getRazorpayCredentials,
+  getRazorpayInstance,
+  formatRazorpayError,
+} from '../utils/razorpay.js';
 import {
   notifyBookingConfirmed,
   notifyPaymentStatus,
@@ -20,36 +24,6 @@ import {
 } from '../db/mongoPersistence.js';
 
 const router = Router();
-
-// Helper to safely fetch, validate, and sanitize Razorpay credentials
-function getRazorpayCredentials() {
-  const rawKeyId = process.env.RAZORPAY_KEY_ID;
-  const rawKeySecret = process.env.RAZORPAY_KEY_SECRET;
-
-  const keyId = rawKeyId ? String(rawKeyId).trim() : '';
-  const keySecret = rawKeySecret ? String(rawKeySecret).trim() : '';
-
-  if (!keyId || !keySecret) {
-    const missing = [];
-    if (!keyId) missing.push('RAZORPAY_KEY_ID');
-    if (!keySecret) missing.push('RAZORPAY_KEY_SECRET');
-    const err = new Error(`Razorpay credentials missing in server environment: ${missing.join(', ')}.`);
-    err.code = 'RAZORPAY_MISSING_CONFIG';
-    err.statusCode = 500;
-    throw err;
-  }
-
-  return { keyId, keySecret };
-}
-
-// Lazy initialization of Razorpay SDK instance
-function getRazorpayInstance() {
-  const { keyId, keySecret } = getRazorpayCredentials();
-  return new Razorpay({
-    key_id: keyId,
-    key_secret: keySecret
-  });
-}
 
 // Helper to get dates between start and end
 function getDatesInRange(startDateStr, endDateStr) {
@@ -214,8 +188,8 @@ router.post('/create-order', authenticate, async (req, res) => {
     const amountInPaise = Math.round(pricing.totalAmount * 100);
 
     // Call Real Razorpay Orders API
-    const { keyId, keySecret } = getRazorpayCredentials();
-    const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+    const { keyId } = getRazorpayCredentials();
+    const razorpay = getRazorpayInstance();
     const receipt = `rcpt_${Date.now().toString(36)}_${Math.floor(100 + Math.random() * 900)}`;
 
     const rzpOrder = await razorpay.orders.create({
@@ -288,34 +262,11 @@ router.post('/create-order', authenticate, async (req, res) => {
       pickup: pricing.validatedPickup
     });
   } catch (err) {
-    const rawKeyId = process.env.RAZORPAY_KEY_ID ? String(process.env.RAZORPAY_KEY_ID).trim() : '';
-    const hasSecret = Boolean(process.env.RAZORPAY_KEY_SECRET && String(process.env.RAZORPAY_KEY_SECRET).trim());
-    const isTestKey = rawKeyId.startsWith('rzp_test_');
-    const isLiveKey = rawKeyId.startsWith('rzp_live_');
-    const keyMode = isTestKey ? 'test' : isLiveKey ? 'live' : 'unknown/invalid';
-
-    console.error('Razorpay order creation error:', {
-      statusCode: err.statusCode || 500,
-      code: err.error?.code || err.code || 'UNKNOWN_ERROR',
-      description: err.error?.description || err.message,
-      diagnostics: {
-        keyIdPresent: Boolean(rawKeyId),
-        keyIdPrefix: rawKeyId ? rawKeyId.slice(0, 9) : null,
-        keyMode,
-        keySecretPresent: hasSecret
-      }
-    });
-
-    const statusCode = err.statusCode || (err.code === 'RAZORPAY_MISSING_CONFIG' ? 500 : 500);
-    let userMessage = err.error?.description || err.message || 'Failed to create Razorpay payment order.';
-    if (err.statusCode === 401) {
-      userMessage = 'Razorpay authentication failed. The server-side API Key ID and Secret do not match or are expired in Razorpay Dashboard.';
-    }
-
-    return res.status(statusCode).json({
+    const formatted = formatRazorpayError(err, 'Razorpay order creation');
+    return res.status(formatted.statusCode).json({
       success: false,
-      message: userMessage,
-      error_code: err.error?.code || err.code || 'PAYMENT_ORDER_ERROR'
+      message: formatted.message,
+      error_code: formatted.errorCode
     });
   }
 });

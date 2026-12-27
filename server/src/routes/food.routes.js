@@ -1,6 +1,10 @@
 import express from 'express';
 import crypto from 'crypto';
-import Razorpay from 'razorpay';
+import {
+  getRazorpayCredentials,
+  getRazorpayInstance,
+  formatRazorpayError,
+} from '../utils/razorpay.js';
 import {
   notifyFoodOrderStatus,
   notifyPaymentStatus,
@@ -283,17 +287,6 @@ async function resolveAuthoritativeFoodItem(foodId) {
   return null;
 }
 
-function getRazorpayCredentials() {
-  const keyId = process.env.RAZORPAY_KEY_ID ? String(process.env.RAZORPAY_KEY_ID).trim() : '';
-  const keySecret = process.env.RAZORPAY_KEY_SECRET ? String(process.env.RAZORPAY_KEY_SECRET).trim() : '';
-  if (!keyId || !keySecret) {
-    const err = new Error('Razorpay credentials are not configured on the server.');
-    err.statusCode = 500;
-    throw err;
-  }
-  return { keyId, keySecret };
-}
-
 export function verifyRazorpaySignature({ razorpay_order_id, razorpay_payment_id, razorpay_signature }, keySecret) {
   if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature || !keySecret) {
     return false;
@@ -553,8 +546,8 @@ router.post('/orders/razorpay/create', protect, async (req, res) => {
     }
 
     const basePayload = await validateAndBuildOrderPayload(req);
-    const { keyId, keySecret } = getRazorpayCredentials();
-    const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
+    const { keyId } = getRazorpayCredentials();
+    const razorpay = getRazorpayInstance();
     const amountInPaise = Math.round(basePayload.totalAmount * 100);
 
     const rzpOrder = await razorpay.orders.create({
@@ -597,7 +590,12 @@ router.post('/orders/razorpay/create', protect, async (req, res) => {
       order: savedLocal,
     });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    const formatted = formatRazorpayError(error, 'Food Razorpay order creation');
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.message,
+      error_code: formatted.errorCode,
+    });
   }
 });
 
@@ -689,7 +687,12 @@ router.post('/orders/razorpay/verify', protect, async (req, res) => {
       amount: updatedOrder.totalAmount,
     });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    const formatted = formatRazorpayError(error, 'Food Razorpay order creation');
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.message,
+      error_code: formatted.errorCode,
+    });
   }
 });
 
@@ -729,7 +732,12 @@ router.post('/orders/room-bill', protect, async (req, res) => {
         : null,
     });
   } catch (error) {
-    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    const formatted = formatRazorpayError(error, 'Food Razorpay order creation');
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.message,
+      error_code: formatted.errorCode,
+    });
   }
 });
 
@@ -792,7 +800,12 @@ router.post('/orders', protect, async (req, res) => {
     notifyFoodOrderStatus(savedLocal, 'Placed');
     notifyOwnerNewFoodOrder(savedLocal);
   } catch (error) {
-    res.status(error.statusCode || 500).json({ success: false, message: error.message });
+    const formatted = formatRazorpayError(error, 'Food Razorpay order creation');
+    res.status(formatted.statusCode).json({
+      success: false,
+      message: formatted.message,
+      error_code: formatted.errorCode,
+    });
   }
 });
 

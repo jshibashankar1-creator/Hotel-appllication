@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  SafeAreaView,
   StatusBar,
   KeyboardAvoidingView,
   ScrollView,
@@ -14,6 +13,7 @@ import {
   Modal,
   useWindowDimensions,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
@@ -117,10 +117,11 @@ export default function LoginScreen({ route, navigation }) {
   const isFormValid = Boolean(email.trim() && password.trim());
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: pageBg }]}>
+    <SafeAreaView style={[styles.safeArea, { backgroundColor: pageBg }]} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={pageBg}
+        translucent={false}
       />
 
       {/* Subtle corner heritage flourish */}

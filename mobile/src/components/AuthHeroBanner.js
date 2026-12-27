@@ -173,7 +173,7 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '600',
     marginLeft: 40,
-    marginTop: -2,
+    marginTop: 1,
     letterSpacing: 0.3,
   },
   backButton: {

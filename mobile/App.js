@@ -4,6 +4,7 @@ import { NavigationContainer, useNavigationContainerRef } from '@react-navigatio
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { View, StyleSheet, Platform } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
@@ -303,15 +304,17 @@ function AppContent({ navigationRef }) {
 export default function App() {
   const navigationRef = useNavigationContainerRef();
   return (
-    <ThemeProvider>
-      <CartProvider>
-        <WishlistProvider>
-          <NotificationProvider navigationRef={navigationRef}>
-            <AppContent navigationRef={navigationRef} />
-          </NotificationProvider>
-        </WishlistProvider>
-      </CartProvider>
-    </ThemeProvider>
+    <SafeAreaProvider>
+      <ThemeProvider>
+        <CartProvider>
+          <WishlistProvider>
+            <NotificationProvider navigationRef={navigationRef}>
+              <AppContent navigationRef={navigationRef} />
+            </NotificationProvider>
+          </WishlistProvider>
+        </CartProvider>
+      </ThemeProvider>
+    </SafeAreaProvider>
   );
 }
 

@@ -227,6 +227,11 @@ router.post('/create-order', authenticate, async (req, res) => {
       created_at: new Date().toISOString()
     };
 
+    // Ensure transaction_id is never explicitly null on pending/created orders
+    if (createdOrderPayment.transaction_id == null || createdOrderPayment.transaction_id === '') {
+      delete createdOrderPayment.transaction_id;
+    }
+
     db.transaction((data) => {
       data.payments.unshift(createdOrderPayment);
       return true;

@@ -2,7 +2,7 @@ import mongoose from 'mongoose';
 
 const PaymentSchema = new mongoose.Schema({
   id: { type: String, required: true, unique: true, index: true },
-  transaction_id: { type: String, unique: true, sparse: true, index: true },
+  transaction_id: { type: String },
   razorpay_order_id: { type: String, default: null, index: true },
   razorpay_payment_id: { type: String, default: null },
   booking_id: { type: String, default: '', index: true },
@@ -19,5 +19,11 @@ const PaymentSchema = new mongoose.Schema({
   status: { type: String, enum: ['created', 'successful', 'pending', 'failed', 'refunded'], default: 'successful' },
   created_at: { type: Date, default: Date.now }
 }, { timestamps: true });
+
+// Unique only when transaction_id is a non-empty string (allows pending / Pay-at-Hotel records without transaction_id)
+PaymentSchema.index(
+  { transaction_id: 1 },
+  { unique: true, partialFilterExpression: { transaction_id: { $type: 'string' } } }
+);
 
 export const Payment = mongoose.models.Payment || mongoose.model('Payment', PaymentSchema);

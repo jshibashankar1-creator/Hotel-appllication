@@ -230,6 +230,7 @@ export default function HeroSlider({ data, navigation, loading }) {
             <Image
               source={{ uri: imageUrl }}
               style={styles.image}
+              resizeMode="cover"
               onError={() => {
                 console.warn('[HeroSlider] Image failed to load for banner:', bannerKey, imageUrl);
                 setFailedImages(prev => ({ ...prev, [bannerKey]: true }));
@@ -239,6 +240,7 @@ export default function HeroSlider({ data, navigation, loading }) {
             <Image
               source={{ uri: 'https://images.unsplash.com/photo-1558431382-27e303142255?auto=format&fit=crop&w=1200&q=80' }}
               style={styles.image}
+              resizeMode="cover"
             />
           )}
 
@@ -246,7 +248,7 @@ export default function HeroSlider({ data, navigation, loading }) {
           <View style={styles.gradientOverlay} />
 
           {/* Corner Bengal Flourish */}
-          <View style={styles.flourishWrap} pointerEvents="none">
+          <View style={[styles.flourishWrap, { pointerEvents: 'none' }]}>
             <Text style={styles.flourishSymbol}>💮</Text>
           </View>
 
@@ -355,16 +357,22 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     overflow: 'hidden',
     backgroundColor: '#1A1A2E',
-    elevation: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 8,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 6px 8px rgba(0, 0, 0, 0.4)',
+      },
+      default: {
+        elevation: 8,
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.4,
+        shadowRadius: 8,
+      },
+    }),
   },
   image: {
     width: '100%',
     height: '100%',
-    resizeMode: 'cover',
   },
   gradientOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -425,9 +433,16 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     lineHeight: 28,
     fontFamily: 'serif',
-    textShadowColor: 'rgba(0,0,0,0.6)',
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
+    ...Platform.select({
+      web: {
+        textShadow: '0 1px 6px rgba(0,0,0,0.6)',
+      },
+      default: {
+        textShadowColor: 'rgba(0,0,0,0.6)',
+        textShadowOffset: { width: 0, height: 1 },
+        textShadowRadius: 6,
+      },
+    }),
   },
   bannerSubtitle: {
     color: 'rgba(255, 255, 255, 0.9)',

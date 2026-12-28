@@ -388,6 +388,18 @@ export default function HotelDetailsScreen({ route, navigation }) {
   const roomPricePerNight = selectedRoom?.discounted_price ?? selectedRoom?.price ?? selectedRoom?.price_per_night ?? fullHotel?.pricePerNight ?? fullHotel?.starting_price ?? 0;
   
   const handleProceedToBooking = () => {
+    const serializedBookingDates = {
+      ...bookingDates,
+      checkInDate:
+        bookingDates?.checkInDate instanceof Date
+          ? bookingDates.checkInDate.toISOString()
+          : bookingDates?.checkInDate,
+      checkOutDate:
+        bookingDates?.checkOutDate instanceof Date
+          ? bookingDates.checkOutDate.toISOString()
+          : bookingDates?.checkOutDate,
+    };
+
     navigation.navigate('BookingReview', {
       hotel: fullHotel,
       selectedRoom: selectedRoom || (fullHotel?.rooms && fullHotel.rooms[0]),
@@ -399,7 +411,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
       guestsCount: bookingDates.guestsCount,
       roomsCount: bookingDates.roomsCount,
       totalPrice: roomPricePerNight * bookingDates.nightsCount,
-      bookingDates,
+      bookingDates: serializedBookingDates,
     });
   };
 

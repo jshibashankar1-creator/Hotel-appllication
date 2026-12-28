@@ -80,10 +80,34 @@ export default function BookingReviewScreen({ route, navigation }) {
 
   const room = liveRoom || initialRoom;
 
-  const rawCheckIn = route.params?.checkInDate || route.params?.formattedCheckIn || '2026-09-22';
-  const rawCheckOut = route.params?.checkOutDate || route.params?.formattedCheckOut || '2026-09-25';
-  const isoCheckIn = route.params?.isoCheckIn || '2026-09-22';
-  const isoCheckOut = route.params?.isoCheckOut || '2026-09-25';
+  const parsedBookingCheckIn = route.params?.bookingDates?.checkInDate
+    ? new Date(route.params.bookingDates.checkInDate)
+    : null;
+  const parsedBookingCheckOut = route.params?.bookingDates?.checkOutDate
+    ? new Date(route.params.bookingDates.checkOutDate)
+    : null;
+  const rawCheckIn =
+    route.params?.checkInDate ||
+    route.params?.formattedCheckIn ||
+    (parsedBookingCheckIn && !Number.isNaN(parsedBookingCheckIn.getTime())
+      ? parsedBookingCheckIn.toISOString().slice(0, 10)
+      : '2026-09-22');
+  const rawCheckOut =
+    route.params?.checkOutDate ||
+    route.params?.formattedCheckOut ||
+    (parsedBookingCheckOut && !Number.isNaN(parsedBookingCheckOut.getTime())
+      ? parsedBookingCheckOut.toISOString().slice(0, 10)
+      : '2026-09-25');
+  const isoCheckIn =
+    route.params?.isoCheckIn ||
+    (parsedBookingCheckIn && !Number.isNaN(parsedBookingCheckIn.getTime())
+      ? parsedBookingCheckIn.toISOString().slice(0, 10)
+      : '2026-09-22');
+  const isoCheckOut =
+    route.params?.isoCheckOut ||
+    (parsedBookingCheckOut && !Number.isNaN(parsedBookingCheckOut.getTime())
+      ? parsedBookingCheckOut.toISOString().slice(0, 10)
+      : '2026-09-25');
   const guestsCount = route.params?.guestsCount || 2;
   const roomsCount = route.params?.roomsCount || 1;
   const nights = route.params?.nightsCount || 3;

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from 'react';
-import { View, Text, StyleSheet, Animated, Easing, StatusBar } from 'react-native';
+import { View, Text, StyleSheet, Animated, Easing, StatusBar, Platform } from 'react-native';
 import Svg, { Defs, RadialGradient, LinearGradient, Stop, Rect, Circle } from 'react-native-svg';
 import { BengalStayLogo } from './BengalMotifs';
 
@@ -9,18 +9,19 @@ export default function BrandedSplashScreen({ isReady = false, onFinish }) {
   const containerOpacity = useRef(new Animated.Value(1)).current;
 
   useEffect(() => {
+    const useNative = Platform.OS !== 'web';
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
         duration: 420,
         easing: Easing.out(Easing.cubic),
-        useNativeDriver: true,
+        useNativeDriver: useNative,
       }),
       Animated.spring(scaleAnim, {
         toValue: 1,
         friction: 7,
         tension: 48,
-        useNativeDriver: true,
+        useNativeDriver: useNative,
       }),
     ]).start();
   }, [fadeAnim, scaleAnim]);
@@ -32,7 +33,7 @@ export default function BrandedSplashScreen({ isReady = false, onFinish }) {
         toValue: 0,
         duration: 320,
         easing: Easing.inOut(Easing.ease),
-        useNativeDriver: true,
+        useNativeDriver: Platform.OS !== 'web',
       }).start(({ finished }) => {
         if (finished && typeof onFinish === 'function') {
           onFinish();

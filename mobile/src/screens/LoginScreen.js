@@ -125,7 +125,7 @@ export default function LoginScreen({ route, navigation }) {
       />
 
       {/* Subtle corner heritage flourish */}
-      <View style={styles.bottomFlourish} pointerEvents="none">
+      <View style={[styles.bottomFlourish, { pointerEvents: 'none' }]}>
         <BengalCornerFlourish size={135} color="#FF6A00" opacity={isDark ? 0.08 : 0.11} />
       </View>
 
@@ -429,6 +429,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     height: 54,
     ...Platform.select({
+      web: {
+        boxShadow: '0 2px 6px rgba(26, 26, 46, 0.04)',
+      },
       ios: {
         shadowColor: '#1A1A2E',
         shadowOffset: { width: 0, height: 2 },
@@ -494,11 +497,18 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#FF6A00',
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.28,
-    shadowRadius: 10,
-    elevation: 4,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 5px 10px rgba(255, 106, 0, 0.28)',
+      },
+      default: {
+        shadowColor: '#FF6A00',
+        shadowOffset: { width: 0, height: 5 },
+        shadowOpacity: 0.28,
+        shadowRadius: 10,
+        elevation: 4,
+      },
+    }),
   },
   buttonDisabled: {
     opacity: 0.72,

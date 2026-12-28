@@ -9,9 +9,17 @@ import {
   User,
   Hotel,
   OwnerProfile,
+  Booking,
+  Payment,
+  Review,
+  SupportTicket,
+  FoodOrder,
+  AuditLog,
 } from '../db/mongoPersistence.js';
 import { authenticate, JWT_SECRET, requireRole, requireSuperAdmin, revokeToken } from '../middleware/auth.js';
 import { ADMIN_ROLES, DEFAULT_ROLE_PERMISSIONS } from '../models/User.js';
+import { DeviceToken } from '../models/DeviceToken.js';
+import { Notification } from '../models/Notification.js';
 
 const router = Router();
 
@@ -757,6 +765,286 @@ router.put('/settings', authenticate, (req, res) => {
   });
 
   return res.json({ success: true, message: 'Settings updated.', settings: updatedSettings });
+});
+
+const deletionRequestRateMap = new Map();
+
+function checkDeletionRequestRateLimit(ip) {
+  const key = String(ip || 'unknown');
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const recent = (deletionRequestRateMap.get(key) || []).filter((ts) => now - ts < windowMs);
+  if (recent.length >= 5) {
+    return false;
+  }
+  recent.push(now);
+  deletionRequestRateMap.set(key, recent);
+  return true;
+}
+
+// POST /api/auth/delete-account-request — Public Web Deletion Request (Google Play Policy)
+router.post('/delete-account-request', async (req, res) => {
+  try {
+    const clientIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    if (!checkDeletionRequestRateLimit(clientIp)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many deletion requests. Please wait a few minutes before trying again.',
+      });
+    }
+
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const reason = String(req.body?.reason || '').trim().slice(0, 300);
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.',
+      });
+    }
+
+    const reqId = `DEL-REQ-${Date.now()}`;
+    if (isMongoReady()) {
+      await AuditLog.create({
+        id: reqId,
+        action: 'WEB_ACCOUNT_DELETION_REQUEST',
+        actor: 'public_web_form',
+        details: `Public deletion request submitted for ${email.replace(/(^.).*(@.*$)/, '$1***$2')}${reason ? ` (reason provided)` : ''}.`,
+        created_at: new Date().toISOString(),
+      }).catch(() => {});
+    }
+
+    // Uniform response: never expose whether an arbitrary email has an account
+    return res.status(200).json({
+      success: true,
+      requestId: reqId,
+      message:
+        'If an account is associated with this email address, your deletion request has been logged and will be processed within 7 business days.',
+    });
+  } catch (err) {
+    console.error('Public deletion request error:', err);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to submit deletion request right now. Please email support@hotelhub.com.',
+    });
+  }
+});
+
+async function executeAccountDeletion({ userId, actor = 'self_service_app', tokenToRevoke = null }) {
+  if (isMongoReady()) {
+    await User.deleteOne({ id: userId });
+    await DeviceToken.deleteMany({ user_id: userId });
+    await Notification.deleteMany({ user_id: userId });
+    await SupportTicket.deleteMany({ user_id: userId });
+
+    // Retain financial/tax/booking records as required by applicable tax and accounting obligations,
+    // while anonymizing personal identifiers.
+    await Booking.updateMany(
+      { customer_id: userId },
+      {
+        $set: {
+          customer_name: 'Deleted User',
+          customer_email: 'deleted@anonymized.local',
+          customer_phone: '',
+        },
+      }
+    );
+    await FoodOrder.updateMany(
+      { customerId: userId },
+      {
+        $set: {
+          customerName: 'Deleted User',
+          customerPhone: '',
+        },
+      }
+    );
+    await Payment.updateMany(
+      { customer_id: userId },
+      { $set: { customer_name: 'Deleted User' } }
+    );
+    await Review.updateMany(
+      { customer_id: userId },
+      { $set: { customer_name: 'Deleted User' } }
+    );
+
+    await AuditLog.create({
+      id: `DEL-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      action: 'ACCOUNT_DELETED',
+      actor,
+      details: `User account ${userId} deleted and associated financial records anonymized.`,
+      created_at: new Date().toISOString(),
+    }).catch(() => {});
+  }
+
+  db.transaction((data) => {
+    if (Array.isArray(data.users)) {
+      data.users = data.users.filter((u) => u.id !== userId);
+    }
+    if (data.user_settings && data.user_settings[userId]) {
+      delete data.user_settings[userId];
+    }
+    if (Array.isArray(data.support_tickets)) {
+      data.support_tickets = data.support_tickets.filter((t) => t.user_id !== userId);
+    }
+    if (Array.isArray(data.bookings)) {
+      data.bookings.forEach((b) => {
+        if (b.customer_id === userId) {
+          b.customer_name = 'Deleted User';
+          b.customer_email = 'deleted@anonymized.local';
+          b.customer_phone = '';
+        }
+      });
+    }
+    if (Array.isArray(data.payments)) {
+      data.payments.forEach((p) => {
+        if (p.customer_id === userId) {
+          p.customer_name = 'Deleted User';
+        }
+      });
+    }
+    if (Array.isArray(data.reviews)) {
+      data.reviews.forEach((r) => {
+        if (r.customer_id === userId) {
+          r.customer_name = 'Deleted User';
+        }
+      });
+    }
+  });
+
+  if (tokenToRevoke) {
+    revokeToken(tokenToRevoke);
+  }
+}
+
+// POST /api/auth/delete-account-web — Verified Self-Service Web Account Deletion (No App Required)
+router.post('/delete-account-web', async (req, res) => {
+  try {
+    const clientIp = req.ip || req.headers['x-forwarded-for'] || 'unknown';
+    if (!checkDeletionRequestRateLimit(clientIp)) {
+      return res.status(429).json({
+        success: false,
+        message: 'Too many deletion attempts. Please wait before trying again.',
+      });
+    }
+
+    const email = String(req.body?.email || '').trim().toLowerCase();
+    const password = String(req.body?.password || '');
+    const isConfirmed =
+      req.body?.confirm === true ||
+      String(req.body?.confirmation || '').trim().toUpperCase() === 'DELETE';
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid email and password are required.',
+      });
+    }
+
+    if (!isConfirmed) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please type DELETE to confirm permanent account deletion.',
+      });
+    }
+
+    let user = db.getUserByEmail(email);
+    if (!user && isMongoReady()) {
+      user = await User.findOne({ email }).lean();
+    }
+
+    // Uniform error message: never reveal whether an email has an account
+    if (!user || !user.password) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
+
+    const validPassword = await bcrypt.compare(password, user.password);
+    if (!validPassword) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
+
+    if (user.role === 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Super Administrator accounts cannot be self-deleted.',
+      });
+    }
+
+    await executeAccountDeletion({
+      userId: user.id,
+      actor: 'self_service_web',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Your Bengal Stay account and personal profile data have been permanently deleted.',
+      retainedRecordsNotice:
+        'Booking invoices and payment transaction references are anonymized and retained only as required by applicable tax, accounting, and financial regulations.',
+    });
+  } catch (err) {
+    console.error('Web account deletion error:', err?.message || err);
+    return res.status(500).json({
+      success: false,
+      message: 'Unable to delete account right now. Please email support@hotelhub.com.',
+    });
+  }
+});
+
+// DELETE /api/auth/account — Self-service Account Deletion (Google Play Policy)
+router.delete('/account', authenticate, async (req, res) => {
+  try {
+    if (req.user.role === 'super_admin') {
+      return res.status(403).json({
+        success: false,
+        message: 'Super Administrator accounts cannot be self-deleted.',
+      });
+    }
+
+    const requestedTargetId = req.body?.userId || req.body?.accountId;
+    if (requestedTargetId && String(requestedTargetId) !== String(req.user.id)) {
+      return res.status(403).json({
+        success: false,
+        message: 'You are not authorized to delete another user account.',
+      });
+    }
+
+    const isConfirmed =
+      req.body?.confirm === true ||
+      String(req.body?.confirmation || '').trim().toUpperCase() === 'DELETE';
+    if (!isConfirmed) {
+      return res.status(400).json({
+        success: false,
+        message: 'Explicit confirmation is required to permanently delete your account.',
+      });
+    }
+
+    const authHeader = req.headers.authorization;
+    const tokenToRevoke = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+
+    await executeAccountDeletion({
+      userId: req.user.id,
+      actor: 'self_service_app',
+      tokenToRevoke,
+    });
+
+    return res.json({
+      success: true,
+      message: 'Your account and associated personal profile data have been permanently deleted.',
+      retainedRecordsNotice:
+        'Booking invoices and payment transaction references are anonymized and retained only as required by applicable tax, accounting, and financial regulations.',
+    });
+  } catch (err) {
+    console.error('Account deletion error:', err?.message || err);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to delete account. Please try again or contact support.',
+    });
+  }
 });
 
 export default router;

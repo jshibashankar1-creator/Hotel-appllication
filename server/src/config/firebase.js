@@ -1,4 +1,5 @@
-import admin from 'firebase-admin';
+import { initializeApp, cert, getApps } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 
 let firebaseApp = null;
 let initAttempted = false;
@@ -6,8 +7,14 @@ let initError = null;
 
 function parseServiceAccount(raw) {
   if (!raw || typeof raw !== 'string') return null;
-  const trimmed = raw.trim();
+  let trimmed = raw.trim();
   if (!trimmed) return null;
+  if (
+    (trimmed.startsWith("'") && trimmed.endsWith("'")) ||
+    (trimmed.startsWith('"') && trimmed.endsWith('"') && !trimmed.startsWith('{"'))
+  ) {
+    trimmed = trimmed.slice(1, -1).trim();
+  }
 
   const parsed = JSON.parse(trimmed);
   if (parsed && typeof parsed.private_key === 'string') {
@@ -18,8 +25,9 @@ function parseServiceAccount(raw) {
 
 export function initFirebase() {
   if (firebaseApp) return firebaseApp;
-  if (admin.apps && admin.apps.length > 0) {
-    firebaseApp = admin.apps[0];
+  const existingApps = getApps();
+  if (existingApps.length > 0) {
+    firebaseApp = existingApps[0];
     return firebaseApp;
   }
   if (initAttempted) return null;
@@ -38,8 +46,8 @@ export function initFirebase() {
       throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON is missing required fields (project_id, client_email, private_key).');
     }
 
-    firebaseApp = admin.initializeApp({
-      credential: admin.credential.cert(serviceAccount),
+    firebaseApp = initializeApp({
+      credential: cert(serviceAccount),
       projectId: serviceAccount.project_id,
     });
     initError = null;
@@ -60,14 +68,14 @@ export function getFirebaseStatus() {
   const ready = isFirebaseReady();
   return {
     ready,
-    projectId: ready ? firebaseApp?.options?.projectId || process.env.FIREBASE_PROJECT_ID || 'hotelhub-d9daf' : null,
+    projectId: ready ? firebaseApp?.options?.projectId || process.env.FIREBASE_PROJECT_ID || 'hotelhub-b612a' : null,
     error: ready ? null : initError,
   };
 }
 
 export function getFirebaseMessaging() {
   const app = initFirebase();
-  return app ? admin.messaging(app) : null;
+  return app ? getMessaging(app) : null;
 }
 
 export function resetFirebaseForTests() {

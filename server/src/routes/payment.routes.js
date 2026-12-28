@@ -567,20 +567,27 @@ router.post('/verify', authenticate, async (req, res) => {
 // ============================================================================
 router.post('/webhook', async (req, res) => {
   try {
-    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET;
+    const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET
+      ? String(process.env.RAZORPAY_WEBHOOK_SECRET).trim()
+      : '';
     const signature = req.headers['x-razorpay-signature'];
 
     if (!webhookSecret || !signature) {
       return res.status(400).json({ success: false, message: 'Webhook signature missing.' });
     }
 
-    const payload = JSON.stringify(req.body);
+    const rawPayload = req.rawBody || JSON.stringify(req.body);
     const expectedSignature = crypto
       .createHmac('sha256', webhookSecret)
-      .update(payload)
+      .update(rawPayload)
       .digest('hex');
 
-    if (expectedSignature !== signature) {
+    const expectedBuf = Buffer.from(expectedSignature, 'utf8');
+    const receivedBuf = Buffer.from(String(signature), 'utf8');
+    if (
+      expectedBuf.length !== receivedBuf.length ||
+      !crypto.timingSafeEqual(expectedBuf, receivedBuf)
+    ) {
       return res.status(400).json({ success: false, message: 'Invalid webhook signature.' });
     }
 

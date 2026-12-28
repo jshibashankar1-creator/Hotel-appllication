@@ -6,10 +6,10 @@ import {
   ScrollView,
   ImageBackground,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS } from '../theme/colors';
 import DealCard from '../components/DealCard';
 
@@ -173,7 +173,6 @@ export default function OffersScreen({ navigation }) {
   );
 }
 
-const STATUSBAR_HEIGHT = Platform.OS === 'android' ? (StatusBar.currentHeight || 28) : 0;
 
 const styles = StyleSheet.create({
   safeArea: {
@@ -189,7 +188,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 20,
-    paddingTop: STATUSBAR_HEIGHT + 12,
+    paddingTop: 12,
     paddingBottom: 16,
   },
   headerTop: {

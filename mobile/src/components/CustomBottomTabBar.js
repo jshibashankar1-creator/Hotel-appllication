@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Platform, Dimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path, Rect, Circle } from 'react-native-svg';
 
 const { width } = Dimensions.get('window');
@@ -119,11 +120,12 @@ function TabIconSvg({ name, color, size = 26 }) {
 }
 
 export default function CustomBottomTabBar({ state, descriptors, navigation }) {
+  const insets = useSafeAreaInsets();
   const activeOrange = '#FF6A00';
   const inactiveGray = '#6B7280';
 
   return (
-    <View style={styles.outerWrapper} pointerEvents="box-none">
+    <View style={[styles.outerWrapper, { pointerEvents: 'box-none', paddingBottom: Math.max(insets.bottom, 12) }]}>
       <View style={styles.floatingContainer}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];

@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   Pressable,
-  SafeAreaView,
   StatusBar,
   Image,
   Platform,
@@ -14,8 +13,10 @@ import {
   TextInput,
   Alert,
   ActivityIndicator,
+  Linking,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
@@ -334,6 +335,16 @@ export default function ProfileScreen({ navigation }) {
       subtitle: 'Appearance & theme preferences',
       iconName: 'settings-outline',
       action: () => setSettingsModalVisible(true),
+    },
+    {
+      id: 'privacy',
+      title: 'Privacy Policy',
+      subtitle: 'Data protection & account privacy',
+      iconName: 'shield-checkmark-outline',
+      action: () =>
+        Linking.openURL('https://hotel-appllication.onrender.com/privacy-policy').catch(() =>
+          Alert.alert('Unable to open link', 'Please visit https://hotel-appllication.onrender.com/privacy-policy')
+        ),
     },
   ];
 
@@ -787,7 +798,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   topHeader: {
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 12 : 14,
+    paddingTop: 14,
     paddingBottom: 14,
     paddingHorizontal: 20,
     borderBottomWidth: 1,

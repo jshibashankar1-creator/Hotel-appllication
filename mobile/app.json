@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "HotelHub Digha - Luxury Stays",
+    "name": "Bengal Stay",
     "slug": "hotelhub-digha",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -44,6 +44,15 @@
     ],
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "androidStatusBar": {
+      "barStyle": "dark-content",
+      "backgroundColor": "#00000000",
+      "translucent": true
+    },
+    "androidNavigationBar": {
+      "barStyle": "dark-content",
+      "backgroundColor": "#FFFFFF"
     }
   }
 }

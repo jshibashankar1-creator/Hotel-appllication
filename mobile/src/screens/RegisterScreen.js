@@ -10,6 +10,7 @@ import {
   KeyboardAvoidingView,
   ScrollView,
   Platform,
+  Linking,
   useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -330,7 +331,14 @@ export default function RegisterScreen({ route, navigation }) {
                 </View>
                 <Text style={[styles.termsText, { color: isDark ? '#CBD5E1' : '#374151' }]}>
                   I agree to the <Text style={styles.termsLink}>Terms of Service</Text> and{' '}
-                  <Text style={styles.termsLink}>Privacy Policy</Text>
+                  <Text
+                    style={styles.termsLink}
+                    onPress={() =>
+                      Linking.openURL('https://hotel-appllication.onrender.com/privacy-policy').catch(() => {})
+                    }
+                  >
+                    Privacy Policy
+                  </Text>
                 </Text>
               </TouchableOpacity>
 

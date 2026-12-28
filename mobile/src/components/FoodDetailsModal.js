@@ -9,11 +9,11 @@ import {
   ScrollView,
   Dimensions,
   TextInput,
-  SafeAreaView,
   Platform,
   StatusBar,
   Share,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 import { mobileApi } from '../services/api';
@@ -42,6 +42,7 @@ export default function FoodDetailsModal({
   onAddToCart,
 }) {
   const { isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const [quantity, setQuantity] = useState(1);
   const [selectedAddonIds, setSelectedAddonIds] = useState([]);
   const [specialInstructions, setSpecialInstructions] = useState('');
@@ -230,7 +231,7 @@ export default function FoodDetailsModal({
             )}
 
             {/* Back & Share overlay buttons */}
-            <View style={styles.topOverlayBar}>
+            <View style={[styles.topOverlayBar, { top: insets.top + 8 }]}>
               <TouchableOpacity style={styles.overlayCircleBtn} onPress={onClose} activeOpacity={0.85}>
                 <Ionicons name="arrow-back" size={20} color="#1E293B" />
               </TouchableOpacity>
@@ -451,7 +452,7 @@ const styles = StyleSheet.create({
   },
   topOverlayBar: {
     position: 'absolute',
-    top: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 8 : 14,
+    top: 14,
     left: 16,
     right: 16,
     flexDirection: 'row',

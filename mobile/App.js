@@ -4,7 +4,7 @@ import { NavigationContainer, useNavigationContainerRef } from '@react-navigatio
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator, BottomTabBar } from '@react-navigation/bottom-tabs';
 import { View, StyleSheet, Platform } from 'react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurView } from 'expo-blur';
 
 import { ThemeProvider, useTheme } from './src/theme/ThemeProvider';
@@ -46,6 +46,8 @@ const Tab = createBottomTabNavigator();
 
 function MainTabNavigator() {
   const { theme, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
+  const bottomInset = Math.max(insets.bottom, 12);
 
   return (
     <Tab.Navigator
@@ -66,8 +68,8 @@ function MainTabNavigator() {
               backgroundColor: isDark ? '#171A21' : '#FFFFFF',
               borderTopWidth: 1,
               borderTopColor: isDark ? '#2A303A' : '#FFE8D6',
-              height: Platform.OS === 'ios' ? 84 : 64,
-              paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+              height: 56 + bottomInset,
+              paddingBottom: bottomInset,
               paddingTop: 8,
               elevation: 8,
               shadowColor: '#000',
@@ -184,7 +186,7 @@ function AppContent({ navigationRef }) {
     <View style={{ flex: 1, backgroundColor: '#FFF5EA' }}>
       {appReady ? (
         <NavigationContainer ref={navigationRef} linking={linking}>
-      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor={isDark ? '#0F1115' : '#FFFFFF'} />
+      <StatusBar style={isDark ? 'light' : 'dark'} backgroundColor="transparent" translucent />
       <Stack.Navigator
         initialRouteName="MainTabs"
         screenOptions={{

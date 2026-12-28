@@ -6,13 +6,13 @@ import {
   ScrollView,
   Image,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   Dimensions,
   Platform,
   ActivityIndicator,
   Modal,
 } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useIsFocused } from '@react-navigation/native';
 import { useTheme } from '../theme/ThemeProvider';
@@ -69,6 +69,7 @@ function getAmenityIcon(name = '') {
 
 export default function HotelDetailsScreen({ route, navigation }) {
   const { theme, isDark } = useTheme();
+  const insets = useSafeAreaInsets();
   const isFocused = useIsFocused();
   const hotelParam = route.params?.hotel;
   const hotelId = route.params?.id || route.params?.hotelId || hotelParam?.id || hotelParam?._id;
@@ -450,7 +451,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       {/* Top Header Navigation Bar */}
-      <View style={[styles.topHeaderBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
+      <View style={[styles.topHeaderBar, { paddingTop: insets.top + 8, backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderBottomColor: isDark ? '#334155' : '#EDF2F7' }]}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={[styles.headerIconButton, { backgroundColor: isDark ? '#334155' : '#FFFFFF', borderColor: isDark ? '#475569' : '#E2E8F0' }]}
@@ -924,7 +925,7 @@ export default function HotelDetailsScreen({ route, navigation }) {
       </ScrollView>
 
       {/* Fixed Bottom Booking Bar */}
-      <View style={[styles.bottomBar, { backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
+      <View style={[styles.bottomBar, { paddingBottom: Math.max(insets.bottom, 14), backgroundColor: isDark ? '#1E293B' : '#FFFFFF', borderTopColor: isDark ? '#334155' : '#EDF2F7' }]}>
         <View style={styles.bottomPriceCol}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
             <Text style={[styles.totalPrice, { color: isDark ? '#F8FAFC' : '#1A1A2E' }]}>
@@ -979,7 +980,7 @@ const styles = StyleSheet.create({
   },
   topHeaderBar: {
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 8 : 12,
+    paddingTop: 12,
     paddingBottom: 10,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1366,7 +1367,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 14,
-    paddingBottom: Platform.OS === 'ios' ? 34 : 18,
+    paddingBottom: 14,
     borderTopWidth: 1,
     shadowColor: '#1A1A2E',
     shadowOffset: { width: 0, height: -3 },

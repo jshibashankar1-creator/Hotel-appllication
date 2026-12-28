@@ -6,11 +6,11 @@ import {
   FlatList,
   ScrollView,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   ActivityIndicator,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import HotelCard from '../components/HotelCard';
 import DatePickerModal from '../components/DatePickerModal';
@@ -186,7 +186,7 @@ export default function SearchScreen({ route, navigation }) {
       {/* Decorative Corner Flourish */}
       <BengalCornerFlourish size={130} color={isDark ? '#FF8533' : '#FF6A00'} opacity={0.12} />
 
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         {/* Top Header Row matching Screenshot 2 */}
         <View style={styles.headerRow}>
           <TouchableOpacity
@@ -497,7 +497,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 6 : 10,
+    paddingTop: 12,
     paddingBottom: 10,
   },
   backButton: {

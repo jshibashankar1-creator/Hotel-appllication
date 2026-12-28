@@ -325,6 +325,46 @@
       "createdBy": "USR-SUPER-ADMIN",
       "lastLoginAt": null,
       "created_at": "2026-09-27T03:06:28.723Z"
+    },
+    {
+      "id": "USR-MY6XIA02",
+      "name": "Notif Tester A",
+      "email": "notif-a-1798441285862@example.com",
+      "password": "$2a$10$ACsB0xfzcGXgPefg9bxZs.OpUgHW9CWbQuvO349llgSTxY.tVVsqO",
+      "phone": "9876533331",
+      "role": "customer",
+      "hotel_id": null,
+      "status": "active",
+      "permissions": [
+        "customer.explore",
+        "customer.book",
+        "customer.bookings",
+        "customer.support",
+        "customer.reviews"
+      ],
+      "createdBy": "self_registration",
+      "lastLoginAt": "2026-12-28T07:01:26.690Z",
+      "created_at": "2026-12-28T07:01:26.690Z"
+    },
+    {
+      "id": "USR-MY6XIAE5",
+      "name": "Notif Tester B",
+      "email": "notif-b-1798441285862@example.com",
+      "password": "$2a$10$uJhEe2tu0VKADISGQsR.N.p8NpTbu/bmwwklNvg/s4UOGlaoccGci",
+      "phone": "9876533332",
+      "role": "customer",
+      "hotel_id": null,
+      "status": "active",
+      "permissions": [
+        "customer.explore",
+        "customer.book",
+        "customer.bookings",
+        "customer.support",
+        "customer.reviews"
+      ],
+      "createdBy": "self_registration",
+      "lastLoginAt": "2026-12-28T07:01:27.197Z",
+      "created_at": "2026-12-28T07:01:27.197Z"
     }
   ],
   "owner_profiles": [
@@ -5162,5 +5202,20 @@
       "updatedAt": "2026-12-17T08:02:57.732Z"
     }
   ],
-  "food_banners": []
+  "food_banners": [],
+  "device_tokens": [
+    {
+      "id": "DTK-MY6XIAL0-377",
+      "user_id": "USR-MY6XIA02",
+      "role": "customer",
+      "token": "fcm_test_token_1798441285862",
+      "platform": "android",
+      "device_name": "Pixel 8",
+      "app_version": "1.0.0",
+      "is_active": false,
+      "last_seen_at": "2026-12-28T07:01:27.444Z",
+      "created_at": "2026-12-28T07:01:27.444Z"
+    }
+  ],
+  "notifications": []
 }

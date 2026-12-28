@@ -48,4 +48,15 @@ describe('HotelHub Health & Uptime Monitoring Suite', () => {
     assert.strictEqual(data.success, true);
     assert.strictEqual(data.status, 'healthy');
   });
+
+  test('4. GET /privacy-policy returns HTTP 200 text/html with Google Play disclosures', async () => {
+    const res = await fetch(`${baseUrl}/privacy-policy`);
+    assert.strictEqual(res.status, 200);
+    assert.match(res.headers.get('content-type') || '', /text\/html/i);
+    const html = await res.text();
+    assert.match(html, /Bengal Stay/);
+    assert.match(html, /com\.hotelhub\.digha/);
+    assert.match(html, /Razorpay/);
+    assert.match(html, /Firebase Cloud Messaging/);
+  });
 });

@@ -4,11 +4,11 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '../theme/ThemeProvider';
 
@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   content: {
     padding: 24,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) + 32 : 40,
+    paddingTop: 12,
     alignItems: 'center',
   },
   iconCircle: {

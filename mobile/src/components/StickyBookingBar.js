@@ -1,10 +1,12 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { COLORS } from '../theme/colors';
 
 export default function StickyBookingBar({ price = 0, currency = '₹', buttonLabel = 'Select Room & Book', onBookPress }) {
+  const insets = useSafeAreaInsets();
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { paddingBottom: Math.max(insets.bottom, 16) }]}>
       <View style={styles.priceSection}>
         <Text style={styles.totalLabel}>
           Total per night: <Text style={styles.priceValue}>{currency}{price.toLocaleString()}</Text>

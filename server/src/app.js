@@ -22,6 +22,7 @@ import bannerRoutes from './routes/banner.routes.js';
 import foodRoutes from './routes/food.routes.js';
 import uploadRoutes from './routes/upload.routes.js';
 import notificationRoutes from './routes/notification.routes.js';
+import legalRoutes from './routes/legal.routes.js';
 
 const app = express();
 
@@ -101,6 +102,9 @@ app.get('/api/health', (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.status(200).json(buildHealthPayload());
 });
+
+// Public Legal Pages (Google Play Privacy Policy)
+app.use('/', legalRoutes);
 
 // API Routes
 app.use('/api/auth', authRoutes);

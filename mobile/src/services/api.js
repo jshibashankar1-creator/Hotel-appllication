@@ -406,6 +406,19 @@ class MobileApiService {
     return res;
   }
 
+  async deleteAccount(options = {}) {
+    const res = await this.request('/auth/account', {
+      method: 'DELETE',
+      body: JSON.stringify({ confirm: true, confirmation: 'DELETE' }),
+      ...options
+    });
+    try {
+      await AsyncStorage.removeItem('@hotelhub_fcm_token');
+    } catch (_) {}
+    await this.clearSession();
+    return res;
+  }
+
   async uploadProfilePhoto(asset, onProgress) {
     if (!this.token) {
       const authErr = new Error('Please sign in to upload a profile photo.');

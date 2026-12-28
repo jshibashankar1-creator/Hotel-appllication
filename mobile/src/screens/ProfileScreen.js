@@ -46,6 +46,7 @@ export default function ProfileScreen({ navigation }) {
   const [photoUploading, setPhotoUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [photoError, setPhotoError] = useState(null);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -346,6 +347,53 @@ export default function ProfileScreen({ navigation }) {
           Alert.alert('Unable to open link', 'Please visit https://hotel-appllication.onrender.com/privacy-policy')
         ),
     },
+    ...(mobileApi.token
+      ? [
+          {
+            id: 'delete-account',
+            title: isDeletingAccount ? 'Deleting Account...' : 'Delete Account',
+            subtitle: 'Permanently delete your account & data',
+            iconName: 'trash-outline',
+            action: () => {
+              if (isDeletingAccount) return;
+              Alert.alert(
+                'Delete Account Permanently?',
+                'This will permanently delete your Bengal Stay profile, wishlist, notifications, and session. Booking/payment records are anonymized and retained only as required by tax law. This cannot be undone.',
+                [
+                  { text: 'Cancel', style: 'cancel' },
+                  {
+                    text: 'Delete Permanently',
+                    style: 'destructive',
+                    onPress: async () => {
+                      if (isDeletingAccount) return;
+                      setIsDeletingAccount(true);
+                      try {
+                        const res = await mobileApi.deleteAccount();
+                        Alert.alert(
+                          'Account Deleted',
+                          res?.message || 'Your Bengal Stay account has been permanently deleted.',
+                          [
+                            {
+                              text: 'OK',
+                              onPress: () =>
+                                navigation.reset({ index: 0, routes: [{ name: 'Login' }] }),
+                            },
+                          ],
+                          { cancelable: false }
+                        );
+                      } catch (err) {
+                        Alert.alert('Deletion Failed', err?.message || 'Unable to delete account right now.');
+                      } finally {
+                        setIsDeletingAccount(false);
+                      }
+                    },
+                  },
+                ]
+              );
+            },
+          },
+        ]
+      : []),
   ];
 
   return (
